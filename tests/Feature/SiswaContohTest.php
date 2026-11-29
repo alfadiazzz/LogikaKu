@@ -33,7 +33,9 @@ class SiswaContohTest extends TestCase
 
     public function test_seeder_bisa_dijalankan_berulang_dan_akun_bisa_masuk(): void
     {
-        putenv('SANDI_SISWA_CONTOH=coba-sandi-123'); $_ENV['SANDI_SISWA_CONTOH'] = 'coba-sandi-123';
+        $seeder = new SiswaContohSeeder;
+        $seeder->sandi = 'coba-sandi-123';
+        $this->app->instance(SiswaContohSeeder::class, $seeder);
         $this->seed(SiswaContohSeeder::class);
         $this->seed(SiswaContohSeeder::class);
 

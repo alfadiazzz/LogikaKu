@@ -44,9 +44,12 @@ class SiswaContohSeeder extends Seeder
         ['Reza', []],
     ];
 
+    /** Bisa diisi langsung (misalnya dari tes); kalau kosong dibaca dari SANDI_SISWA_CONTOH. */
+    public ?string $sandi = null;
+
     public function run(): void
     {
-        $sandi = env('SANDI_SISWA_CONTOH');
+        $sandi = $this->sandi ?: env('SANDI_SISWA_CONTOH');
         if (! $sandi) {
             $sandi = Str::password(12, symbols: false);
             $this->command?->warn('SANDI_SISWA_CONTOH kosong. Kata sandi acak untuk semua akun contoh: '.$sandi);
