@@ -13,6 +13,12 @@ Media belajar **logika dan algoritma** interaktif untuk siswa SMK kelas X TKJ da
 
 ---
 
+## Tampilan Aplikasi
+
+| Halaman Utama (Landing) | Beranda (Dashboard Belajar) |
+| :---: | :---: |
+| ![Halaman Utama LogikaKu](docs/screenshots/landing.png) | ![Beranda Dashboard LogikaKu](docs/screenshots/beranda.png) |
+
 ## Fitur Utama
 
 - **10 Modul Terstruktur:** Materi logika dan algoritma yang disusun khusus untuk siswa SMK kelas X TKJ & RPL.
