@@ -1,19 +1,35 @@
 <?php
 
+use Illuminate\Foundation\Application;
+use Illuminate\Http\Request;
+
 /*
  * Titik masuk Vercel Serverless Function untuk Laravel.
- * Sistem berkas di Vercel bersifat read-only, sehingga cache dan hasil
- * kompilasi Blade diarahkan ke /tmp sebelum aplikasi dijalankan.
+ * - Arahkan SCRIPT_NAME dan PHP_SELF ke /index.php agar prefiks /api tidak terpotong.
+ * - Arahkan storage_path() dan cache Blade ke /tmp/storage karena filesystem Vercel read-only.
  */
+$_SERVER['SCRIPT_NAME'] = '/index.php';
+$_SERVER['PHP_SELF'] = '/index.php';
+
+$storage = '/tmp/storage';
 foreach ([
+    $storage.'/framework/cache/data',
+    $storage.'/framework/sessions',
+    $storage.'/framework/views',
+    $storage.'/logs',
     '/tmp/views',
-    '/tmp/storage/framework/cache',
-    '/tmp/storage/framework/sessions',
-    '/tmp/storage/framework/views',
 ] as $dir) {
     if (! is_dir($dir)) {
         mkdir($dir, 0755, true);
     }
 }
 
-require __DIR__.'/../public/index.php';
+define('LARAVEL_START', microtime(true));
+
+require __DIR__.'/../vendor/autoload.php';
+
+/** @var Application $app */
+$app = require_once __DIR__.'/../bootstrap/app.php';
+$app->useStoragePath($storage);
+
+$app->handleRequest(Request::capture());
