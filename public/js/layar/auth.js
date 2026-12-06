@@ -21,9 +21,9 @@
     Object.keys(o.aturan).forEach(function (id) {
       var inp = form.querySelector("#" + id);
       inp.addEventListener("blur", function (e) {
-        /* Lewati validasi blur kalau fokus pindah ke tombol kirim: kirim akan memvalidasi semuanya,
-         * dan pesan yang hilang di sini bisa menggeser tombol sebelum klik selesai. */
-        if (menekanKirim || (e.relatedTarget && e.relatedTarget.type === "submit")) return;
+        /* Lewati validasi blur kalau fokus pindah ke tombol kirim atau tombol mata:
+         * pesan yang muncul/hilang di sini bisa menggeser tombol sebelum klik selesai. */
+        if (menekanKirim || (e.relatedTarget && (e.relatedTarget.type === "submit" || e.relatedTarget.hasAttribute("data-mata")))) return;
         if (inp.value !== "" || kolom(id).classList.contains("error")) cek(id);
       });
       inp.addEventListener("input", function () { if (o.saatKetik) o.saatKetik(nilai()); });
