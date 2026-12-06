@@ -6,7 +6,7 @@
   <title>LogikaKu</title>
   <meta name="description" content="Media belajar logika dan algoritma untuk siswa SMK kelas X TKJ dan RPL.">
   {{-- Dua baris bertanda "mode-server" dibuang saat membuat versi demo statis (lihat .github/workflows/pages.yml). --}}
-  <meta name="lk-api" content="{{ url('/api') }}"><!-- mode-server -->
+  <meta name="lk-api" content="/api"><!-- mode-server -->
   <meta name="csrf-token" content="{{ csrf_token() }}"><!-- mode-server -->
   <meta name="theme-color" content="#F3F6F4" media="(prefers-color-scheme: light)">
   <meta name="theme-color" content="#111113" media="(prefers-color-scheme: dark)">
@@ -47,7 +47,18 @@
 </head>
 <body>
   <a class="lewati" href="#utama" onclick="event.preventDefault();var m=document.getElementById('utama');if(m){m.focus();}">Lewati ke konten utama</a>
-  <div id="akar"></div>
+  <div id="akar">
+    <main style="min-height:100vh;display:grid;place-items:center;padding:32px 20px;text-align:center;background:var(--color-bg);color:var(--color-text)">
+      <div style="max-width:560px;background:var(--color-surface);border:1px solid var(--color-border);border-radius:24px;padding:40px 28px;display:flex;flex-direction:column;align-items:center;gap:16px">
+        <span style="display:inline-flex;align-items:center;gap:10px;font:800 22px var(--font-display)">
+          <svg width="36" height="36" viewBox="0 0 64 64" aria-hidden="true"><rect width="64" height="64" rx="14" fill="#14213D"/><path d="M22 14v30h13" fill="none" stroke="#FFC233" stroke-width="8" stroke-linecap="round" stroke-linejoin="round"/><circle cx="45" cy="44" r="12" fill="#FFC233" opacity=".25"/><circle cx="45" cy="44" r="7" fill="#FFC233"/></svg>
+          LogikaKu
+        </span>
+        <h1 style="font:800 clamp(28px,5vw,40px)/1.12 var(--font-display);margin:0">Nyalakan logikamu. Satu modul, satu LED.</h1>
+        <p style="color:var(--color-text-muted);margin:0">Media belajar logika dan algoritma untuk siswa SMK kelas X TKJ dan RPL.</p>
+      </div>
+    </main>
+  </div>
   <div id="pengumuman" class="sr-only" aria-live="polite" role="status"></div>
   <noscript><p style="padding:16px">LogikaKu butuh JavaScript. Nyalakan JavaScript di browser lalu muat ulang halaman ini.</p></noscript>
 

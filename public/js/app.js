@@ -234,6 +234,10 @@ window.LK = window.LK || {};
 
   document.addEventListener("DOMContentLoaded", function () {
     akar = document.getElementById("akar");
+    /* Cegah tombol mata mencuri fokus saat ditekan agar validasi blur tidak menggeser tata letak. */
+    document.addEventListener("mousedown", function (e) {
+      if (e.target.closest("[data-mata]")) e.preventDefault();
+    });
     /* Tombol mata kata sandi dan tombol "aria-disabled" berlaku di semua layar. */
     document.addEventListener("click", function (e) {
       var tema = e.target.closest('[data-aksi="ganti-tema"]');
@@ -267,12 +271,21 @@ window.LK = window.LK || {};
       }
       var mata = e.target.closest("[data-mata]");
       if (mata) {
+        e.preventDefault();
         var inp = document.getElementById(mata.getAttribute("data-mata"));
+        if (!inp) return;
         var tampil = inp.type === "password";
+        var pos = inp.selectionStart;
+        var nilai = inp.value;
         inp.type = tampil ? "text" : "password";
-        mata.setAttribute("aria-pressed", tampil);
+        if (inp.value !== nilai) inp.value = nilai;
+        mata.setAttribute("aria-pressed", String(tampil));
         mata.setAttribute("aria-label", tampil ? "Sembunyikan kata sandi" : "Tampilkan kata sandi");
         mata.innerHTML = I(tampil ? "eye-off" : "eye");
+        try {
+          inp.focus({ preventScroll: true });
+          if (pos !== null) inp.setSelectionRange(pos, pos);
+        } catch (err) { /* abaikan */ }
       }
     });
     window.addEventListener("hashchange", arahkan);

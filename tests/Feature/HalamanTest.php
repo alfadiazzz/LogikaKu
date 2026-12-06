@@ -13,7 +13,7 @@ class HalamanTest extends TestCase
     {
         $this->get('/')
             ->assertOk()
-            ->assertSee('<meta name="lk-api"', false)
+            ->assertSee('<meta name="lk-api" content="/api">', false)
             ->assertSee('<meta name="csrf-token"', false)
             ->assertSee('js/status.js', false);
     }
