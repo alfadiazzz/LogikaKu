@@ -5,6 +5,7 @@ namespace Tests\Feature;
 use App\Models\User;
 use Illuminate\Auth\Notifications\ResetPassword;
 use Illuminate\Foundation\Testing\RefreshDatabase;
+use Illuminate\Support\Facades\Mail;
 use Illuminate\Support\Facades\Notification;
 use Tests\TestCase;
 
@@ -53,5 +54,13 @@ class SandiTest extends TestCase
         $this->postJson('/api/sandi-baru', ['token' => $token, 'email' => 'dimas@contoh.id', 'sandi' => 'barubaru1'])
             ->assertOk();
         $this->postJson('/api/masuk', ['email' => 'dimas@contoh.id', 'sandi' => 'barubaru1'])->assertOk();
+    }
+
+    public function test_driver_email_resend_siap_dipakai(): void
+    {
+        config(['services.resend.key' => 're_test_dummy_key']);
+
+        $mailer = Mail::mailer('resend');
+        $this->assertNotNull($mailer);
     }
 }

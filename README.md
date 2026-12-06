@@ -30,7 +30,20 @@ php artisan serve
 
 Buka <http://localhost:8000>. File `.env` berisi kredensial dan tidak ikut di-commit.
 
-Email lupa kata sandi belum dikirim sungguhan: `MAIL_MAILER=log` menulisnya ke `storage/logs/laravel.log`. Salin tautan dari sana untuk mencoba. Untuk email sungguhan, isi pengaturan SMTP di `.env`.
+Email lupa kata sandi di lokal memakai `MAIL_MAILER=log` (tautan ditulis ke `storage/logs/laravel.log`). Untuk pengiriman email sungguhan, proyek ini sudah menyiapkan driver **Resend** (`MAIL_MAILER=resend`, `RESEND_API_KEY`, `MAIL_FROM_ADDRESS`).
+
+### Deploy ke Vercel (Gratis, tanpa kartu kredit)
+
+Repositori sudah menyediakan `vercel.json`, `api/index.php` (runtime `vercel-php@0.7.4` untuk PHP 8.3 di region **Singapore / `sin1`**), dan `.vercelignore`.
+
+Langkah deploy:
+1. Buka <https://vercel.com>, masuk memakai akun GitHub, lalu impor repo `LogikaKu`.
+2. Di bagian **Environment Variables**, isi variabel rahasia berikut:
+   - `APP_URL`: alamat proyek Vercel (misalnya `https://logikaku-zeta.vercel.app`).
+   - `APP_KEY`: hasil `php artisan key:generate --show`.
+   - `DB_HOST`, `DB_USERNAME`, `DB_PASSWORD`: dari Supabase > **Connect** > **Session pooler**.
+   - `RESEND_API_KEY`, `MAIL_FROM_ADDRESS`: dari dashboard Resend.
+3. Klik **Deploy**. Variabel produksi bawaan lainnya (`DB_CONNECTION=pgsql`, `SESSION_DRIVER=database`, `MAIL_MAILER=resend`, cache ke `/tmp`) sudah otomatis diatur di `vercel.json`.
 
 ### Tes
 
@@ -46,7 +59,7 @@ Tes memakai SQLite di memori, jadi tidak menyentuh Supabase. Workflow `.github/w
 - Masuk dibatasi 6 percobaan per menit, lupa kata sandi 3 per menit.
 - Jawaban "lupa kata sandi" selalu sama, ada atau tidak akunnya.
 - Supabase membuka tabel di skema `public` lewat API REST-nya. Migrasi `kunci_tabel_dari_api_supabase` menyalakan Row Level Security tanpa policy di semua tabel, jadi kunci `anon` Supabase tidak bisa membaca data siswa. Laravel tetap bisa karena tersambung sebagai pemilik tabel.
-- Nilai kuis dihitung di browser lalu dikirim ke server. Server memeriksa batasnya (modul 1 sampai 10, benar tidak melebihi total), tetapi belum memeriksa jawaban satu per satu.
+- Jawaban kuis dikirim ke server dan dinilai satu per satu terhadap kunci jawaban di `config/kuis.php` (klien tidak bisa mengirim skor langsung).
 
 ## API
 
@@ -62,13 +75,13 @@ Semua rute di grup `web` (sesi cookie dan token CSRF dari `<meta name="csrf-toke
 | `GET /api/saya` | Nama, email, dan progres per modul. Butuh masuk. |
 | `PUT /api/sandi` | `lama`, `baru`. Butuh masuk. |
 | `POST /api/progres/{modul}/langkah` | `langkah` 1 (materi) atau 2 (latihan). Tidak pernah turun. |
-| `POST /api/progres/{modul}/kuis` | `benar`, `total`. Nilai 70 ke atas meluluskan modul; nilai terbaik disimpan. |
+| `POST /api/progres/{modul}/kuis` | `jawaban` (array 10 indeks opsi 0–3). Server menghitung skor; nilai 70 ke atas meluluskan modul dan nilai terbaik disimpan. |
 
 ## Mode demo dan GitHub Pages
 
 GitHub Pages tidak bisa menjalankan PHP. Workflow `.github/workflows/pages.yml` menerbitkan **mode demo**: tampilan yang sama tanpa dua baris bertanda `mode-server` di `resources/views/app.blade.php`. Tanpa baris itu, `public/js/status.js` memakai data contoh siswa **Dimas** dan menyimpan progres di `localStorage`, seperti prototype tahap 1. Syarat terbit: repo publik dan **Settings > Pages > Source** diisi **GitHub Actions**.
 
-Versi Laravel butuh hosting PHP sendiri (belum dipilih).
+Versi Laravel siap dideploy ke **Vercel** menggunakan `vercel.json` dan `api/index.php` (lihat bagian *Deploy ke Vercel* di atas).
 
 ## Daftar semua layar
 

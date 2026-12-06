@@ -97,7 +97,7 @@
           var salah = [];
           soal.forEach(function (q, i) { if (s.jawab[i] !== q.benar) salah.push({ no: i + 1, q: q, jawab: s.jawab[i] }); });
           var benar = soal.length - salah.length;
-          var r = LK.catatKuis(n, benar, soal.length);
+          var r = LK.catatKuis(n, benar, soal.length, s.jawab);
           hasilTerakhir[n] = { benar: benar, total: soal.length, salah: salah, lulus: r.lulus };
           LK.buka("#/modul/" + n + "/hasil");
         }

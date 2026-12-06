@@ -38,4 +38,9 @@ class HalamanTest extends TestCase
     {
         $this->getJson('/api/saya')->assertUnauthorized();
     }
+
+    public function test_health_check_merespons_ok(): void
+    {
+        $this->get('/up')->assertOk();
+    }
 }

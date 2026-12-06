@@ -442,8 +442,8 @@ window.LOGIKAKU_DATA = {
   },
 
   /* ---------- Kuis ----------
-   * Modul 4 punya satu set 10 soal sesuai desain. Modul lain punya 3 soal contoh;
-   * soal lengkap untuk semua modul masuk tahap 2.
+   * Seluruh 10 modul masing-masing memiliki 10 soal pilihan ganda (opsi 0-3).
+   * Kunci jawaban di server disimpan di config/kuis.php dan dijaga sinkron lewat tes.
    */
   kuis: {
     1: [
