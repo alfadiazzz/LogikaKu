@@ -1,10 +1,28 @@
 # LogikaKu
 
-Media belajar logika dan algoritma untuk siswa SMK kelas X TKJ dan RPL.
+[![Live Demo](https://img.shields.io/badge/Live%20Demo-GitHub%20Pages-2ea44f?style=for-the-badge&logo=githubpages&logoColor=white)](https://alfadiazzz.github.io/LogikaKu/)
+[![Tes API](https://github.com/alfadiazzz/LogikaKu/actions/workflows/tes.yml/badge.svg)](https://github.com/alfadiazzz/LogikaKu/actions/workflows/tes.yml)
+[![License: MIT](https://img.shields.io/badge/License-MIT-blue.svg)](LICENSE)
+![Laravel 13](https://img.shields.io/badge/Laravel-13-FF2D20?logo=laravel&logoColor=white)
+![PHP 8.3+](https://img.shields.io/badge/PHP-8.3%2B-777BB4?logo=php&logoColor=white)
+![Supabase](https://img.shields.io/badge/Supabase-Postgres-3FCF8E?logo=supabase&logoColor=white)
 
-**Tahap 2:** LogikaKu sekarang berjalan di **Laravel 13** dengan database **Supabase** (Postgres). Siswa bisa daftar, masuk, keluar, lupa dan ganti kata sandi, dan progres belajar (langkah modul dan nilai kuis) tersimpan di akun.
+Media belajar **logika dan algoritma** interaktif untuk siswa SMK kelas X TKJ dan RPL — mencakup materi, latihan interaktif, kuis, flowchart, dan rekap progres.
 
-Tampilannya tetap HTML, CSS, dan JavaScript biasa di `public/`, tanpa langkah build. Laravel menyajikan halaman itu dan menyediakan API kecil di `/api`.
+🔗 **[Coba Demo Langsung](https://alfadiazzz.github.io/LogikaKu/)** · **[Lihat Semua 39 Layar](https://alfadiazzz.github.io/LogikaKu/#/layar)** · **[Panduan Berkontribusi](CONTRIBUTING.md)**
+
+---
+
+## Fitur Utama
+
+- **10 Modul Terstruktur:** Materi logika dan algoritma yang disusun khusus untuk siswa SMK kelas X TKJ & RPL.
+- **Latihan Interaktif:** Tabel kebenaran, gerbang logika, proposisi, flowchart, dan penelusur pseudocode (mendukung ketuk dan pintasan keyboard penuh).
+- **Kuis & Rekap Progres:** Penilaian kuis dilakukan di server (`config/kuis.php`), lengkap dengan syarat kelulusan dan penyimpanan nilai terbaik per modul.
+- **Autentikasi & Keamanan:** Daftar, masuk, lupa/ganti kata sandi (Laravel 13 + Supabase Postgres dengan RLS aktif).
+- **Zero Build Step Frontend:** HTML, CSS, dan JavaScript murni di `public/` yang ringan, plus dukungan mode terang/gelap dan *reduced motion*.
+- **Dua Mode Jalan:** Bisa dijalankan sebagai **mode demo statis** (GitHub Pages + `localStorage`) atau **mode server penuh** (Laravel + Supabase/SQLite, siap deploy ke Vercel).
+
+> **Tahap 2:** LogikaKu sekarang berjalan di **Laravel 13** dengan database **Supabase** (Postgres). Siswa bisa daftar, masuk, keluar, lupa dan ganti kata sandi, dan progres belajar (langkah modul dan nilai kuis) tersimpan di akun. Tampilannya tetap HTML, CSS, dan JavaScript biasa di `public/`, tanpa langkah build. Laravel menyajikan halaman itu dan menyediakan API kecil di `/api`.
 
 ## Menjalankan di laptop
 
@@ -132,3 +150,11 @@ Buka `#/layar`. Halaman ini berisi tautan ke 39 layar dari desain, termasuk stat
 - `prefers-reduced-motion` dan saklar "Kurangi animasi" di Profil mematikan animasi arus.
 - Latihan proposisi dan flowchart bisa diselesaikan hanya dengan ketuk (tanpa seret) dan dengan keyboard.
 - Pintasan keyboard: T/F dan panah di tabel kebenaran, A sampai D di kuis, 1 sampai 3 untuk memilih gerbang, panah di penelusur pseudocode, Esc menutup modal.
+
+## Berkontribusi
+
+Masukan, laporan bug, dan tambahan materi/soal latihan sangat diterima! Silakan baca [CONTRIBUTING.md](CONTRIBUTING.md) sebelum membuka Issue atau Pull Request.
+
+## Lisensi
+
+Proyek ini dirilis di bawah lisensi [MIT](LICENSE).
