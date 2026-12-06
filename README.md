@@ -30,7 +30,20 @@ php artisan serve
 
 Buka <http://localhost:8000>. File `.env` berisi kredensial dan tidak ikut di-commit.
 
-Email lupa kata sandi di lokal memakai `MAIL_MAILER=log` (tautan ditulis ke `storage/logs/laravel.log`). Untuk pengiriman email sungguhan, proyek ini sudah menyiapkan driver **Resend** (`MAIL_MAILER=resend`, `RESEND_API_KEY`, `MAIL_FROM_ADDRESS`).
+Email lupa kata sandi di lokal memakai `MAIL_MAILER=log` (tautan ditulis ke `storage/logs/laravel.log`). Di produksi, email dikirim lewat SMTP **Brevo** (gratis 300 email/hari, bisa ke alamat siapa pun tanpa domain sendiri):
+
+```env
+MAIL_MAILER=smtp
+MAIL_SCHEME=smtp
+MAIL_HOST=smtp-relay.brevo.com
+MAIL_PORT=587
+MAIL_USERNAME=   # "Login" di Brevo > SMTP & API > SMTP
+MAIL_PASSWORD=   # SMTP key dari halaman yang sama
+MAIL_FROM_ADDRESS=   # alamat pengirim yang sudah diverifikasi di Brevo > Senders
+MAIL_FROM_NAME=LogikaKu
+```
+
+Driver Resend (`resend/resend-php`) juga sudah terpasang kalau nanti punya domain sendiri: cukup ganti `MAIL_MAILER=resend` dan isi `RESEND_API_KEY`.
 
 ### Deploy ke Vercel (Gratis, tanpa kartu kredit)
 
@@ -42,8 +55,8 @@ Langkah deploy:
    - `APP_URL`: alamat proyek Vercel (misalnya `https://logikaku-zeta.vercel.app`).
    - `APP_KEY`: hasil `php artisan key:generate --show`.
    - `DB_HOST`, `DB_USERNAME`, `DB_PASSWORD`: dari Supabase > **Connect** > **Session pooler**.
-   - `RESEND_API_KEY`, `MAIL_FROM_ADDRESS`: dari dashboard Resend.
-3. Klik **Deploy**. Variabel produksi bawaan lainnya (`DB_CONNECTION=pgsql`, `SESSION_DRIVER=database`, `MAIL_MAILER=resend`, cache ke `/tmp`) sudah otomatis diatur di `vercel.json`.
+   - `MAIL_*`: pengaturan SMTP Brevo seperti di atas.
+3. Klik **Deploy**. Variabel produksi bawaan lainnya (`DB_CONNECTION=pgsql`, `SESSION_DRIVER=database`, cache ke `/tmp`) sudah otomatis diatur di `vercel.json`.
 
 ### Tes
 

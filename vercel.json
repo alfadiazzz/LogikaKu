@@ -35,8 +35,6 @@
     "SESSION_LIFETIME": "120",
     "SESSION_SECURE_COOKIE": "true",
     "SESSION_SAME_SITE": "lax",
-    "CACHE_STORE": "database",
-    "MAIL_MAILER": "resend",
-    "MAIL_FROM_NAME": "LogikaKu"
+    "CACHE_STORE": "database"
   }
 }
