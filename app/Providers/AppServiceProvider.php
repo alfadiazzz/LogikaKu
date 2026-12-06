@@ -32,6 +32,8 @@ class AppServiceProvider extends ServiceProvider
         RateLimiter::for('daftar', fn (Request $r) => Limit::perMinute(10)->by('daftar|'.$r->ip()));
         RateLimiter::for('ubah-profil', fn (Request $r) => Limit::perMinute(6)->by('profil|'.$r->user()?->id));
         RateLimiter::for('ganti-sandi', fn (Request $r) => Limit::perMinute(6)->by('ganti|'.$r->user()?->id));
+        RateLimiter::for('progres', fn (Request $r) => Limit::perMinute(30)->by('progres|'.$r->user()?->id));
+        RateLimiter::for('kuis', fn (Request $r) => Limit::perMinute(10)->by('kuis|'.$r->user()?->id));
 
         /* Email lupa kata sandi. Tautannya membuka layar #/sandi-baru di tampilan, bukan halaman Laravel. */
         ResetPassword::toMailUsing(function ($user, string $token) {
