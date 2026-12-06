@@ -12,6 +12,9 @@ return Application::configure(basePath: dirname(__DIR__))
         health: '/up',
     )
     ->withMiddleware(function (Middleware $middleware): void {
+        /* Percayai header reverse proxy (Vercel/HTTPS) agar IP asli dan skema HTTPS terbaca. */
+        $middleware->trustProxies(at: '*');
+
         /* Tamu yang membuka halaman berakun diarahkan ke layar Masuk di tampilan. */
         $middleware->redirectGuestsTo('/#/masuk');
     })

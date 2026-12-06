@@ -7,6 +7,7 @@ use Illuminate\Cache\RateLimiting\Limit;
 use Illuminate\Http\Request;
 use Illuminate\Notifications\Messages\MailMessage;
 use Illuminate\Support\Facades\RateLimiter;
+use Illuminate\Support\Facades\URL;
 use Illuminate\Support\ServiceProvider;
 
 class AppServiceProvider extends ServiceProvider
@@ -18,6 +19,10 @@ class AppServiceProvider extends ServiceProvider
 
     public function boot(): void
     {
+        /* Paksa skema HTTPS saat APP_URL memakai https:// (misalnya di Vercel). */
+        if (str_starts_with((string) config('app.url'), 'https://')) {
+            URL::forceScheme('https');
+        }
         /* Batas percobaan per rute. Masuk dan lupa sandi dihitung per email dan alamat IP,
          * supaya satu kelas yang memakai Wi-Fi sekolah yang sama tidak saling mengunci. */
         $email = fn (Request $r) => strtolower(trim((string) $r->input('email'))).'|'.$r->ip();

@@ -19,6 +19,22 @@ class ProgresTest extends TestCase
         $this->actingAs($this->user);
     }
 
+    /**
+     * Membuat daftar jawaban untuk satu modul dengan jumlah jawaban benar tertentu.
+     *
+     * @return list<int>
+     */
+    private function buatJawaban(int $modul, int $jumlahBenar): array
+    {
+        $kunci = config('kuis.kunci.'.$modul);
+        $hasil = [];
+        foreach ($kunci as $i => $benar) {
+            $hasil[] = $i < $jumlahBenar ? $benar : ($benar + 1) % 4;
+        }
+
+        return $hasil;
+    }
+
     public function test_tamu_tidak_bisa_menyimpan_progres(): void
     {
         auth()->logout();
@@ -40,36 +56,70 @@ class ProgresTest extends TestCase
     public function test_modul_di_luar_jangkauan_ditolak(): void
     {
         $this->postJson('/api/progres/11/langkah', ['langkah' => 1])->assertNotFound();
-        $this->postJson('/api/progres/0/kuis', ['benar' => 1, 'total' => 10])->assertNotFound();
+        $this->postJson('/api/progres/0/kuis', ['jawaban' => array_fill(0, 10, 0)])->assertNotFound();
     }
 
-    public function test_kuis_belum_lulus_lalu_lulus_menyimpan_nilai_terbaik(): void
+    public function test_kuis_dinilai_di_server_dan_menyimpan_nilai_terbaik(): void
     {
-        $this->postJson('/api/progres/2/kuis', ['benar' => 5, 'total' => 10])
+        $this->postJson('/api/progres/2/kuis', ['jawaban' => $this->buatJawaban(2, 5)])
             ->assertOk()
-            ->assertJson(['lulus' => false, 'baruLulus' => false, 'progres' => ['langkah' => 2, 'terakhir' => 5, 'terbaik' => 5]]);
+            ->assertJson(['lulus' => false, 'baruLulus' => false, 'progres' => ['langkah' => 2, 'terakhir' => 5, 'terbaik' => 5, 'total' => 10]]);
 
-        $this->postJson('/api/progres/2/kuis', ['benar' => 7, 'total' => 10])
+        $this->postJson('/api/progres/2/kuis', ['jawaban' => $this->buatJawaban(2, 7)])
             ->assertOk()
-            ->assertJson(['lulus' => true, 'baruLulus' => true, 'progres' => ['langkah' => 3, 'terakhir' => 7, 'terbaik' => 7]]);
+            ->assertJson(['lulus' => true, 'baruLulus' => true, 'progres' => ['langkah' => 3, 'terakhir' => 7, 'terbaik' => 7, 'total' => 10]]);
 
-        $this->postJson('/api/progres/2/kuis', ['benar' => 4, 'total' => 10])
+        $this->postJson('/api/progres/2/kuis', ['jawaban' => $this->buatJawaban(2, 4)])
             ->assertOk()
-            ->assertJson(['lulus' => false, 'baruLulus' => false, 'progres' => ['langkah' => 3, 'terakhir' => 4, 'terbaik' => 7]]);
+            ->assertJson(['lulus' => false, 'baruLulus' => false, 'progres' => ['langkah' => 3, 'terakhir' => 4, 'terbaik' => 7, 'total' => 10]]);
     }
 
-    public function test_nilai_benar_tidak_boleh_melebihi_total(): void
+    public function test_kirim_skor_langsung_tanpa_jawaban_ditolak(): void
     {
-        $this->postJson('/api/progres/1/kuis', ['benar' => 11, 'total' => 10])->assertStatus(422);
+        $this->postJson('/api/progres/1/kuis', ['benar' => 10, 'total' => 10])->assertStatus(422);
+    }
+
+    public function test_format_jawaban_tidak_valid_ditolak(): void
+    {
+        $this->postJson('/api/progres/1/kuis', ['jawaban' => array_fill(0, 9, 0)])->assertStatus(422);
+        $this->postJson('/api/progres/1/kuis', ['jawaban' => array_fill(0, 11, 0)])->assertStatus(422);
+
+        $opsiSalah = $this->buatJawaban(1, 10);
+        $opsiSalah[3] = 4;
+        $this->postJson('/api/progres/1/kuis', ['jawaban' => $opsiSalah])->assertStatus(422);
+
+        $opsiNegatif = $this->buatJawaban(1, 10);
+        $opsiNegatif[0] = -1;
+        $this->postJson('/api/progres/1/kuis', ['jawaban' => $opsiNegatif])->assertStatus(422);
     }
 
     public function test_progres_tidak_bercampur_antar_siswa(): void
     {
-        $this->postJson('/api/progres/1/kuis', ['benar' => 10, 'total' => 10])->assertOk();
+        $this->postJson('/api/progres/1/kuis', ['jawaban' => $this->buatJawaban(1, 10)])->assertOk();
 
         $lain = User::factory()->create();
         $this->actingAs($lain)->getJson('/api/saya')->assertOk()->assertExactJson([
             'nama' => $lain->name, 'email' => $lain->email, 'progres' => [],
         ]);
+    }
+
+    public function test_kunci_kuis_server_sinkron_dengan_contoh_js(): void
+    {
+        $isi = file_get_contents(public_path('data/contoh.js'));
+        $posisiKuis = strpos($isi, 'kuis: {');
+        $this->assertNotFalse($posisiKuis);
+
+        $bagianKuis = substr($isi, $posisiKuis);
+        $kunciServer = config('kuis.kunci');
+        $this->assertCount(10, $kunciServer);
+
+        for ($modul = 1; $modul <= 10; $modul++) {
+            $pola = '/\n    '.$modul.':\s*\[(.*?)\n    \]/s';
+            $this->assertSame(1, preg_match($pola, $bagianKuis, $cocok), "Blok kuis modul {$modul} tidak ditemukan.");
+            preg_match_all('/benar:\s*(\d+)/', $cocok[1], $benarJs);
+            $kunciJs = array_map('intval', $benarJs[1]);
+
+            $this->assertSame($kunciJs, $kunciServer[$modul], "Kunci jawaban modul {$modul} tidak sinkron dengan public/data/contoh.js.");
+        }
     }
 }

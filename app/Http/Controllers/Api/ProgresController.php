@@ -40,14 +40,24 @@ class ProgresController extends Controller
 
     public function kuis(Request $request, int $modul): JsonResponse
     {
-        $data = $request->validate([
-            'total' => ['required', 'integer', 'min:1', 'max:50'],
-            'benar' => ['required', 'integer', 'min:0', 'lte:total'],
-        ]);
         $p = $this->baris($request, $modul);
+        $kunci = config('kuis.kunci.'.$modul);
+        abort_if(! is_array($kunci) || $kunci === [], 404);
 
-        $benar = $data['benar'];
-        $total = $data['total'];
+        $total = count($kunci);
+        $maksOpsi = (int) config('kuis.jumlah_opsi', 4) - 1;
+        $data = $request->validate([
+            'jawaban' => ['required', 'array', 'size:'.$total],
+            'jawaban.*' => ['required', 'integer', 'between:0,'.$maksOpsi],
+        ]);
+
+        $benar = 0;
+        foreach ($kunci as $i => $jawabanBenar) {
+            if ((int) $data['jawaban'][$i] === $jawabanBenar) {
+                $benar++;
+            }
+        }
+
         $lulusSebelumnya = $p->langkah >= 3;
         $lulus = $benar / $total >= self::BATAS_LULUS;
 

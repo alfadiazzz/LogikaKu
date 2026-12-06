@@ -117,10 +117,11 @@ window.LK = window.LK || {};
   };
   LK.masuk = function () { return !!LK.sesi; };
   /* Kirim perubahan progres ke server. Tampilan sudah berubah duluan, jadi gagal simpan cukup diumumkan. */
-  function kirimProgres(jalur, isi) {
+  function kirimProgres(jalur, isi, saatSukses) {
     if (!LK.server) return;
     LK.api.kirim("POST", jalur, isi).then(function (j) {
-      if (!j.ok && LK.umumkan) LK.umumkan("Progres belum tersimpan. Periksa koneksi lalu coba lagi.");
+      if (j.ok && saatSukses) saatSukses(j.data);
+      else if (!j.ok && LK.umumkan) LK.umumkan("Progres belum tersimpan. Periksa koneksi lalu coba lagi.");
     });
   }
 
@@ -157,8 +158,8 @@ window.LK = window.LK || {};
     });
     return { selesai: selesai, lencana: selesai, rata: n ? Math.round(jumlah / n) : null, adaSkor: n > 0 };
   };
-  /* Simpan hasil kuis. Nilai terbaik yang disimpan. Mengembalikan true kalau lulus. */
-  LK.catatKuis = function (n, benar, total) {
+  /* Simpan hasil kuis. Nilai terbaik yang disimpan. Di mode server, jawaban dinilai oleh Laravel. */
+  LK.catatKuis = function (n, benar, total, jawaban) {
     var p = LK.sesi.progres[n] || (LK.sesi.progres[n] = { langkah: 0 });
     var lulusSebelumnya = (p.langkah || 0) >= 3;
     p.terakhir = benar; p.total = total;
@@ -166,7 +167,18 @@ window.LK = window.LK || {};
     var lulus = benar / total >= 0.7;
     if (lulus) p.langkah = 3; else if ((p.langkah || 0) < 2) p.langkah = 2;
     if (LK.server) LK.sesi.perluDiulang = hitungPerluDiulang(LK.sesi.progres);
-    kirimProgres("/progres/" + n + "/kuis", { benar: benar, total: total });
+    if (Array.isArray(jawaban)) {
+      kirimProgres("/progres/" + n + "/kuis", { jawaban: jawaban }, function (d) {
+        if (!d || !d.progres || !LK.sesi) return;
+        LK.sesi.progres[n] = {
+          langkah: d.progres.langkah || 0,
+          terakhir: d.progres.terakhir,
+          terbaik: d.progres.terbaik,
+          total: d.progres.total
+        };
+        LK.sesi.perluDiulang = hitungPerluDiulang(LK.sesi.progres);
+      });
+    }
     LK.simpanSesi();
     return { lulus: lulus, baruLulus: lulus && !lulusSebelumnya };
   };
