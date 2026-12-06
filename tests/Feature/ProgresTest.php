@@ -122,4 +122,13 @@ class ProgresTest extends TestCase
             $this->assertSame($kunciJs, $kunciServer[$modul], "Kunci jawaban modul {$modul} tidak sinkron dengan public/data/contoh.js.");
         }
     }
+
+    public function test_kuis_dibatasi_bila_dikirim_terlalu_sering(): void
+    {
+        $jawaban = $this->buatJawaban(1, 7);
+        for ($i = 0; $i < 10; $i++) {
+            $this->postJson('/api/progres/1/kuis', ['jawaban' => $jawaban])->assertOk();
+        }
+        $this->postJson('/api/progres/1/kuis', ['jawaban' => $jawaban])->assertTooManyRequests();
+    }
 }

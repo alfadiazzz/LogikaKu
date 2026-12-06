@@ -43,4 +43,15 @@ class HalamanTest extends TestCase
     {
         $this->get('/up')->assertOk();
     }
+
+    public function test_tokens_json_sinkron_dengan_palet_gelap_arang(): void
+    {
+        $tokens = json_decode(file_get_contents(base_path('design/tokens.json')), true, 512, JSON_THROW_ON_ERROR);
+        $css = file_get_contents(public_path('css/tokens.css'));
+
+        $this->assertSame('#111113', $tokens['color']['dark']['background']);
+        $this->assertSame('#1A1A1E', $tokens['color']['dark']['surface']);
+        $this->assertStringContainsString('--color-background: #111113;', $css);
+        $this->assertStringContainsString('--color-surface: #1A1A1E;', $css);
+    }
 }
