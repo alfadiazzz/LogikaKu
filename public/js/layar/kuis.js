@@ -5,6 +5,31 @@
   var hasilTerakhir = {};
 
   function soalModul(n) { return LK.data.kuis[n] || []; }
+  function acakBebas(arr) {
+    var a = arr.slice();
+    for (var i = a.length - 1; i > 0; i--) {
+      var j = Math.floor(Math.random() * (i + 1));
+      var t = a[i]; a[i] = a[j]; a[j] = t;
+    }
+    return a;
+  }
+  /* Susun daftar soal kuis. Selain mode demo (?demo=...), urutan soal dan opsi diacak
+   * sambil menyimpan indeks asli agar penilaian di server tetap cocok dengan config/kuis.php. */
+  function susunSoal(daftar, acak) {
+    var urutSoal = daftar.map(function (_, i) { return i; });
+    if (acak) urutSoal = acakBebas(urutSoal);
+    return urutSoal.map(function (asli) {
+      var q = daftar[asli];
+      var urutOpsi = q.opsi.map(function (_, k) { return k; });
+      if (acak) urutOpsi = acakBebas(urutOpsi);
+      return {
+        asli: asli, q: q, opsiUrut: urutOpsi,
+        opsi: urutOpsi.map(function (idx) { return q.opsi[idx]; }),
+        benar: urutOpsi.indexOf(q.benar),
+        soal: q.soal, alasan: q.alasan, topik: q.topik
+      };
+    });
+  }
   /* Tautan ke bagian materi yang judulnya sama dengan topik soal, atau ke awal materi. */
   var tautanTopik = LK.tautanTopik = function (n, topik) {
     var i = (LK.data.materi[n] || []).map(function (x) { return x.judul; }).indexOf(topik);
@@ -16,7 +41,7 @@
     var n = parseInt(ctx.p[0], 10), m = LK.modul(n);
     if (!m) return null;
     if (LK.statusModul(n) === "terkunci" && !ctx.q.paksa) return LK.layarTerkunci(n);
-    var soal = soalModul(n), s = { i: 0, pilih: null, dicek: false, jawab: [] };
+    var soal = susunSoal(soalModul(n), !ctx.q.demo), s = { i: 0, pilih: null, dicek: false, jawab: [] };
     if (ctx.q.demo) {
       s.i = Math.min(2, soal.length - 1);
       for (var d = 0; d < s.i; d++) s.jawab.push(soal[d].benar);
@@ -94,10 +119,14 @@
           });
         });
         function selesai() {
-          var salah = [];
-          soal.forEach(function (q, i) { if (s.jawab[i] !== q.benar) salah.push({ no: i + 1, q: q, jawab: s.jawab[i] }); });
+          var salah = [], jawabanAsli = new Array(soal.length);
+          soal.forEach(function (item, i) {
+            var pilihAsli = item.opsiUrut[s.jawab[i]];
+            jawabanAsli[item.asli] = pilihAsli;
+            if (s.jawab[i] !== item.benar) salah.push({ no: i + 1, q: item.q, jawab: pilihAsli });
+          });
           var benar = soal.length - salah.length;
-          var r = LK.catatKuis(n, benar, soal.length, s.jawab);
+          var r = LK.catatKuis(n, benar, soal.length, jawabanAsli);
           hasilTerakhir[n] = { benar: benar, total: soal.length, salah: salah, lulus: r.lulus };
           LK.buka("#/modul/" + n + "/hasil");
         }
