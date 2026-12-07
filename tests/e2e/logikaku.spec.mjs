@@ -149,5 +149,33 @@ test('Alur siswa lengkap: daftar, cek layar berakun, dan kerjakan kuis Modul 1',
   });
   expect(swStatus.status).toBe(200);
   expect(swStatus.active).toBe(true);
+
+  /* Cek Dasbor Guru (mode tinjauan ?demo=kelas) di 1440px & 390px bebas gulir samping. */
+  for (const lebar of LEBAR) {
+    await page.setViewportSize({ width: lebar, height: 900 });
+    await page.goto('/#/guru?demo=kelas', { waitUntil: 'networkidle' });
+    await expect(page.locator('.g-tabel')).toBeVisible();
+    await cekBebasGulirSamping(page, `#/guru?demo=kelas (${lebar}px)`);
+  }
   expect(galat, 'Galat konsol/JS ditemukan').toEqual([]);
+});
+
+test('Alur Guru: daftar guru, buat kelas, dan tampilkan kode gabung', async ({ page }) => {
+  await setelTema(page, 'terang');
+  await page.setViewportSize({ width: 1440, height: 900 });
+  await page.goto('/#/daftar', { waitUntil: 'networkidle' });
+
+  await page.locator('[data-segmen="peran"] button[data-nilai="guru"]').click();
+  await page.fill('#nama', 'Bu Sari');
+  await page.fill('#email', `guru.${Date.now()}@siswa.logikaku.test`);
+  await page.fill('#sandi', 'sandiguru123');
+  await page.locator('button[type="submit"]').click();
+
+  await expect(page).toHaveURL(/#\/guru/);
+  await page.locator('[data-aksi="buat-kelas"]').click();
+  await page.fill('#nama-kelas', 'X TKJ 1');
+  await page.locator('.modal button[type="submit"]').click();
+
+  await expect(page.locator('#judul-kelas')).toContainText('X TKJ 1');
+  await expect(page.locator('.g-kode')).toContainText('Kode: LK-');
 });

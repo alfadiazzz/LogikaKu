@@ -157,8 +157,10 @@
 
   /* ---------- 12b Daftar ---------- */
   LK.rute("/daftar", function () {
+    var peranDipilih = "siswa";
     var html = "<h1>Daftar</h1><p class=\"redup\">Gratis. Progresmu tersimpan di akun.</p>" + tombolGoogle("Daftar dengan Google") +
       '<form class="tumpuk" novalidate>' +
+      '<div class="kolom"><label>Daftar sebagai</label>' + K.segmen("peran", "Pilih peran akun", [{ nilai: "siswa", label: "Siswa" }, { nilai: "guru", label: "Guru" }], "siswa") + "</div>" +
       K.kolom({ id: "nama", label: "Nama panggilan", autocomplete: "nickname", placeholder: "Misalnya Dimas", maxlength: 20, bantuan: "Muncul di sapaan Beranda. Maksimal 20 karakter." }) +
       K.kolom({ id: "email", label: "Email", type: "email", autocomplete: "email", placeholder: "nama@email.com" }) +
       K.kolom({ id: "sandi", label: "Kata sandi", type: "password", autocomplete: "new-password", bantuan: "Minimal 8 karakter." }) +
@@ -168,15 +170,17 @@
     return layarAkun({
       judul: "Daftar", kembali: "#/landing", html: html,
       pasang: function (el) {
+        K.pasangSegmen(el, "peran", function (v) { peranDipilih = v; });
         LK.form(el.querySelector("form"), {
           aturan: {
             nama: function (v) { return !v.trim() ? "Nama panggilan belum diisi." : v.trim().length > 20 ? "Nama panggilan maksimal 20 karakter." : null; },
             email: aturanEmail, sandi: aturanSandiBaru
           },
           kirim: function (v, a) {
-            if (!LK.server) { LK.daftarBaru(v.nama.trim(), v.email.trim()); LK.buka("#/beranda"); return; }
-            LK.api.kirim("POST", "/daftar", { nama: v.nama.trim(), email: v.email.trim(), sandi: v.sandi }).then(function (j) {
-              if (j.ok) { LK.terimaSesi(j.data.akun); LK.buka("#/beranda"); return; }
+            var tujuan = peranDipilih === "guru" ? "#/guru" : "#/beranda";
+            if (!LK.server) { LK.daftarBaru(v.nama.trim(), v.email.trim(), peranDipilih); LK.buka(tujuan); return; }
+            LK.api.kirim("POST", "/daftar", { nama: v.nama.trim(), email: v.email.trim(), sandi: v.sandi, peran: peranDipilih }).then(function (j) {
+              if (j.ok) { LK.terimaSesi(j.data.akun); LK.buka(tujuan); return; }
               LK.galatServer(j, a, { label: "Daftar dan Mulai Belajar", judul: "Ada yang perlu diperbaiki", fokus: "email", petaKolom: { nama: "nama", email: "email", sandi: "sandi" } });
             });
           }

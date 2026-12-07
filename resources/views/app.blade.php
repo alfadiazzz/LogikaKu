@@ -73,5 +73,6 @@
   <script src="js/layar/latihan.js"></script>
   <script src="js/layar/kuis.js"></script>
   <script src="js/layar/lainnya.js"></script>
+  <script src="js/layar/guru.js"></script>
 </body>
 </html>

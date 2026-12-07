@@ -38,6 +38,7 @@ class AkunController extends Controller
             'nama' => ['required', 'string', 'max:20'],
             'email' => ['required', 'string', 'email', 'max:255', 'unique:users,email'],
             'sandi' => ['required', 'string', 'min:8', 'max:72'],
+            'peran' => ['sometimes', 'string', 'in:siswa,guru'],
         ], [
             'nama.required' => 'Nama panggilan belum diisi.',
             'nama.max' => 'Nama panggilan maksimal 20 karakter.',
@@ -53,6 +54,7 @@ class AkunController extends Controller
             'name' => trim($data['nama']),
             'email' => $data['email'],
             'password' => $data['sandi'],
+            'peran' => $data['peran'] ?? 'siswa',
         ]);
 
         Auth::login($user, remember: true);

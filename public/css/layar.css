@@ -795,3 +795,46 @@ code { font-family: var(--font-mono); font-size: 0.9em; }
   .sertifikat-halaman { max-width: none !important; }
   .sertifikat-kertas { box-shadow: none !important; break-inside: avoid; -webkit-print-color-adjust: exact; print-color-adjust: exact; }
 }
+
+/* ---------- 23 Dasbor Guru (Gaya A: Panel Ringkas + Matriks 10 LED) ---------- */
+.guru-halaman { display: flex; flex-direction: column; gap: var(--space-5); max-width: 1120px; width: 100%; min-width: 0; margin: 0 auto; }
+.g-kepala { display: flex; flex-wrap: wrap; align-items: flex-start; justify-content: space-between; gap: var(--space-4); }
+.g-judul-baris { display: flex; flex-wrap: wrap; align-items: center; gap: var(--space-3); margin: var(--space-1) 0; }
+.g-kode {
+  display: inline-flex; align-items: center; padding: 6px 14px; border-radius: var(--radius-md);
+  background: var(--color-primary-subtle); color: var(--color-primary-base); border: 1.5px solid var(--color-primary-base);
+  font-family: var(--font-mono); font-weight: var(--weight-bold); font-size: var(--fs-caption); cursor: pointer;
+}
+.g-aksi { display: flex; flex-wrap: wrap; align-items: center; gap: var(--space-2); }
+.g-select {
+  min-height: var(--size-button-md); padding: 0 var(--space-3); border-radius: var(--radius-md);
+  border: var(--border-wire) solid var(--color-border-strong); background: var(--color-surface); color: var(--color-text);
+  font-family: var(--font-body); font-weight: var(--weight-bold); font-size: var(--fs-label);
+}
+.g-ringkasan { margin-top: var(--space-2); }
+.g-kepala-tabel { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: var(--space-3); }
+.g-cari-bungkus { flex: 1 1 240px; max-width: 320px; }
+.g-cari {
+  width: 100%; min-height: var(--size-touch-min); padding: var(--space-2) var(--space-3);
+  border: var(--border-wire) solid var(--color-border-strong); border-radius: var(--radius-md);
+  background: var(--color-surface); color: var(--color-text); font-size: var(--fs-label);
+}
+.g-tabel-bungkus { width: 100%; overflow-x: auto; -webkit-overflow-scrolling: touch; }
+.g-tabel { width: 100%; border-collapse: collapse; min-width: 680px; }
+.g-tabel th {
+  text-align: left; font-family: var(--font-mono); font-size: var(--fs-caption); color: var(--color-text-muted);
+  padding: var(--space-3); border-bottom: 2px solid var(--color-border); white-space: nowrap;
+}
+.g-tabel td { padding: var(--space-3); border-bottom: 1px solid var(--color-border); vertical-align: middle; }
+.g-email { display: block; font-size: var(--fs-caption); color: var(--color-text-muted); }
+.g-leds { display: flex; gap: 5px; align-items: center; }
+.g-led {
+  width: 24px; height: 24px; border-radius: 50%; display: grid; place-items: center; flex: none;
+  font-family: var(--font-mono); font-weight: var(--weight-bold); font-size: 11px;
+}
+.g-led.ok { background: var(--color-success-base); color: var(--color-success-on); }
+.g-led.run { background: var(--color-led-on); color: var(--color-accent-on); box-shadow: 0 0 0 3px var(--color-accent-subtle); }
+.g-led.off { background: var(--color-neutral-200); color: var(--color-text-muted); }
+.g-kosong { text-align: center; color: var(--color-text-muted); padding: var(--space-6) var(--space-4) !important; }
+.g-gabung-form { display: flex; flex-wrap: wrap; align-items: flex-end; gap: var(--space-3); }
+.g-gabung-form .kolom { flex: 1 1 220px; }

@@ -103,6 +103,17 @@
       '<div class="kotak-angka"><strong>' + r.lencana + "</strong><span>Lencana</span></div>" +
       '<div class="kotak-angka"><strong>' + (r.rata === null ? "–" : r.rata) + "</strong><span>Rata-rata skor</span></div></div>" +
       '<div class="p-kotak">' + K.progresBar((r.selesai / total) * 100, r.selesai + " dari " + total + " modul", "Progres seluruh modul") + "</div></section>" +
+      (LK.sesi.peran === "guru"
+        ? '<section class="p-panel" aria-labelledby="judul-kelas-guru">' + K.kepalaPanel("bar-chart", "judul-kelas-guru", "Dasbor Guru", "Buat kelas, bagikan kode, dan pantau progres siswa", K.tombol({ label: "Buka Dasbor Guru", href: "#/guru" })) + "</section>"
+        : '<section class="p-panel" aria-labelledby="judul-kelas-siswa">' + K.kepalaPanel("book-open", "judul-kelas-siswa", "Kelas", "Gabung ke kelas gurumu memakai kode kelas") +
+          ((LK.sesi.kelas && LK.sesi.kelas.length)
+            ? '<ul class="daftar-polos tumpuk-sm">' + LK.sesi.kelas.map(function (k) {
+              return '<li class="p-kotak baris-antara"><div><strong>' + esc(k.nama) + '</strong><p class="caption">Guru: ' + esc(k.guru) + ' · Kode <span class="mono">' + esc(k.kode) + "</span></p></div>" + K.chip("success", "Terdaftar") + "</li>";
+            }).join("") + "</ul>"
+            : "") +
+          '<form class="g-gabung-form" id="form-gabung-kelas" novalidate>' +
+          K.kolom({ id: "kode-kelas", label: "Kode kelas dari guru", placeholder: "Contoh: LK-84A9K", maxlength: 12 }) +
+          K.tombol({ label: "Gabung Kelas", type: "submit" }) + "</form></section>") +
       '<section class="p-panel" aria-labelledby="judul-akun">' + K.kepalaPanel("lock", "judul-akun", "Akun", "Keamanan dan sesi masuk") +
       '<div class="daftar-setel">' +
       '<a class="setel" href="#/profil/ganti-sandi"><span><span class="label">Ganti kata sandi</span><span class="caption" style="display:block">Perbarui kata sandi untuk masuk.</span></span>' + I("chevron-right") + "</a>" +
@@ -114,6 +125,22 @@
       pasang: function (el) {
         el.querySelector('[data-aksi="keluar"]').addEventListener("click", bukaKeluar);
         el.querySelector('[data-aksi="ubah"]').addEventListener("click", function () { LK.buka("#/profil/ubah"); });
+        var fg = el.querySelector("#form-gabung-kelas");
+        if (fg) LK.form(fg, {
+          aturan: { "kode-kelas": function (v) { return v.trim() ? null : "Kode kelas belum diisi."; } },
+          kirim: function (v, a) {
+            var kode = v["kode-kelas"].trim().toUpperCase();
+            if (!LK.server) {
+              LK.sesi.kelas = LK.sesi.kelas || [];
+              LK.sesi.kelas.push({ id: Date.now(), nama: "Kelas Demo", kode: kode, guru: "Guru Demo" });
+              LK.simpanSesi(); LK.buka("#/profil"); LK.umumkan("Berhasil bergabung ke kelas."); return;
+            }
+            LK.api.kirim("POST", "/kelas/gabung", { kode: kode }).then(function (j) {
+              if (j.ok && j.data && j.data.akun) { LK.terimaSesi(j.data.akun); LK.buka("#/profil"); LK.umumkan("Berhasil bergabung ke kelas " + j.data.kelas.nama + "."); return; }
+              LK.galatServer(j, a, { label: "Gabung Kelas", judul: "Belum bisa bergabung", fokus: "kode-kelas", petaKolom: { kode: "kode-kelas" } });
+            });
+          }
+        });
         if (ctx.q.tersimpan) LK.umumkan("Profil sudah diperbarui.");
         if (ctx.q.keluar) bukaKeluar();
       }
@@ -257,7 +284,8 @@
     ["16-latihan-implikasi", "Latihan implikasi", "#/modul/3/latihan"], ["17-latihan-ekuivalensi", "Latihan ekuivalensi", "#/modul/5/latihan?paksa"], ["18-latihan-komputasi", "Latihan berpikir komputasional", "#/modul/6/latihan?paksa"],
     ["19-latihan-percabangan", "Latihan percabangan", "#/modul/9/latihan?paksa"], ["20-latihan-perulangan", "Latihan perulangan", "#/modul/10/latihan?paksa"],
     ["21-ganti-sandi", "Ganti kata sandi", "#/profil/ganti-sandi"], ["21b-sandi-tersimpan", "Kata sandi tersimpan", "#/profil/ganti-sandi?tersimpan"], ["21c-ganti-sandi-gagal", "Ganti kata sandi gagal", "#/profil/ganti-sandi?gagal"],
-    ["22-sertifikat", "Sertifikat selesai (Gaya A)", "#/sertifikat?demo=lulus"]
+    ["22-sertifikat", "Sertifikat selesai (Gaya A)", "#/sertifikat?demo=lulus"],
+    ["23-dasbor-guru", "Dasbor Guru (Gaya A)", "#/guru?demo=kelas"]
   ];
   LK.rute("/layar", function () {
     return {
