@@ -140,5 +140,14 @@ test('Alur siswa lengkap: daftar, cek layar berakun, dan kerjakan kuis Modul 1',
     page.locator('[data-aksi="unduh-png"]').click(),
   ]);
   expect(unduhan.suggestedFilename()).toMatch(/^Sertifikat-LogikaKu-.*\.png$/);
+
+  /* Pastikan Service Worker PWA aktif & siap untuk mode offline. */
+  const swStatus = await page.evaluate(async () => {
+    const res = await fetch('/sw.js');
+    const reg = await navigator.serviceWorker.ready;
+    return { status: res.status, active: !!reg.active };
+  });
+  expect(swStatus.status).toBe(200);
+  expect(swStatus.active).toBe(true);
   expect(galat, 'Galat konsol/JS ditemukan').toEqual([]);
 });
