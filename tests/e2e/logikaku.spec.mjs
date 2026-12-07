@@ -99,16 +99,33 @@ test('Alur siswa lengkap: daftar, cek layar berakun, dan kerjakan kuis Modul 1',
     }
   }
 
-  /* Kerjakan 10 soal Kuis Modul 1 dan pastikan halaman hasil tampil. */
+  /* Kerjakan 10 soal Kuis Modul 1 (yang diacak) dengan jawaban benar, lalu pastikan server menyimpan 10/10. */
   await page.setViewportSize({ width: 1440, height: 900 });
   await page.goto('/#/modul/1/kuis', { waitUntil: 'networkidle' });
   for (let i = 0; i < 10; i++) {
-    await page.locator('[data-opsi="0"]').click();
+    const teksBenar = await page.evaluate(() => {
+      const soalTeks = document.getElementById('soal-teks').textContent.trim();
+      const q = window.LOGIKAKU_DATA.kuis[1].find((x) => x.soal === soalTeks);
+      return q ? q.opsi[q.benar] : null;
+    });
+    expect(teksBenar, `Soal tidak ditemukan di data modul 1 pada nomor ${i + 1}`).toBeTruthy();
+    const indeksTampil = await page.evaluate((target) => {
+      const tombol = Array.from(document.querySelectorAll('[data-opsi]'));
+      return tombol.findIndex((b) => b.querySelector('.opsi-label').textContent.replace(/^[A-D]\.\s*/, '').trim() === target);
+    }, teksBenar);
+    expect(indeksTampil).toBeGreaterThanOrEqual(0);
+    await page.locator(`[data-opsi="${indeksTampil}"]`).click();
     await page.locator('[data-aksi="cek"]').click();
     await page.locator('[data-aksi="lanjut"]').click();
   }
 
   await expect(page).toHaveURL(/#\/modul\/1\/hasil/);
-  await expect(page.locator('#akar h2').first()).toContainText('dari 10 soal benar');
+  await expect(page.locator('#akar h2').first()).toContainText('10 dari 10 soal benar');
+  const dataSaya = await page.evaluate(async () => {
+    const r = await fetch('/api/saya', { credentials: 'same-origin', headers: { Accept: 'application/json' } });
+    return r.json();
+  });
+  expect(dataSaya.progres['1'].terbaik).toBe(10);
+  expect(dataSaya.progres['1'].langkah).toBe(3);
   expect(galat, 'Galat konsol/JS ditemukan').toEqual([]);
 });
