@@ -76,13 +76,13 @@ window.LK = window.LK || {};
   /* ---------- Sesi siswa ---------- */
   var SESI = "logikaku-sesi";
   function salin(o) { return JSON.parse(JSON.stringify(o)); }
-  function sesiDimas() { return { nama: D.siswa.nama, email: D.siswa.email, progres: salin(D.progres), perluDiulang: salin(D.perluDiulang) }; }
+  function sesiDimas() { return { nama: D.siswa.nama, email: D.siswa.email, peran: "siswa", kelas: [], progres: salin(D.progres), perluDiulang: salin(D.perluDiulang) }; }
   /* Di mode server, sesi baru terisi setelah LK.muatSesi() bertanya ke /saya. */
   LK.sesi = LK.server ? null : (simpan.baca(SESI, null) || sesiDimas());
   LK.simpanSesi = function () { if (!LK.server) simpan.tulis(SESI, LK.sesi); };
   LK.masukSebagaiDimas = function () { LK.sesi = sesiDimas(); LK.simpanSesi(); };
-  LK.daftarBaru = function (nama, email) {
-    LK.sesi = { nama: nama || "Teman", email: email || "", progres: {}, perluDiulang: [] };
+  LK.daftarBaru = function (nama, email, peran) {
+    LK.sesi = { nama: nama || "Teman", email: email || "", peran: peran || "siswa", kelas: [], progres: {}, perluDiulang: [] };
     LK.simpanSesi();
   };
   /* Materi yang skor kuis terakhirnya di bawah 70, untuk bagian "Perlu diulang" di Rekap. */
@@ -105,7 +105,7 @@ window.LK = window.LK || {};
       if (p.terakhir !== null && p.terakhir !== undefined) { o.terakhir = p.terakhir; o.terbaik = p.terbaik; o.total = p.total; }
       progres[k] = o;
     });
-    LK.sesi = { nama: d.nama, email: d.email, progres: progres, perluDiulang: hitungPerluDiulang(progres) };
+    LK.sesi = { nama: d.nama, email: d.email, peran: d.peran || "siswa", kelas: d.kelas || [], progres: progres, perluDiulang: hitungPerluDiulang(progres) };
   };
   LK.muatSesi = function () {
     if (!LK.server) return Promise.resolve(LK.sesi);

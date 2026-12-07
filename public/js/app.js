@@ -106,7 +106,9 @@ window.LK = window.LK || {};
 
   /* ---------- Kerangka aplikasi ---------- */
   function sidebar(aktif) {
+    var guru = LK.sesi && LK.sesi.peran === "guru";
     var h = '<nav class="sidebar" aria-label="Menu utama"><div class="side-kepala">' + K.logo() + K.tombolTema() + "</div>" +
+      (guru ? sideItem("#/guru", "bar-chart", "Dasbor Guru", aktif === "guru") : "") +
       sideItem("#/beranda", "home", "Beranda", aktif === "beranda");
     LK.data.bab.forEach(function (b) {
       h += '<p class="side-grup">' + esc(b.judul) + "</p>";

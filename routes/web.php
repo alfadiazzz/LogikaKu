@@ -1,6 +1,7 @@
 <?php
 
 use App\Http\Controllers\Api\AkunController;
+use App\Http\Controllers\Api\KelasController;
 use App\Http\Controllers\Api\ProgresController;
 use App\Http\Controllers\Api\SandiController;
 use Illuminate\Support\Facades\Route;
@@ -22,5 +23,13 @@ Route::prefix('api')->group(function () {
         Route::put('/sandi', [AkunController::class, 'gantiSandi'])->middleware('throttle:ganti-sandi');
         Route::post('/progres/{modul}/langkah', [ProgresController::class, 'langkah'])->whereNumber('modul')->middleware('throttle:progres');
         Route::post('/progres/{modul}/kuis', [ProgresController::class, 'kuis'])->whereNumber('modul')->middleware('throttle:kuis');
+        Route::post('/kelas/gabung', [KelasController::class, 'gabung'])->middleware('throttle:progres');
+
+        Route::prefix('guru')->group(function () {
+            Route::get('/kelas', [KelasController::class, 'daftar']);
+            Route::post('/kelas', [KelasController::class, 'buat'])->middleware('throttle:ubah-profil');
+            Route::get('/kelas/{kelas}', [KelasController::class, 'detail'])->whereNumber('kelas');
+            Route::get('/kelas/{kelas}/csv', [KelasController::class, 'eksporCsv'])->whereNumber('kelas');
+        });
     });
 });
