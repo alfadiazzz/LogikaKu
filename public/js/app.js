@@ -295,5 +295,11 @@ window.LK = window.LK || {};
       if (LK.sesiGagal) LK.umumkan("Server LogikaKu belum bisa dihubungi. Coba muat ulang halaman.");
       arahkan();
     });
+    /* Daftarkan Service Worker untuk dukungan PWA & membaca materi saat offline. */
+    if ("serviceWorker" in navigator && location.protocol !== "file:") {
+      window.addEventListener("load", function () {
+        navigator.serviceWorker.register("./sw.js").catch(function () { /* abaikan di lingkungan yang tidak mendukung */ });
+      });
+    }
   });
 })();

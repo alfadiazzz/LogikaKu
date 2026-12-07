@@ -54,4 +54,13 @@ class HalamanTest extends TestCase
         $this->assertStringContainsString('--color-background: #111113;', $css);
         $this->assertStringContainsString('--color-surface: #1A1A1E;', $css);
     }
+
+    public function test_berkas_pwa_manifest_dan_service_worker_siap(): void
+    {
+        $this->assertFileExists(public_path('sw.js'));
+        $manifest = json_decode(file_get_contents(public_path('site.webmanifest')), true, 512, JSON_THROW_ON_ERROR);
+        $this->assertSame('standalone', $manifest['display']);
+        $vercel = json_decode(file_get_contents(base_path('vercel.json')), true, 512, JSON_THROW_ON_ERROR);
+        $this->assertStringContainsString('sw\.js', $vercel['routes'][3]['src']);
+    }
 }
