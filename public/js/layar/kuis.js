@@ -221,10 +221,10 @@
         '<h2 id="lencana-judul">Lencana baru: ' + esc(m.lencana) + "!</h2>" +
         '<p class="redup">Kamu sudah menyelesaikan Modul ' + n + ": " + esc(m.judul) + ".</p>" +
         K.chip("success", "Skor kuis " + h.benar + "/" + h.total + ". " + (nilai === 100 ? "Sempurna!" : "Bagus!")) +
-        '<div class="deret-tombol tombol-lencana">' + K.tombol({ label: next ? "Lanjut ke Modul " + (n + 1) : "Lihat Semua Lencana di Rekap", varian: "accent", aksi: "lanjut-modul" }) +
+        '<div class="deret-tombol tombol-lencana">' + K.tombol({ label: next ? "Lanjut ke Modul " + (n + 1) : "Lihat Sertifikat Selesai", varian: "accent", aksi: "lanjut-modul" }) +
         K.tombol({ label: "Lihat Rekap", varian: "ghost", aksi: "rekap" }) + "</div>",
       pasang: function (md, tutup) {
-        md.querySelector('[data-aksi="lanjut-modul"]').addEventListener("click", function () { tutup(function () { LK.buka(next ? "#/beranda?naik=" + (n + 1) : "#/rekap"); }); });
+        md.querySelector('[data-aksi="lanjut-modul"]').addEventListener("click", function () { tutup(function () { LK.buka(next ? "#/beranda?naik=" + (n + 1) : "#/sertifikat"); }); });
         md.querySelector('[data-aksi="rekap"]').addEventListener("click", function () { tutup(function () { LK.buka("#/rekap"); }); });
       }
     });

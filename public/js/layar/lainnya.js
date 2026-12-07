@@ -42,7 +42,7 @@
       '<section class="ringkasan r-ringkasan" aria-label="Ringkasan"><div class="kotak-angka"><strong>' + r.selesai + "/" + total + '</strong><span>Modul selesai</span></div>' +
       '<div class="kotak-angka"><strong>' + r.lencana + '</strong><span>Lencana</span></div><div class="kotak-angka"><strong>' + (r.rata === null ? "–" : r.rata) + "</strong><span>Rata-rata skor</span></div></section>" +
       '<div class="p-kotak">' + K.progresBar((r.selesai / total) * 100, r.selesai + " dari " + total + " modul", "Progres seluruh modul") + "</div></div>" +
-      '<section class="p-panel" aria-labelledby="judul-lencana">' + K.kepalaPanel("award", "judul-lencana", "Lencana", r.lencana + " dari " + total + " lencana terkumpul") +
+      '<section class="p-panel" aria-labelledby="judul-lencana">' + K.kepalaPanel("award", "judul-lencana", "Lencana", r.lencana + " dari " + total + " lencana terkumpul", r.selesai >= total ? K.tombol({ label: "Lihat Sertifikat", varian: "accent", href: "#/sertifikat" }) : "") +
       '<div class="p-kotak"><ul class="deret-lencana">' + lencana + "</ul></div></section>" +
       '<div class="r-bawah">' +
       '<section class="p-panel" aria-labelledby="judul-ulang">' + K.kepalaPanel("alert-circle", "judul-ulang", "Perlu diulang", "Materi yang skornya masih di bawah 70") +
@@ -256,7 +256,8 @@
     ["15-latihan-proposisi", "Latihan proposisi", "#/modul/1/latihan"], ["15b-latihan-proposisi-benar", "Latihan proposisi benar", "#/modul/1/latihan?demo=benar"],
     ["16-latihan-implikasi", "Latihan implikasi", "#/modul/3/latihan"], ["17-latihan-ekuivalensi", "Latihan ekuivalensi", "#/modul/5/latihan?paksa"], ["18-latihan-komputasi", "Latihan berpikir komputasional", "#/modul/6/latihan?paksa"],
     ["19-latihan-percabangan", "Latihan percabangan", "#/modul/9/latihan?paksa"], ["20-latihan-perulangan", "Latihan perulangan", "#/modul/10/latihan?paksa"],
-    ["21-ganti-sandi", "Ganti kata sandi", "#/profil/ganti-sandi"], ["21b-sandi-tersimpan", "Kata sandi tersimpan", "#/profil/ganti-sandi?tersimpan"], ["21c-ganti-sandi-gagal", "Ganti kata sandi gagal", "#/profil/ganti-sandi?gagal"]
+    ["21-ganti-sandi", "Ganti kata sandi", "#/profil/ganti-sandi"], ["21b-sandi-tersimpan", "Kata sandi tersimpan", "#/profil/ganti-sandi?tersimpan"], ["21c-ganti-sandi-gagal", "Ganti kata sandi gagal", "#/profil/ganti-sandi?gagal"],
+    ["22-sertifikat", "Sertifikat selesai (Gaya A)", "#/sertifikat?demo=lulus"]
   ];
   LK.rute("/layar", function () {
     return {
@@ -279,6 +280,168 @@
     LK.masukSebagaiDimas();
     LK.catatKuis(4, 8, 10);
     return { alih: "#/beranda?naik=5" };
+  });
+
+  /* ---------- 22 Sertifikat selesai (Gaya A: Panel Rangkaian Cerah) ---------- */
+  var BULAN_ID = ["Januari", "Februari", "Maret", "April", "Mei", "Juni", "Juli", "Agustus", "September", "Oktober", "November", "Desember"];
+  function tanggalIndonesia(d) { return d.getDate() + " " + BULAN_ID[d.getMonth()] + " " + d.getFullYear(); }
+  function kodeSertifikat(nama, email) {
+    var teks = (email || nama || "logikaku").toLowerCase(), h = 0;
+    for (var i = 0; i < teks.length; i++) h = (h * 31 + teks.charCodeAt(i)) % 997;
+    return "LK-" + new Date().getFullYear() + "-10LED-" + String(h + 1).padStart(3, "0");
+  }
+  function gambarSertifikatPng(info) {
+    var c = document.createElement("canvas");
+    c.width = 1600; c.height = 1130;
+    var g = c.getContext("2d");
+    function kotakBulat(x, y, w, h, r) {
+      g.beginPath();
+      g.moveTo(x + r, y); g.arcTo(x + w, y, x + w, y + h, r);
+      g.arcTo(x + w, y + h, x, y + h, r); g.arcTo(x, y + h, x, y, r);
+      g.arcTo(x, y, x + w, y, r); g.closePath();
+    }
+    /* Latar breadboard cerah */
+    g.fillStyle = "#F3F6F4"; g.fillRect(0, 0, c.width, c.height);
+    g.fillStyle = "rgba(31,79,209,0.14)";
+    for (var px = 20; px < c.width; px += 30) {
+      for (var py = 20; py < c.height; py += 30) { g.beginPath(); g.arc(px, py, 1.8, 0, Math.PI * 2); g.fill(); }
+    }
+    /* Kartu sertifikat putih berbingkai biru */
+    kotakBulat(64, 64, 1472, 1002, 36);
+    g.fillStyle = "#FFFFFF"; g.fill();
+    g.lineWidth = 4; g.strokeStyle = "#1F4FD1"; g.stroke();
+    /* Logo Sirkuit L + nama LogikaKu */
+    kotakBulat(144, 132, 58, 58, 14); g.fillStyle = "#14213D"; g.fill();
+    g.strokeStyle = "#FFC233"; g.lineWidth = 7.5; g.lineCap = "round"; g.lineJoin = "round";
+    g.beginPath(); g.moveTo(164, 146); g.lineTo(164, 173); g.lineTo(176, 173); g.stroke();
+    g.fillStyle = "rgba(255,194,51,0.28)"; g.beginPath(); g.arc(185, 173, 11, 0, Math.PI * 2); g.fill();
+    g.fillStyle = "#FFC233"; g.beginPath(); g.arc(185, 173, 6.5, 0, Math.PI * 2); g.fill();
+    g.fillStyle = "#14213D"; g.font = "800 34px 'Bricolage Grotesque', system-ui, sans-serif";
+    g.textAlign = "left"; g.textBaseline = "middle"; g.fillText("LogikaKu", 218, 161);
+    /* Badge kanan atas */
+    kotakBulat(1126, 140, 330, 42, 21); g.fillStyle = "#E3EAFB"; g.fill();
+    g.fillStyle = "#1F4FD1"; g.font = "700 18px 'JetBrains Mono', monospace";
+    g.textAlign = "center"; g.fillText("SMK KELAS X · TKJ & RPL", 1291, 162);
+    /* Kabel biru + 10 LED kuning menyala */
+    var lx0 = 180, lx1 = 1420, ly = 266;
+    g.strokeStyle = "#1F4FD1"; g.lineWidth = 7; g.lineCap = "round";
+    g.beginPath(); g.moveTo(lx0, ly); g.lineTo(lx1, ly); g.stroke();
+    for (var n = 0; n < 10; n++) {
+      var lx = lx0 + ((lx1 - lx0) / 9) * n;
+      g.fillStyle = "#FFFFFF"; g.beginPath(); g.arc(lx, ly, 33, 0, Math.PI * 2); g.fill();
+      g.fillStyle = "#FFF4D1"; g.beginPath(); g.arc(lx, ly, 30, 0, Math.PI * 2); g.fill();
+      g.fillStyle = "#FFC233"; g.beginPath(); g.arc(lx, ly, 24, 0, Math.PI * 2); g.fill();
+      g.fillStyle = "#14213D"; g.font = "700 19px 'JetBrains Mono', monospace";
+      g.textAlign = "center"; g.fillText(String(n + 1), lx, ly + 1);
+    }
+    /* Judul & Nama siswa */
+    g.fillStyle = "#1F4FD1"; g.font = "700 20px 'JetBrains Mono', monospace";
+    g.fillText("SERTIFIKAT PENYELESAIAN · LOGIKA & ALGORITMA", 800, 370);
+    g.fillStyle = "#14213D"; g.font = "800 76px 'Bricolage Grotesque', system-ui, sans-serif";
+    g.fillText(info.nama, 800, 456, 1260);
+    var lebarGaris = Math.min(Math.max(g.measureText(info.nama).width + 64, 340), 960);
+    g.fillStyle = "#FFC233"; g.fillRect(800 - lebarGaris / 2, 506, lebarGaris, 6);
+    /* Deskripsi */
+    g.fillStyle = "#4A5A66"; g.font = "400 27px 'Atkinson Hyperlegible', system-ui, sans-serif";
+    g.fillText("Telah menyalakan seluruh 10 LED modul Logika dan Algoritma, meliputi Proposisi,", 800, 566);
+    g.fillText("Operator Logika, Tabel Kebenaran, De Morgan, Flowchart, Pseudocode, Percabangan, dan Perulangan.", 800, 606);
+    /* 3 kotak statistik */
+    var stats = [
+      ["10 / 10", "Modul Lulus"],
+      [info.rata + "%", "Rata-rata Kuis Terbaik"],
+      ["10 Lencana", "Semua LED Menyala"]
+    ];
+    stats.forEach(function (st, idx) {
+      var bx = 340 + idx * 320, by = 674, bw = 280, bh = 114;
+      kotakBulat(bx, by, bw, bh, 20); g.fillStyle = "#F7F9F8"; g.fill();
+      g.lineWidth = 2; g.strokeStyle = "#CAD5CF"; g.stroke();
+      g.fillStyle = "#14213D"; g.font = "800 34px 'Bricolage Grotesque', system-ui, sans-serif";
+      g.fillText(st[0], bx + bw / 2, by + 44);
+      g.fillStyle = "#4A5A66"; g.font = "400 18px 'Atkinson Hyperlegible', system-ui, sans-serif";
+      g.fillText(st[1], bx + bw / 2, by + 84);
+    });
+    /* Garis bawah & kaki sertifikat */
+    g.strokeStyle = "#E1E7E3"; g.lineWidth = 2;
+    g.beginPath(); g.moveTo(144, 868); g.lineTo(1456, 868); g.stroke();
+    g.textAlign = "left"; g.fillStyle = "#4A5A66"; g.font = "400 20px 'Atkinson Hyperlegible', system-ui, sans-serif";
+    g.fillText("Diterbitkan: " + info.tanggal, 144, 922);
+    g.fillStyle = "#14213D"; g.font = "700 19px 'JetBrains Mono', monospace";
+    g.fillText("ID: " + info.kode, 144, 962);
+    g.strokeStyle = "#14213D"; g.lineWidth = 2.5;
+    g.beginPath(); g.moveTo(1160, 916); g.lineTo(1456, 916); g.stroke();
+    g.textAlign = "right"; g.fillStyle = "#14213D"; g.font = "700 24px 'Bricolage Grotesque', system-ui, sans-serif";
+    g.fillText("LogikaKu", 1456, 952);
+    g.fillStyle = "#4A5A66"; g.font = "400 18px 'Atkinson Hyperlegible', system-ui, sans-serif";
+    g.fillText("Media Belajar Logika & Algoritma", 1456, 984);
+    return c.toDataURL("image/png");
+  }
+
+  LK.rute("/sertifikat", function (ctx) {
+    var r = LK.ringkasan(), total = LK.data.modul.length;
+    var demo = ctx.q.demo === "lulus";
+    var selesaiSemua = r.selesai >= total;
+    var tb = { judul: "Sertifikat Selesai", kembali: "#/rekap" };
+    if (!selesaiSemua && !demo) {
+      var sekarang = LK.modulSekarang() || 1;
+      return {
+        judul: "Sertifikat belum terbuka", aktif: "rekap", topbar: tb,
+        html: '<div class="sertifikat-halaman"><div class="p-panel keadaan r-kosong">' +
+          '<div class="led-padam" aria-hidden="true"><span class="kabel-pendek"></span><span class="led mati">10</span><span class="kabel-pendek"></span></div>' +
+          '<h1>Sertifikat terbuka setelah 10 LED menyala</h1>' +
+          '<p class="redup">Saat ini ' + r.selesai + " dari " + total + " modul sudah lulus. Selesaikan modul yang tersisa untuk mendapatkan sertifikatmu.</p>" +
+          '<div class="p-kotak" style="width:100%;max-width:420px">' + K.progresBar((r.selesai / total) * 100, r.selesai + " dari " + total + " modul", "Progres menuju sertifikat") + "</div>" +
+          '<div class="deret-tombol">' + K.tombol({ label: "Lanjut ke Modul " + sekarang, href: LK.tautanLanjut(sekarang) }) +
+          K.tombol({ label: "Lihat Rekap", varian: "secondary", href: "#/rekap" }) + "</div></div></div>"
+      };
+    }
+    var nama = (LK.sesi && LK.sesi.nama) ? LK.sesi.nama : "Dimas Pratama";
+    var email = (LK.sesi && LK.sesi.email) ? LK.sesi.email : "";
+    var info = {
+      nama: demo && !selesaiSemua ? (LK.sesi && LK.sesi.nama ? LK.sesi.nama : "Dimas Pratama") : nama,
+      rata: demo && !selesaiSemua ? 91 : (r.rata === null ? 100 : r.rata),
+      tanggal: tanggalIndonesia(new Date()),
+      kode: kodeSertifikat(nama, email)
+    };
+    var leds = LK.data.modul.map(function (m) {
+      return '<span class="sertifikat-led" aria-hidden="true">' + m.no + "</span>";
+    }).join("");
+    var html = '<div class="sertifikat-halaman">' +
+      '<div class="sertifikat-aksi">' +
+      '<div><p class="caption">Sertifikat Selesai</p><h1 class="judul-display">Semua 10 LED Menyala!</h1></div>' +
+      '<div class="deret-tombol">' +
+      K.tombol({ label: "Unduh PNG", varian: "accent", ikon: "award", aksi: "unduh-png" }) +
+      K.tombol({ label: "Cetak / Simpan PDF", varian: "secondary", aksi: "cetak-pdf" }) +
+      "</div></div>" +
+      '<article class="sertifikat-kertas" aria-label="Sertifikat Penyelesaian LogikaKu untuk ' + esc(info.nama) + '">' +
+      '<div class="sk-atas"><span class="sk-merek">' + K.tanda() + '<span>LogikaKu</span></span><span class="sk-badge">SMK KELAS X · TKJ &amp; RPL</span></div>' +
+      '<div class="sk-rangkaian" role="img" aria-label="10 LED modul menyala semua terhubung kabel biru">' + leds + "</div>" +
+      '<div class="sk-tengah">' +
+      '<p class="sk-eyebrow">Sertifikat Penyelesaian · Logika &amp; Algoritma</p>' +
+      '<h2 class="sk-nama">' + esc(info.nama) + "</h2>" +
+      '<p class="sk-desk">Telah menyalakan seluruh 10 LED modul Logika dan Algoritma, meliputi Proposisi, Operator Logika, Tabel Kebenaran, Hukum De Morgan, Flowchart, Pseudocode, Percabangan, dan Perulangan.</p>' +
+      '<div class="sk-stats">' +
+      '<div class="sk-stat"><strong>10 / 10</strong><span>Modul Lulus</span></div>' +
+      '<div class="sk-stat"><strong>' + info.rata + '%</strong><span>Rata-rata Kuis Terbaik</span></div>' +
+      '<div class="sk-stat"><strong>10 Lencana</strong><span>Semua LED Menyala</span></div>' +
+      "</div></div>" +
+      '<div class="sk-bawah">' +
+      '<div class="sk-meta">Diterbitkan: <strong>' + esc(info.tanggal) + '</strong><br>ID Sertifikat: <span class="mono">' + esc(info.kode) + "</span></div>" +
+      '<div class="sk-ttd"><span class="sk-garis" aria-hidden="true"></span><strong>LogikaKu</strong><span>Media Belajar Logika &amp; Algoritma</span></div>' +
+      "</div></article></div>";
+    return {
+      judul: "Sertifikat Selesai", aktif: "rekap", topbar: tb, html: html,
+      pasang: function (el) {
+        el.querySelector('[data-aksi="unduh-png"]').addEventListener("click", function () {
+          var url = gambarSertifikatPng(info);
+          var a = document.createElement("a");
+          var slug = info.nama.toLowerCase().replace(/[^a-z0-9]+/g, "-").replace(/^-|-$/g, "") || "siswa";
+          a.href = url; a.download = "Sertifikat-LogikaKu-" + slug + ".png";
+          document.body.appendChild(a); a.click(); a.remove();
+          LK.umumkan("Sertifikat PNG mulai diunduh.");
+        });
+        el.querySelector('[data-aksi="cetak-pdf"]').addEventListener("click", function () { window.print(); });
+      }
+    };
   });
 
   /* Alamat hash yang tidak dikenal: rangkaian "404" dengan kabel putus. */

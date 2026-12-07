@@ -127,5 +127,18 @@ test('Alur siswa lengkap: daftar, cek layar berakun, dan kerjakan kuis Modul 1',
   });
   expect(dataSaya.progres['1'].terbaik).toBe(10);
   expect(dataSaya.progres['1'].langkah).toBe(3);
+
+  /* Cek layar Sertifikat (mode tinjauan ?demo=lulus) di 1440px & 390px + unduh PNG. */
+  for (const lebar of LEBAR) {
+    await page.setViewportSize({ width: lebar, height: 900 });
+    await page.goto('/#/sertifikat?demo=lulus', { waitUntil: 'networkidle' });
+    await expect(page.locator('.sertifikat-kertas')).toBeVisible();
+    await cekBebasGulirSamping(page, `#/sertifikat?demo=lulus (${lebar}px)`);
+  }
+  const [unduhan] = await Promise.all([
+    page.waitForEvent('download'),
+    page.locator('[data-aksi="unduh-png"]').click(),
+  ]);
+  expect(unduhan.suggestedFilename()).toMatch(/^Sertifikat-LogikaKu-.*\.png$/);
   expect(galat, 'Galat konsol/JS ditemukan').toEqual([]);
 });
