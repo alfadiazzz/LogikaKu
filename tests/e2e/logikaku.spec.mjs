@@ -179,3 +179,15 @@ test('Alur Guru: daftar guru, buat kelas, dan tampilkan kode gabung', async ({ p
   await expect(page.locator('#judul-kelas')).toContainText('X TKJ 1');
   await expect(page.locator('.g-kode')).toContainText('Kode: LK-');
 });
+
+test('Tautan Modul, Cara Belajar, dan Tentang di navbar Landing menggulir ke bagiannya', async ({ page }) => {
+  await setelTema(page, 'terang');
+  await page.setViewportSize({ width: 1440, height: 900 });
+  await page.goto('/#/landing', { waitUntil: 'networkidle' });
+
+  for (const target of ['modul', 'cara', 'tentang']) {
+    await page.locator(`.landing-tautan [data-gulir="${target}"]`).click();
+    const y = await page.evaluate(() => window.scrollY);
+    expect(y, `Halaman harus menggulir saat klik ${target}`).toBeGreaterThan(200);
+  }
+});

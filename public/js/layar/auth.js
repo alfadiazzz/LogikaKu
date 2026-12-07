@@ -558,10 +558,12 @@
             })();
           });
         });
-        el.querySelectorAll("[data-gulir]").forEach(function (a) {
+        /* Tautan navigasi Modul, Cara Belajar, Tentang ada di <header> di dalam .landing (di luar #utama). */
+        (L || el).querySelectorAll("[data-gulir]").forEach(function (a) {
           a.addEventListener("click", function (e) {
             e.preventDefault();
             var t = document.getElementById(a.getAttribute("data-gulir"));
+            if (!t) return;
             t.scrollIntoView({ behavior: LK.kurangiGerak() ? "auto" : "smooth" });
             t.setAttribute("tabindex", "-1"); t.focus({ preventScroll: true });
           });
