@@ -8,3 +8,4 @@ Daftar ringkas pemeriksaan rutin fitur, dokumentasi, dan kualitas aplikasi Logik
 - [x] Verifikasi urutan dan kelengkapan 10 modul logika dan algoritma
 - [x] Periksa interaksi dan validasi latihan tabel kebenaran
 - [x] Periksa simulasi input-output pada latihan gerbang logika
+- [x] Tinjau soal dan umpan balik pada latihan proposisi
