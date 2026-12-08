@@ -20,3 +20,4 @@ Daftar ringkas pemeriksaan rutin fitur, dokumentasi, dan kualitas aplikasi Logik
 - [x] Periksa manajemen sesi autentikasi saat masuk dan keluar
 - [x] Tinjau pengiriman tautan reset kata sandi lewat mailer
 - [x] Verifikasi validasi kata sandi lama dan baru pada pengaturan akun
+- [x] Periksa aturan Row Level Security pada tabel Supabase Postgres
