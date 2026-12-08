@@ -38,3 +38,4 @@ Daftar ringkas pemeriksaan rutin fitur, dokumentasi, dan kualitas aplikasi Logik
 - [x] Periksa catatan konfigurasi email produksi menggunakan Brevo
 - [x] Verifikasi panduan percobaan cepat menggunakan SQLite
 - [x] Periksa kesesuaian pengujian backend dengan workflow `tes.yml`
+- [x] Tinjau konfigurasi skenario pengujian pada `playwright.config.mjs`
