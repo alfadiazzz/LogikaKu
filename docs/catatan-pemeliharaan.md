@@ -40,3 +40,4 @@ Daftar ringkas pemeriksaan rutin fitur, dokumentasi, dan kualitas aplikasi Logik
 - [x] Periksa kesesuaian pengujian backend dengan workflow `tes.yml`
 - [x] Tinjau konfigurasi skenario pengujian pada `playwright.config.mjs`
 - [x] Periksa kelengkapan petunjuk alur kontribusi di `CONTRIBUTING.md`
+- [x] Tinjau struktur HTML, CSS, dan JS murni di direktori `public/`
