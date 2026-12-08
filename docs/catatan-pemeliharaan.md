@@ -37,3 +37,4 @@ Daftar ringkas pemeriksaan rutin fitur, dokumentasi, dan kualitas aplikasi Logik
 - [x] Cocokkan kunci variabel pada `.env.example` dengan dokumentasi
 - [x] Periksa catatan konfigurasi email produksi menggunakan Brevo
 - [x] Verifikasi panduan percobaan cepat menggunakan SQLite
+- [x] Periksa kesesuaian pengujian backend dengan workflow `tes.yml`
