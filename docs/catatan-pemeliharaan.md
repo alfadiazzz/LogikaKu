@@ -6,3 +6,4 @@ Daftar ringkas pemeriksaan rutin fitur, dokumentasi, dan kualitas aplikasi Logik
 - [x] Periksa tautan Modul, Cara Belajar, dan Tentang pada navbar landing
 - [x] Periksa tampilan ringkasan progres pada halaman beranda belajar
 - [x] Verifikasi urutan dan kelengkapan 10 modul logika dan algoritma
+- [x] Periksa interaksi dan validasi latihan tabel kebenaran
