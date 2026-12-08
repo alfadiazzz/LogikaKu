@@ -3,3 +3,4 @@
 Daftar ringkas pemeriksaan rutin fitur, dokumentasi, dan kualitas aplikasi LogikaKu.
 
 ## Daftar Pemeriksaan
+- [x] Periksa tautan Modul, Cara Belajar, dan Tentang pada navbar landing
