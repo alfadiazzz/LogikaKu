@@ -15,3 +15,4 @@ Daftar ringkas pemeriksaan rutin fitur, dokumentasi, dan kualitas aplikasi Logik
 - [x] Periksa kesesuaian soal dan kunci jawaban di `config/kuis.php`
 - [x] Verifikasi perhitungan skor kuis dan batas kelulusan per modul
 - [x] Pastikan nilai terbaik kuis tersimpan konsisten di akun siswa
+- [x] Tinjau sinkronisasi langkah modul dan progres keseluruhan
