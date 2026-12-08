@@ -18,3 +18,4 @@ Daftar ringkas pemeriksaan rutin fitur, dokumentasi, dan kualitas aplikasi Logik
 - [x] Tinjau sinkronisasi langkah modul dan progres keseluruhan
 - [x] Verifikasi validasi formulir pendaftaran akun baru
 - [x] Periksa manajemen sesi autentikasi saat masuk dan keluar
+- [x] Tinjau pengiriman tautan reset kata sandi lewat mailer
