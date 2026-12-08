@@ -26,3 +26,4 @@ Daftar ringkas pemeriksaan rutin fitur, dokumentasi, dan kualitas aplikasi Logik
 - [x] Verifikasi validasi kode kelas saat siswa bergabung ke kelas
 - [x] Periksa format kolom dan kelengkapan data pada ekspor CSV
 - [x] Tinjau service worker, manifest, dan perilaku saat offline
+- [x] Verifikasi mode demo statis dengan penyimpanan `localStorage`
