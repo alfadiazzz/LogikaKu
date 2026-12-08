@@ -22,3 +22,4 @@ Daftar ringkas pemeriksaan rutin fitur, dokumentasi, dan kualitas aplikasi Logik
 - [x] Verifikasi validasi kata sandi lama dan baru pada pengaturan akun
 - [x] Periksa aturan Row Level Security pada tabel Supabase Postgres
 - [x] Tinjau tampilan dan ringkasan kelas pada Dasbor Guru
+- [x] Periksa alur pembuatan dan pengelolaan daftar kelas guru
