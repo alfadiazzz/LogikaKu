@@ -13,3 +13,4 @@ Daftar ringkas pemeriksaan rutin fitur, dokumentasi, dan kualitas aplikasi Logik
 - [x] Verifikasi langkah eksekusi pada penelusur pseudocode
 - [x] Pastikan seluruh latihan interaktif mendukung navigasi keyboard
 - [x] Periksa kesesuaian soal dan kunci jawaban di `config/kuis.php`
+- [x] Verifikasi perhitungan skor kuis dan batas kelulusan per modul
