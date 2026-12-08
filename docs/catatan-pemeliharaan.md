@@ -30,3 +30,4 @@ Daftar ringkas pemeriksaan rutin fitur, dokumentasi, dan kualitas aplikasi Logik
 - [x] Periksa konsistensi endpoint `/api` pada mode server Laravel
 - [x] Tinjau kontras dan transisi tema terang/gelap di semua layar
 - [x] Pastikan animasi menghormati preferensi `prefers-reduced-motion`
+- [x] Periksa tautan pratinjau seluruh 39 layar pada halaman `/#/layar`
