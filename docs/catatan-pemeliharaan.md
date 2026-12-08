@@ -16,3 +16,4 @@ Daftar ringkas pemeriksaan rutin fitur, dokumentasi, dan kualitas aplikasi Logik
 - [x] Verifikasi perhitungan skor kuis dan batas kelulusan per modul
 - [x] Pastikan nilai terbaik kuis tersimpan konsisten di akun siswa
 - [x] Tinjau sinkronisasi langkah modul dan progres keseluruhan
+- [x] Verifikasi validasi formulir pendaftaran akun baru
