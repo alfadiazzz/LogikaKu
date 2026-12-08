@@ -33,3 +33,4 @@ Daftar ringkas pemeriksaan rutin fitur, dokumentasi, dan kualitas aplikasi Logik
 - [x] Periksa tautan pratinjau seluruh 39 layar pada halaman `/#/layar`
 - [x] Tinjau tampilan antarmuka pada ukuran layar ponsel dan tablet
 - [x] Pastikan tangkapan layar di `docs/screenshots/` masih relevan
+- [x] Tinjau pengaturan `vercel.json` dan `.vercelignore`
