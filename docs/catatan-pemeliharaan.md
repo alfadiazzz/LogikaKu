@@ -10,3 +10,4 @@ Daftar ringkas pemeriksaan rutin fitur, dokumentasi, dan kualitas aplikasi Logik
 - [x] Periksa simulasi input-output pada latihan gerbang logika
 - [x] Tinjau soal dan umpan balik pada latihan proposisi
 - [x] Periksa penyusunan blok dan alur latihan flowchart
+- [x] Verifikasi langkah eksekusi pada penelusur pseudocode
