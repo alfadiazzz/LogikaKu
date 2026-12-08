@@ -36,3 +36,4 @@ Daftar ringkas pemeriksaan rutin fitur, dokumentasi, dan kualitas aplikasi Logik
 - [x] Tinjau pengaturan `vercel.json` dan `.vercelignore`
 - [x] Cocokkan kunci variabel pada `.env.example` dengan dokumentasi
 - [x] Periksa catatan konfigurasi email produksi menggunakan Brevo
+- [x] Verifikasi panduan percobaan cepat menggunakan SQLite
