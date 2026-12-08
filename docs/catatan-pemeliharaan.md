@@ -39,3 +39,4 @@ Daftar ringkas pemeriksaan rutin fitur, dokumentasi, dan kualitas aplikasi Logik
 - [x] Verifikasi panduan percobaan cepat menggunakan SQLite
 - [x] Periksa kesesuaian pengujian backend dengan workflow `tes.yml`
 - [x] Tinjau konfigurasi skenario pengujian pada `playwright.config.mjs`
+- [x] Periksa kelengkapan petunjuk alur kontribusi di `CONTRIBUTING.md`
