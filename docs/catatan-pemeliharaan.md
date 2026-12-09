@@ -82,3 +82,4 @@ Status: seluruh 39 poin pemeriksaan pemeliharaan LogikaKu telah dicatat.
 - [x] Verifikasi rasio kontras teks dan tombol pada mode gelap
 - [x] Pastikan indikator fokus terlihat jelas saat navigasi Tab
 - [x] Verifikasi perilaku gulir halus menuju bagian Modul dan Tentang
+- [x] Periksa keterbacaan tipografi pada lebar layar 360px
