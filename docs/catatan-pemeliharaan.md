@@ -80,3 +80,4 @@ Status: seluruh 39 poin pemeriksaan pemeliharaan LogikaKu telah dicatat.
 - [x] Periksa kelengkapan ikon dan metadata pada manifest PWA
 - [x] Tinjau strategi cache service worker untuk halaman utama
 - [x] Verifikasi rasio kontras teks dan tombol pada mode gelap
+- [x] Pastikan indikator fokus terlihat jelas saat navigasi Tab
