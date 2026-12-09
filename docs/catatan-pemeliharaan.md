@@ -69,3 +69,4 @@ Status: seluruh 39 poin pemeriksaan pemeliharaan LogikaKu telah dicatat.
 - [x] Periksa tampilan informasi akun pada halaman profil siswa
 - [x] Tinjau tampilan riwayat percobaan dan nilai kuis terbaik
 - [x] Verifikasi keunikan kode kelas yang dibuat dari Dasbor Guru
+- [x] Periksa tampilan daftar siswa dan progresnya di halaman kelas
