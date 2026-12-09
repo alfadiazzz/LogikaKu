@@ -55,3 +55,4 @@ Status: seluruh 39 poin pemeriksaan pemeliharaan LogikaKu telah dicatat.
 - [x] Tinjau materi dan simulasi Modul 5 (Gerbang Logika)
 - [x] Tinjau materi dan studi kasus Modul 6 (Algoritma Dasar)
 - [x] Tinjau materi dan simbol Modul 7 (Flowchart)
+- [x] Tinjau materi dan latihan Modul 8 (Percabangan)
