@@ -75,3 +75,4 @@ Status: seluruh 39 poin pemeriksaan pemeliharaan LogikaKu telah dicatat.
 - [x] Periksa pesan validasi email dan kata sandi pada form masuk
 - [x] Periksa aturan panjang minimal kata sandi saat pendaftaran
 - [x] Tinjau masa berlaku token reset kata sandi pada alur pemulihan
+- [x] Pastikan token CSRF aktif pada permintaan mutasi akun
