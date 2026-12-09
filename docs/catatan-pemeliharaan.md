@@ -72,3 +72,4 @@ Status: seluruh 39 poin pemeriksaan pemeliharaan LogikaKu telah dicatat.
 - [x] Periksa tampilan daftar siswa dan progresnya di halaman kelas
 - [x] Tinjau penyaringan data kelas dan pencarian siswa di Dasbor Guru
 - [x] Verifikasi pengkodean UTF-8 pada berkas CSV hasil ekspor
+- [x] Periksa pesan validasi email dan kata sandi pada form masuk
