@@ -74,3 +74,4 @@ Status: seluruh 39 poin pemeriksaan pemeliharaan LogikaKu telah dicatat.
 - [x] Verifikasi pengkodean UTF-8 pada berkas CSV hasil ekspor
 - [x] Periksa pesan validasi email dan kata sandi pada form masuk
 - [x] Periksa aturan panjang minimal kata sandi saat pendaftaran
+- [x] Tinjau masa berlaku token reset kata sandi pada alur pemulihan
