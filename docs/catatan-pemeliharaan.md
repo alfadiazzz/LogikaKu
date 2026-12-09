@@ -65,3 +65,4 @@ Status: seluruh 39 poin pemeriksaan pemeliharaan LogikaKu telah dicatat.
 - [x] Verifikasi tombol ulangi latihan mengembalikan keadaan awal
 - [x] Periksa persistensi progres di `localStorage` pada mode demo
 - [x] Periksa pengiriman progres modul ke endpoint `/api`
+- [x] Tinjau pesan kesalahan ramah pengguna saat koneksi terputus
