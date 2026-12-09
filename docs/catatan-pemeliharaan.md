@@ -67,3 +67,4 @@ Status: seluruh 39 poin pemeriksaan pemeliharaan LogikaKu telah dicatat.
 - [x] Periksa pengiriman progres modul ke endpoint `/api`
 - [x] Tinjau pesan kesalahan ramah pengguna saat koneksi terputus
 - [x] Periksa tampilan informasi akun pada halaman profil siswa
+- [x] Tinjau tampilan riwayat percobaan dan nilai kuis terbaik
