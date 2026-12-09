@@ -48,3 +48,4 @@ Status: seluruh 39 poin pemeriksaan pemeliharaan LogikaKu telah dicatat.
 
 ## Pemeriksaan Lanjutan (9 Desember 2026)
 
+- [x] Tinjau materi dan contoh soal Modul 1 (Pengantar Logika)
