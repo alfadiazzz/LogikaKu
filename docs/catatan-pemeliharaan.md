@@ -79,3 +79,4 @@ Status: seluruh 39 poin pemeriksaan pemeliharaan LogikaKu telah dicatat.
 - [x] Tinjau rate limiting pada endpoint autentikasi dan reset sandi
 - [x] Periksa kelengkapan ikon dan metadata pada manifest PWA
 - [x] Tinjau strategi cache service worker untuk halaman utama
+- [x] Verifikasi rasio kontras teks dan tombol pada mode gelap
