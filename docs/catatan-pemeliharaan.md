@@ -78,3 +78,4 @@ Status: seluruh 39 poin pemeriksaan pemeliharaan LogikaKu telah dicatat.
 - [x] Pastikan token CSRF aktif pada permintaan mutasi akun
 - [x] Tinjau rate limiting pada endpoint autentikasi dan reset sandi
 - [x] Periksa kelengkapan ikon dan metadata pada manifest PWA
+- [x] Tinjau strategi cache service worker untuk halaman utama
