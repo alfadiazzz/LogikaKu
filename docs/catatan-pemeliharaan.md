@@ -62,3 +62,4 @@ Status: seluruh 39 poin pemeriksaan pemeliharaan LogikaKu telah dicatat.
 - [x] Periksa tombol sebelumnya dan selanjutnya pada tiap langkah
 - [x] Tinjau pesan umpan balik visual saat jawaban latihan benar
 - [x] Tinjau pesan petunjuk perbaikan saat jawaban latihan salah
+- [x] Verifikasi tombol ulangi latihan mengembalikan keadaan awal
