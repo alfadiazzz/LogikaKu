@@ -84,3 +84,4 @@ Status: seluruh 39 poin pemeriksaan pemeliharaan LogikaKu telah dicatat.
 - [x] Verifikasi perilaku gulir halus menuju bagian Modul dan Tentang
 - [x] Periksa keterbacaan tipografi pada lebar layar 360px
 - [x] Tinjau tautan lisensi dan informasi proyek pada footer
+- [x] Pastikan perintah `php artisan test` terdokumentasi jelas
