@@ -59,3 +59,4 @@ Status: seluruh 39 poin pemeriksaan pemeliharaan LogikaKu telah dicatat.
 - [x] Tinjau materi dan latihan Modul 9 (Perulangan)
 - [x] Tinjau materi dan rangkuman Modul 10 (Evaluasi Akhir)
 - [x] Pastikan indikator selesai per modul muncul akurat di beranda
+- [x] Periksa tombol sebelumnya dan selanjutnya pada tiap langkah
