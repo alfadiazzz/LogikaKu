@@ -117,11 +117,10 @@ window.LK = window.LK || {};
   };
   LK.masuk = function () { return !!LK.sesi; };
   /* Kirim perubahan progres ke server. Tampilan sudah berubah duluan, jadi gagal simpan cukup diumumkan. */
-  function kirimProgres(jalur, isi, saatSukses) {
+  function kirimProgres(jalur, isi) {
     if (!LK.server) return;
     LK.api.kirim("POST", jalur, isi).then(function (j) {
-      if (j.ok && saatSukses) saatSukses(j.data);
-      else if (!j.ok && LK.umumkan) LK.umumkan("Progres belum tersimpan. Periksa koneksi lalu coba lagi.");
+      if (!j.ok && LK.umumkan) LK.umumkan("Progres belum tersimpan. Periksa koneksi lalu coba lagi.");
     });
   }
 
@@ -142,6 +141,8 @@ window.LK = window.LK || {};
   };
   LK.langkahModul = function (n) { return Math.min(LK.progres(n).langkah || 0, 3); };
   LK.setLangkah = function (n, l) {
+    /* Modul terkunci yang dibuka lewat ?paksa hanya untuk ditinjau. Server menolak progresnya. */
+    if (LK.server && LK.statusModul(n) === "terkunci") return;
     var p = LK.sesi.progres[n] || (LK.sesi.progres[n] = { langkah: 0 });
     if ((p.langkah || 0) < l) { p.langkah = l; kirimProgres("/progres/" + n + "/langkah", { langkah: l }); }
     LK.simpanSesi();
@@ -158,30 +159,37 @@ window.LK = window.LK || {};
     });
     return { selesai: selesai, lencana: selesai, rata: n ? Math.round(jumlah / n) : null, adaSkor: n > 0 };
   };
-  /* Simpan hasil kuis. Nilai terbaik yang disimpan. Di mode server, jawaban dinilai oleh Laravel. */
-  LK.catatKuis = function (n, benar, total, jawaban) {
+  /* Mode demo: simpan hasil kuis di browser. Nilai terbaik yang disimpan. */
+  LK.catatKuis = function (n, benar, total) {
     var p = LK.sesi.progres[n] || (LK.sesi.progres[n] = { langkah: 0 });
     var lulusSebelumnya = (p.langkah || 0) >= 3;
     p.terakhir = benar; p.total = total;
     if (p.terbaik === undefined || benar / total > p.terbaik / (p.total || total)) p.terbaik = benar;
     var lulus = benar / total >= 0.7;
     if (lulus) p.langkah = 3; else if ((p.langkah || 0) < 2) p.langkah = 2;
-    if (LK.server) LK.sesi.perluDiulang = hitungPerluDiulang(LK.sesi.progres);
-    if (Array.isArray(jawaban)) {
-      kirimProgres("/progres/" + n + "/kuis", { jawaban: jawaban }, function (d) {
-        if (!d || !d.progres || !LK.sesi) return;
-        LK.sesi.progres[n] = {
-          langkah: d.progres.langkah || 0,
-          terakhir: d.progres.terakhir,
-          terbaik: d.progres.terbaik,
-          total: d.progres.total
-        };
-        LK.sesi.perluDiulang = hitungPerluDiulang(LK.sesi.progres);
-      });
-    }
     LK.simpanSesi();
     return { lulus: lulus, baruLulus: lulus && !lulusSebelumnya };
   };
+  /* Mode server: kirim jawaban (indeks opsi asli, urut soal asli) untuk dinilai Laravel. Progres di layar
+   * baru berubah setelah server menjawab. Hasilnya { ok, lulus, benar, total, salah } atau { ok: false, pesan }. */
+  LK.kirimKuis = function (n, jawaban) {
+    return LK.api.kirim("POST", "/progres/" + n + "/kuis", { jawaban: jawaban }).then(function (j) {
+      var d = j.data;
+      if (!j.ok || !d || !d.progres) return { ok: false, pesan: pesanGagalKuis(j) };
+      if (LK.sesi) {
+        LK.sesi.progres[n] = { langkah: d.progres.langkah || 0, terakhir: d.progres.terakhir, terbaik: d.progres.terbaik, total: d.progres.total };
+        LK.sesi.perluDiulang = hitungPerluDiulang(LK.sesi.progres);
+      }
+      return { ok: true, lulus: d.lulus, benar: d.progres.terakhir, total: d.progres.total, salah: d.salah || [] };
+    });
+  };
+  function pesanGagalKuis(j) {
+    if (j.status === 0) return "Periksa koneksi internetmu, lalu kirim lagi. Jangan tutup halaman ini.";
+    if (j.status === 401 || j.status === 419) return "Sesimu sudah berakhir. Muat ulang halaman, masuk, lalu kerjakan kuisnya lagi.";
+    if (j.status === 403) return "Modul ini masih terkunci. Selesaikan modul sebelumnya dulu.";
+    if (j.status === 429) return "Kamu terlalu sering mengirim. Tunggu satu menit, lalu kirim lagi.";
+    return "Server sedang bermasalah. Tunggu sebentar, lalu kirim lagi.";
+  }
 
   LK.esc = function (s) {
     return String(s == null ? "" : s).replace(/[&<>"']/g, function (c) {

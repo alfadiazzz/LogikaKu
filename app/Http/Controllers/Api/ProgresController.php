@@ -10,7 +10,7 @@ use Illuminate\Http\Request;
 /*
  * Menyimpan progres per modul. Aturannya sama dengan LK.setLangkah dan LK.catatKuis
  * di public/js/status.js: langkah tidak pernah turun, nilai terbaik yang disimpan,
- * dan nilai 70 ke atas meluluskan modul.
+ * nilai 70 ke atas meluluskan modul, dan modul terbuka berurutan (LK.statusModul).
  */
 class ProgresController extends Controller
 {
@@ -22,7 +22,16 @@ class ProgresController extends Controller
     {
         abort_if($modul < 1 || $modul > self::JUMLAH_MODUL, 404);
 
-        return $request->user()->progres()->firstOrNew(['modul' => $modul], ['langkah' => 0]);
+        $p = $request->user()->progres()->firstOrNew(['modul' => $modul], ['langkah' => 0]);
+        abort_unless($p->langkah >= 3 || $this->terbuka($request, $modul), 403, 'Modul ini masih terkunci. Selesaikan modul sebelumnya.');
+
+        return $p;
+    }
+
+    private function terbuka(Request $request, int $modul): bool
+    {
+        return $modul === 1
+            || $request->user()->progres()->where('modul', $modul - 1)->where('langkah', '>=', 3)->exists();
     }
 
     public function langkah(Request $request, int $modul): JsonResponse
@@ -47,16 +56,17 @@ class ProgresController extends Controller
         $total = count($kunci);
         $maksOpsi = (int) config('kuis.jumlah_opsi', 4) - 1;
         $data = $request->validate([
-            'jawaban' => ['required', 'array', 'size:'.$total],
+            'jawaban' => ['required', 'list', 'size:'.$total],
             'jawaban.*' => ['required', 'integer', 'between:0,'.$maksOpsi],
         ]);
 
-        $benar = 0;
+        $salah = [];
         foreach ($kunci as $i => $jawabanBenar) {
-            if ((int) $data['jawaban'][$i] === $jawabanBenar) {
-                $benar++;
+            if ((int) $data['jawaban'][$i] !== $jawabanBenar) {
+                $salah[] = $i;
             }
         }
+        $benar = $total - count($salah);
 
         $lulusSebelumnya = $p->langkah >= 3;
         $lulus = $benar / $total >= self::BATAS_LULUS;
@@ -76,6 +86,7 @@ class ProgresController extends Controller
         return response()->json([
             'lulus' => $lulus,
             'baruLulus' => $lulus && ! $lulusSebelumnya,
+            'salah' => $salah,
             'progres' => $p->only(['modul', 'langkah', 'terakhir', 'terbaik', 'total']),
         ]);
     }

@@ -96,7 +96,9 @@ Tes memakai SQLite di memori, jadi tidak menyentuh Supabase. Workflow `.github/w
 - Masuk dibatasi 6 percobaan per menit, lupa kata sandi 3 per menit.
 - Jawaban "lupa kata sandi" selalu sama, ada atau tidak akunnya.
 - Supabase membuka tabel di skema `public` lewat API REST-nya. Migrasi `kunci_tabel_dari_api_supabase` menyalakan Row Level Security tanpa policy di semua tabel, jadi kunci `anon` Supabase tidak bisa membaca data siswa. Laravel tetap bisa karena tersambung sebagai pemilik tabel.
-- Jawaban kuis dikirim ke server dan dinilai satu per satu terhadap kunci jawaban di `config/kuis.php` (klien tidak bisa mengirim skor langsung).
+- Jawaban kuis dikirim ke server dan dinilai satu per satu terhadap kunci jawaban di `config/kuis.php` (klien tidak bisa mengirim skor langsung). Lulus butuh 70% (7 dari 10).
+- Modul terbuka berurutan di server juga: progres dan kuis Modul 2 dan seterusnya ditolak (403) sebelum modul sebelumnya lulus.
+- Kunci jawaban juga ada di `public/data/contoh.js`, karena pembahasan tampil setelah tiap soal dan mode demo berjalan tanpa server. Siswa yang membaca berkas itu tetap bisa melihat jawabannya.
 
 ## API
 
@@ -111,8 +113,8 @@ Semua rute di grup `web` (sesi cookie dan token CSRF dari `<meta name="csrf-toke
 | `POST /api/sandi-baru` | `token`, `email`, `sandi`. |
 | `GET /api/saya` | Nama, email, dan progres per modul. Butuh masuk. |
 | `PUT /api/sandi` | `lama`, `baru`. Butuh masuk. |
-| `POST /api/progres/{modul}/langkah` | `langkah` 1 (materi) atau 2 (latihan). Tidak pernah turun. |
-| `POST /api/progres/{modul}/kuis` | `jawaban` (array 10 indeks opsi 0–3). Server menghitung skor; nilai 70 ke atas meluluskan modul dan nilai terbaik disimpan. |
+| `POST /api/progres/{modul}/langkah` | `langkah` 1 (materi) atau 2 (latihan). Tidak pernah turun. 403 kalau modul masih terkunci. |
+| `POST /api/progres/{modul}/kuis` | `jawaban` (array 10 indeks opsi 0–3). Server menghitung skor; nilai 70 ke atas meluluskan modul dan nilai terbaik disimpan. Jawabannya berisi `lulus`, `baruLulus`, `salah` (indeks soal yang salah), dan `progres`. 403 kalau modul masih terkunci. |
 
 ## Mode demo dan GitHub Pages
 
