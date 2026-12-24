@@ -27,10 +27,12 @@ window.LK = window.LK || {};
   };
 
   /* Tombol ganti mode terang/gelap. Labelnya menyebut mode tujuan. */
-  /* Kepala panel: ikon, judul (h2), keterangan, dan aksi di kanan. Dipakai Beranda, Profil, Pengaturan. */
-  K.kepalaPanel = function (ikon, id, judul, ket, aksi) {
+  /* Kepala panel: ikon, judul (h2), keterangan, dan aksi di kanan. Dipakai Beranda, Profil, Pengaturan.
+   * tingkat: "h1" kalau panel ini satu-satunya judul di layar. */
+  K.kepalaPanel = function (ikon, id, judul, ket, aksi, tingkat) {
+    var h = tingkat || "h2";
     return '<div class="p-kepala"><div class="p-judul"><span class="p-ikon" aria-hidden="true">' + I(ikon) + '</span><div>' +
-      '<h2 id="' + id + '">' + judul + '</h2>' + (ket ? '<p class="caption">' + ket + "</p>" : "") + "</div></div>" + (aksi ? '<div class="p-aksi">' + aksi + "</div>" : "") + "</div>";
+      '<' + h + ' id="' + id + '">' + judul + '</' + h + '>' + (ket ? '<p class="caption">' + ket + "</p>" : "") + "</div></div>" + (aksi ? '<div class="p-aksi">' + aksi + "</div>" : "") + "</div>";
   };
 
   K.tombolTema = function () {
@@ -63,7 +65,7 @@ window.LK = window.LK || {};
   };
 
   K.kode = function (teks, label) {
-    return '<pre class="blok-kode"' + (label ? ' aria-label="' + esc(label) + '"' : "") + "><code>" + esc(teks) + "</code></pre>";
+    return '<pre class="blok-kode"' + (label ? ' role="group" aria-label="' + esc(label) + '"' : "") + "><code>" + esc(teks) + "</code></pre>";
   };
 
   K.chip = function (tone, label) { return '<span class="chip chip-' + tone + '">' + esc(label) + "</span>"; };
@@ -182,6 +184,17 @@ window.LK = window.LK || {};
     });
     return { pilih: function (v) { tombol.forEach(function (t) { if (t.getAttribute("data-nilai") === v) pilih(t); }); } };
   };
+
+  /* Panah di pilihan ganda (role="radio"): kembalikan indeks opsi tujuan, atau -1 kalau bukan tombol panah. */
+  K.panahOpsi = function (e, total) {
+    var t = e.target.closest("[data-opsi]");
+    var d = e.key === "ArrowRight" || e.key === "ArrowDown" ? 1 : e.key === "ArrowLeft" || e.key === "ArrowUp" ? -1 : 0;
+    if (!t || !d) return -1;
+    e.preventDefault();
+    return (+t.getAttribute("data-opsi") + d + total) % total;
+  };
+  /* Satu perhentian Tab per kelompok pilihan: opsi terpilih, atau opsi pertama kalau belum ada. */
+  K.tabOpsi = function (i, pilih) { return ' tabindex="' + (i === (pilih === null ? 0 : pilih) ? 0 : -1) + '"'; };
 
   K.ilustrasi = function (jenis) {
     if (jenis === "gerbang") {

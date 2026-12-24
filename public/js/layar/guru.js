@@ -26,7 +26,13 @@
   }
 
   function matriksLed(modulList) {
-    return '<div class="g-leds" role="img" aria-label="Status 10 modul">' + modulList.map(function (m) {
+    /* Label membacakan status tiap modul, karena warna LED tidak terdengar oleh pembaca layar. */
+    var grup = [["Lulus", function (m) { return m.langkah >= 3; }], ["Sedang belajar", function (m) { return m.langkah > 0 && m.langkah < 3; }], ["Belum", function (m) { return !(m.langkah > 0); }]];
+    var label = grup.map(function (g) {
+      var no = modulList.filter(g[1]).map(function (m) { return m.modul; });
+      return no.length ? g[0] + ": modul " + no.join(", ") + "." : "";
+    }).filter(Boolean).join(" ");
+    return '<div class="g-leds" role="img" aria-label="' + label + '">' + modulList.map(function (m) {
       var cls = m.langkah >= 3 ? "ok" : m.langkah > 0 ? "run" : "off";
       var tip = "Modul " + m.modul + ": " + (m.persen !== null ? m.persen + "%" : m.langkah > 0 ? "sedang belajar" : "belum");
       return '<span class="g-led ' + cls + '" title="' + esc(tip) + '">' + m.modul + "</span>";
@@ -156,10 +162,10 @@
             "</div></section>" +
             '<section class="p-panel g-bawah" aria-labelledby="judul-tabel-siswa">' +
             '<div class="g-kepala-tabel"><div><h2 id="judul-tabel-siswa">Progres Rangkaian Siswa</h2>' +
-            '<p class="caption">Hijau = Lulus · Kuning = Sedang belajar · Abu = Belum</p></div>' +
+            '<p class="caption">Hijau = Lulus · Kuning = Sedang belajar · Putus-putus = Belum</p></div>' +
             '<div class="g-cari-bungkus"><label class="sr-only" for="cari-siswa">Cari siswa</label>' +
             '<input id="cari-siswa" type="search" class="g-cari" placeholder="Cari nama atau email..." value="' + esc(st.cari) + '"></div></div>' +
-            '<div class="g-tabel-bungkus"><table class="g-tabel"><thead><tr><th>Siswa</th><th>Rangkaian 10 LED (Modul 1–10)</th><th>Lulus</th><th>Rata-rata</th><th>Status</th></tr></thead>' +
+            '<div class="g-tabel-bungkus" role="region" aria-label="Tabel progres siswa, bisa digulir ke samping" tabindex="0"><table class="g-tabel"><thead><tr><th>Siswa</th><th>Rangkaian 10 LED (Modul 1–10)</th><th>Lulus</th><th>Rata-rata</th><th>Status</th></tr></thead>' +
             "<tbody>" + barisTabel + "</tbody></table></div></section>";
 
           wadah.querySelector('[data-aksi="buat-kelas"]').addEventListener("click", modalBuatKelas);

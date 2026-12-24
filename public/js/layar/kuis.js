@@ -55,7 +55,7 @@
       var opsi = q.opsi.map(function (o, k) {
         var kelas = s.dicek ? (k === q.benar ? (k === s.pilih ? "benar" : "ditunjukkan") : k === s.pilih ? "salah" : "") : k === s.pilih ? "dipilih" : "";
         var status = kelas === "benar" ? I("check-circle", "ikon-sm") + "Benar" : kelas === "salah" ? I("x-circle", "ikon-sm") + "Belum tepat" : kelas === "ditunjukkan" ? I("check-circle", "ikon-sm") + "Jawaban benar" : "";
-        return '<button type="button" class="opsi ' + kelas + '" role="radio" aria-checked="' + (k === s.pilih) + '" data-opsi="' + k + '" data-f="opsi-' + k + '"' + (s.dicek ? " disabled" : "") + ">" +
+        return '<button type="button" class="opsi ' + kelas + '" role="radio" aria-checked="' + (k === s.pilih) + '" data-opsi="' + k + '" data-f="opsi-' + k + '"' + K.tabOpsi(k, s.pilih) + (s.dicek ? " disabled" : "") + ">" +
           '<span class="tuts" aria-hidden="true">' + HURUF[k] + '</span><span class="opsi-label"><span class="sr-only">' + HURUF[k] + ". </span>" + esc(o) + '</span><span class="opsi-status">' + status + "</span></button>";
       }).join("");
       var panel = "";
@@ -106,6 +106,7 @@
         el.addEventListener("keydown", function (e) {
           if (e.target.matches("input, textarea") || e.ctrlKey || e.metaKey || e.altKey) return;
           var k = HURUF.indexOf(e.key.toUpperCase());
+          if (k < 0) k = K.panahOpsi(e, soal[s.i].opsi.length);
           if (k >= 0 && k < soal[s.i].opsi.length && !s.dicek) { pilih(k); var b = w.querySelector('[data-opsi="' + k + '"]'); if (b) b.focus(); }
         });
         var x = document.querySelector('[data-aksi="tutup-kuis"]');

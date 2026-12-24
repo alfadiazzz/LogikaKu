@@ -19,11 +19,20 @@ window.LK = window.LK || {};
     return jalur.join(".");
   }
   function sidik(el) { return el.className + "|" + (el.getAttribute("aria-checked") || "") + "|" + (el.getAttribute("aria-pressed") || "") + "|" + el.textContent.length; }
+  function isiLive(wadah) {
+    return Array.prototype.map.call(wadah.querySelectorAll("[aria-live]"), function (el) { return el.innerText.replace(/\s+/g, " ").trim(); });
+  }
   LK.isiHalus = function (wadah, html) {
     var lama = {};
     wadah.querySelectorAll(YANG_DIPANTAU).forEach(function (el) { lama[kunciEl(el, wadah)] = sidik(el); });
     var adaLama = Object.keys(lama).length > 0;
+    var pertama = !wadah.firstChild, pesanLama = isiLive(wadah);
     wadah.innerHTML = html;
+    /* Wadah aria-live ikut diganti, jadi pembaca layar tidak melihatnya "berubah". Umumkan sendiri isinya. */
+    if (!pertama) {
+      var pesanBaru = isiLive(wadah).filter(function (t, i) { return t && t !== pesanLama[i]; });
+      if (pesanBaru.length) LK.umumkan(pesanBaru.join(" "));
+    }
     if (!adaLama) return;
     wadah.querySelectorAll(YANG_DIPANTAU).forEach(function (el) {
       var k = kunciEl(el, wadah);
@@ -34,10 +43,12 @@ window.LK = window.LK || {};
     });
   };
 
+  var tungguUmumkan;
   LK.umumkan = function (teks) {
     var el = document.getElementById("pengumuman");
     el.textContent = "";
-    setTimeout(function () { el.textContent = teks; }, 30);
+    clearTimeout(tungguUmumkan);
+    tungguUmumkan = setTimeout(function () { el.textContent = teks; }, 30);
   };
 
   /* ---------- Modal ---------- */

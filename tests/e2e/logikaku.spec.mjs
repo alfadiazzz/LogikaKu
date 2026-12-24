@@ -260,3 +260,76 @@ test('Tautan Modul, Cara Belajar, dan Tentang di navbar Landing menggulir ke bag
     expect(y, `Halaman harus menggulir saat klik ${target}`).toBeGreaterThan(200);
   }
 });
+
+/* ---------- Aksesibilitas ---------- */
+test('Setiap tombol punya cincin fokus saat dijelajahi dengan Tab', async ({ page }) => {
+  await daftarSiswa(page);
+  for (const rute of ['#/beranda', '#/modul/1/latihan', '#/modul/1/kuis', '#/profil']) {
+    await page.goto('/' + rute, { waitUntil: 'networkidle' });
+    await page.waitForSelector('#akar h1');
+    const tanpaCincin = [];
+    let jumlah = 0;
+    for (let i = 0; i < 60; i++) {
+      await page.keyboard.press('Tab');
+      await page.waitForTimeout(20);
+      const r = await page.evaluate(() => {
+        const e = document.activeElement;
+        if (!e || e === document.body || e.dataset.sudah) return null;
+        e.dataset.sudah = '1';
+        const s = getComputedStyle(e);
+        /* Kontrol segmen memakai bayangan ke dalam karena wadahnya memotong outline. */
+        const ada = (s.outlineStyle === 'solid' && parseFloat(s.outlineWidth) >= 2 && s.outlineColor !== 'rgba(0, 0, 0, 0)') || s.boxShadow.includes('inset');
+        return { ada, nama: `${e.tagName}.${e.className} ${e.textContent.trim().slice(0, 30)}` };
+      });
+      if (!r) break;
+      jumlah++;
+      if (!r.ada) tanpaCincin.push(r.nama);
+    }
+    expect(jumlah, `Tidak ada elemen yang bisa difokus di ${rute}`).toBeGreaterThan(0);
+    expect(tanpaCincin, `Tanpa cincin fokus di ${rute}`).toEqual([]);
+  }
+});
+
+test('Kuis bisa dijawab dengan panah dan hasilnya diumumkan ke pembaca layar', async ({ page }) => {
+  await daftarSiswa(page);
+  await page.goto('/#/modul/1/kuis', { waitUntil: 'networkidle' });
+  await expect(page.locator('[data-opsi][tabindex="0"]')).toHaveCount(1);
+  await page.locator('[data-opsi="0"]').focus();
+  await page.keyboard.press('ArrowDown');
+  await expect(page.locator('[data-opsi="1"]')).toBeFocused();
+  await expect(page.locator('[data-opsi="1"]')).toHaveAttribute('aria-checked', 'true');
+  await page.keyboard.press('ArrowUp');
+  await page.keyboard.press('ArrowUp');
+  await expect(page.locator('[data-opsi="3"]')).toBeFocused();
+  await page.locator('[data-aksi="cek"]').click();
+  await expect(page.locator('#pengumuman')).toContainText(/Mantap, benar!|Belum tepat/);
+});
+
+test('Tampilan HP: judul modul utuh, kolom jawaban terlihat, dan slot flowchart tidak tertutup laci', async ({ page }) => {
+  await setelTema(page, 'terang');
+  await daftarSiswa(page);
+  await page.setViewportSize({ width: 390, height: 700 });
+
+  for (let n = 1; n <= 10; n++) {
+    await page.goto(`/#/modul/${n}/latihan?paksa`, { waitUntil: 'networkidle' });
+    await expect(page.locator('.topbar-judul')).toContainText(`Modul ${n}:`);
+    const terpotong = await page.locator('.topbar-judul').evaluate((e) => e.scrollHeight > e.clientHeight + 1 || e.scrollWidth > e.clientWidth + 1);
+    expect(terpotong, `Judul Modul ${n} terpotong di top bar`).toBe(false);
+  }
+
+  await page.goto('/#/modul/3/latihan?paksa', { waitUntil: 'networkidle' });
+  const tabel = await page.locator('.tabel-wadah').evaluate((e) => [e.scrollWidth, e.clientWidth]);
+  expect(tabel[0], 'Tabel janji harus muat tanpa digulir ke samping').toBeLessThanOrEqual(tabel[1]);
+
+  await page.goto('/#/modul/7/latihan?paksa', { waitUntil: 'networkidle' });
+  await page.locator('[data-slotfc="s1"]').focus();
+  for (const id of ['s2', 's3', 'ya', 'tidak', 's6']) {
+    await page.keyboard.press('ArrowDown');
+    await expect(page.locator(`[data-slotfc="${id}"]`)).toBeFocused();
+    const tertutup = await page.evaluate(() => {
+      const r = document.activeElement.getBoundingClientRect();
+      return r.bottom > document.querySelector('.palet').getBoundingClientRect().top || r.top < document.querySelector('.topbar').getBoundingClientRect().bottom;
+    });
+    expect(tertutup, `Slot ${id} tertutup saat mendapat fokus`).toBe(false);
+  }
+});

@@ -119,7 +119,7 @@
     }
     function gambar() {
       var out = keluaran(), c = L.gerbang[s.t], ok = beres(), akhir = s.t === L.gerbang.length - 1;
-      var papan = '<div class="papan" aria-label="Papan rangkaian">' +
+      var papan = '<div class="papan" role="group" aria-label="Papan rangkaian">' +
         '<div class="papan-masuk"><div class="papan-baris">' + K.saklar("sak-a", "A", s.a) + '<span class="kabel-papan' + (s.a ? " hidup" : "") + '"></span></div>' +
         (s.g === "NOT" ? "" : '<div class="papan-baris">' + K.saklar("sak-b", "B", s.b) + '<span class="kabel-papan' + (s.b ? " hidup" : "") + '"></span></div>') + "</div>" +
         '<span class="gerbang-bentuk" aria-hidden="true">' + s.g + "</span>" +
@@ -391,7 +391,7 @@
       var sl = F.slot.filter(function (x) { return x.id === id; })[0], b = s.isi[id];
       var kelas = s.dicek ? (b === sl.benar ? "benar" : "salah") : b ? "terisi" : s.pilih ? "bisa" : "";
       var isi = b ? LK.blokFC(blok[b]) : '<span class="slot-teks">' + (s.pilih ? "Taruh di sini" : "Slot kosong") + "</span>";
-      var label = sl.nama + ": " + (b ? blok[b].label : "kosong") + (s.dicek ? (b === sl.benar ? ", benar" : ", belum tepat") : s.pilih ? ", ketuk untuk menaruh" : b ? ", ketuk untuk mengembalikan" : "");
+      var label = sl.nama + ": " + (b ? blok[b].label : "slot kosong") + (s.dicek ? (b === sl.benar ? ", benar" : ", belum tepat") : s.pilih ? ", taruh di sini" : b ? ", ketuk untuk mengembalikan" : "");
       return '<button type="button" class="slot-fc ' + kelas + '" data-slotfc="' + id + '" data-f="slot-' + id + '"' + (s.dicek ? " disabled" : "") + ' aria-label="' + esc(label) + '">' + isi +
         (s.dicek ? '<span class="tanda-slot">' + I(b === sl.benar ? "check" : "x") + "</span>" : "") + "</button>";
     }
@@ -483,7 +483,7 @@
     var s = { k: ctx.q.demo ? 5 : 0 };
     function gambar() {
       var j = JEJAK[s.k], akhir = s.k === JEJAK.length - 1;
-      var kode = '<ol class="trace">' + KODE_PSEUDO.map(function (b, i) {
+      var kode = '<ol class="trace" aria-label="Pseudocode">' + KODE_PSEUDO.map(function (b, i) {
         var on = j.baris === i + 1;
         return '<li class="' + (on ? "aktif" : "") + '"' + (on ? ' aria-current="step"' : "") + '><span class="led-kecil' + (on ? " nyala" : "") + '" aria-hidden="true"></span><span class="no">' + (i + 1) + '</span><span class="isi">' + esc(b) + "</span></li>";
       }).join("") + "</ol>";
@@ -584,7 +584,7 @@
       var opsi = '<div class="opsi-grid">' + P.opsi.map(function (o, i) {
         var kelas = s.dicek ? (i === P.benar ? (i === s.pilih ? "benar" : "ditunjukkan") : i === s.pilih ? "salah" : "") : i === s.pilih ? "dipilih" : "";
         var status = kelas === "benar" ? I("check-circle", "ikon-sm") + "Benar" : kelas === "salah" ? I("x-circle", "ikon-sm") + "Belum tepat" : kelas === "ditunjukkan" ? I("check-circle", "ikon-sm") + "Jawaban benar" : "";
-        return '<button type="button" class="opsi ' + kelas + '" data-opsi="' + i + '" data-f="opsi-' + i + '" role="radio" aria-checked="' + (i === s.pilih) + '"' + (s.dicek ? " disabled" : "") + '><span class="tuts" aria-hidden="true">' + "ABCD"[i] + '</span><span class="opsi-label">' + esc(o) + '</span><span class="opsi-status">' + status + "</span></button>";
+        return '<button type="button" class="opsi ' + kelas + '" data-opsi="' + i + '" data-f="opsi-' + i + '" role="radio" aria-checked="' + (i === s.pilih) + '"' + K.tabOpsi(i, s.pilih) + (s.dicek ? " disabled" : "") + '><span class="tuts" aria-hidden="true">' + "ABCD"[i] + '</span><span class="opsi-label">' + esc(o) + '</span><span class="opsi-status">' + status + "</span></button>";
       }).join("") + "</div>";
       var benar = s.pilih === P.benar;
       var kiri = '<div class="tumpuk"><h1 class="judul-display">Berapa LED yang menyala?</h1>' +
@@ -603,6 +603,10 @@
       pasang: function (el) {
         var w = el.querySelector("#latihan"), g = penggambar(w, gambar); g();
         on(w, "[data-opsi]", "click", function (t) { s.pilih = +t.getAttribute("data-opsi"); g(); });
+        w.addEventListener("keydown", function (e) {
+          var i = s.dicek ? -1 : K.panahOpsi(e, P.opsi.length);
+          if (i >= 0) { s.pilih = i; g(); w.querySelector('[data-opsi="' + i + '"]').focus(); }
+        });
         on(w, '[data-aksi="putar"]', "click", function () { s.putaran = s.putaran > P.sampai ? 1 : s.putaran + 1; g(); });
         on(w, '[data-aksi="cek"]', "click", function () { s.dicek = true; g(); w.querySelector('[data-f="kuis"]').focus(); });
         on(w, '[data-aksi="ulang"]', "click", function () { s.dicek = false; s.pilih = null; g(); });

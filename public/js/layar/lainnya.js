@@ -182,7 +182,7 @@
     var awalEmail = LK.sesi.email || "";
     var html = '<div class="halaman-panel ubah-profil">' +
       '<section class="p-panel" aria-labelledby="judul-ubah">' +
-      K.kepalaPanel("user", "judul-ubah", "Ubah profil", "Nama panggilan dan email untuk masuk") +
+      K.kepalaPanel("user", "judul-ubah", "Ubah profil", "Nama panggilan dan email untuk masuk", "", "h1") +
       '<form class="tumpuk form-panel" novalidate>' +
       K.kolom({ id: "nama", label: "Nama panggilan", autocomplete: "nickname", nilai: LK.sesi.nama, maxlength: 20, bantuan: "Maksimal 20 karakter. Tampil di Beranda dan Profil." }) +
       K.kolom({ id: "email", label: "Email", type: "email", autocomplete: "email", inputmode: "email", nilai: awalEmail }) +
