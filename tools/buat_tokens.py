@@ -4,11 +4,18 @@ Website tidak butuh langkah build: public/css/tokens.css sudah ikut di repo.
 Jalankan skrip ini hanya kalau design/tokens.json berubah:
 
     python3 tools/buat_tokens.py
+
+Untuk memeriksa tanpa menulis (gagal kalau tokens.css berbeda dari hasil skrip; dipakai CI):
+
+    python3 tools/buat_tokens.py --cek
 """
+import difflib
 import json
+import sys
 from pathlib import Path
 
 AKAR = Path(__file__).resolve().parent.parent
+TUJUAN = AKAR / "public" / "css" / "tokens.css"
 TOKENS = json.loads((AKAR / "design" / "tokens.json").read_text(encoding="utf-8"))
 
 
@@ -34,14 +41,16 @@ def baris_warna(warna, indent="  ", awalan="color"):
     return "\n".join(f"{indent}--{awalan}-{n}: {v};" for n, v in ratakan(warna))
 
 
-def main():
+def buat_css():
     t = TOKENS
     bagian = ["/* Dibuat otomatis oleh tools/buat_tokens.py dari design/tokens.json. Jangan diedit langsung. */", ":root {"]
     bagian.append(baris_warna(t["color"]))
     # Salinan warna yang tidak ikut berganti tema, untuk bagian yang sengaja selalu terang atau
     # selalu gelap (panel merek di halaman Masuk, blok kode di mode gelap).
     bagian.append(baris_warna(t["color"], awalan="terang"))
-    bagian.append(baris_warna(t["color"]["dark"], awalan="gelap"))
+    # Palet --gelap-* tidak mengikuti mode gelap sepenuhnya: nilai di "fixedDark" menang.
+    gelap_tetap = dict(ratakan(t["color"]["dark"])) | dict(ratakan(t["fixedDark"]))
+    bagian.append(baris_warna(gelap_tetap, awalan="gelap"))
 
     fam = t["typography"]["family"]
     for n, v in fam.items():
@@ -90,9 +99,38 @@ def main():
     bagian.append(
         f'@media (prefers-color-scheme: dark) {{\n  :root:not([data-theme="light"]) {{\n  {gelap_media}\n    color-scheme: dark;\n  }}\n}}'
     )
-    (AKAR / "public" / "css" / "tokens.css").write_text("\n".join(bagian) + "\n", encoding="utf-8")
+    return "\n".join(bagian) + "\n"
+
+
+def cek(css):
+    """Kode keluar 0 kalau tokens.css sama dengan hasil skrip, 1 kalau berbeda."""
+    beda = list(
+        difflib.unified_diff(
+            TUJUAN.read_text(encoding="utf-8").splitlines(),
+            css.splitlines(),
+            "public/css/tokens.css",
+            "hasil tools/buat_tokens.py",
+            lineterm="",
+            n=0,
+        )
+    )
+    if not beda:
+        print("public/css/tokens.css sama dengan hasil skrip")
+        return 0
+    print("\n".join(beda))
+    print("\nGALAT: public/css/tokens.css berbeda dari hasil skrip.")
+    print("Ubah warna di design/tokens.json, lalu jalankan python3 tools/buat_tokens.py.")
+    return 1
+
+
+def main():
+    css = buat_css()
+    if "--cek" in sys.argv[1:]:
+        return cek(css)
+    TUJUAN.write_text(css, encoding="utf-8")
     print("public/css/tokens.css diperbarui")
+    return 0
 
 
 if __name__ == "__main__":
-    main()
+    sys.exit(main())

@@ -14,6 +14,8 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
+      # Gagal kalau tokens.css diedit langsung atau tidak dibuat ulang dari design/tokens.json.
+      - run: python3 tools/buat_tokens.py --cek
       - uses: shivammathur/setup-php@v2
         with:
           php-version: '8.3'

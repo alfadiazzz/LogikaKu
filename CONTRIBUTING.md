@@ -42,6 +42,10 @@ Sebelum membuka Pull Request, pastikan pengujian yang relevan berjalan lancar:
   ```bash
   php artisan test
   ```
+- **Kecocokan token desain** (`public/css/tokens.css` harus sama dengan hasil skrip):
+  ```bash
+  python3 tools/buat_tokens.py --cek
+  ```
 - **Tes End-to-End (Playwright):**
   ```bash
   npm install
