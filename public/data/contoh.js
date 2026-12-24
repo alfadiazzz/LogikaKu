@@ -147,6 +147,17 @@ window.LOGIKAKU_DATA = {
     ],
     4: [
       {
+        judul: "Apa itu Tabel Kebenaran?",
+        ilustrasi: "lampu",
+        isi: [
+          "Tabel kebenaran adalah tabel yang menunjukkan semua kemungkinan nilai dari sebuah pernyataan logika.",
+          "Setiap variabel (p, q) bisa bernilai T (benar) atau F (salah). Dengan 2 variabel ada 2 × 2 = 4 kemungkinan, jadi tabelnya punya 4 baris."
+        ],
+        contoh: "Untuk p ∧ q (AND), hasilnya T hanya jika p = T dan q = T. Tiga baris lainnya bernilai F.",
+        kode: "p   q   p ∧ q\nT   T     T\nT   F     F\nF   T     F\nF   F     F",
+        ingat: "Urutkan baris mulai dari TT, TF, FT, lalu FF supaya tidak ada yang terlewat."
+      },
+      {
         judul: "Kenapa perlu tabel?",
         ilustrasi: "lampu",
         isi: [
@@ -163,17 +174,6 @@ window.LOGIKAKU_DATA = {
           "Kolom bantu seperti ¬p atau p ∨ q diisi dulu, baru kolom hasil."
         ],
         ingat: "Jumlah baris = 2 pangkat banyaknya variabel."
-      },
-      {
-        judul: "Apa itu Tabel Kebenaran?",
-        ilustrasi: "lampu",
-        isi: [
-          "Tabel kebenaran adalah tabel yang menunjukkan semua kemungkinan nilai dari sebuah pernyataan logika.",
-          "Setiap variabel (p, q) bisa bernilai T (benar) atau F (salah). Dengan 2 variabel ada 2 × 2 = 4 kemungkinan, jadi tabelnya punya 4 baris."
-        ],
-        contoh: "Untuk p ∧ q (AND), hasilnya T hanya jika p = T dan q = T. Tiga baris lainnya bernilai F.",
-        kode: "p   q   p ∧ q\nT   T     T\nT   F     F\nF   T     F\nF   F     F",
-        ingat: "Urutkan baris mulai dari TT, TF, FT, lalu FF supaya tidak ada yang terlewat."
       }
     ],
     5: [
