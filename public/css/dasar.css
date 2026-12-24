@@ -1,6 +1,7 @@
 /* Dasar: reset, tipografi, tata letak halaman. Semua nilai dari css/tokens.css. */
 *, *::before, *::after { box-sizing: border-box; }
-html { -webkit-text-size-adjust: 100%; }
+/* Ruang untuk bilah lengket di atas dan bawah, supaya elemen yang mendapat fokus Tab tidak tertutup. */
+html { -webkit-text-size-adjust: 100%; scroll-padding: calc(var(--size-top-bar) + var(--space-3)) 0 96px; }
 html[data-teks="besar"] { font-size: 112.5%; }
 body {
   margin: 0;
@@ -33,14 +34,16 @@ p { margin: 0; }
   overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; border: 0;
 }
 
-/* Fokus keyboard: selalu terlihat, tidak pernah dihapus tanpa pengganti. */
+/* Fokus keyboard: selalu terlihat, tidak pernah dihapus tanpa pengganti.
+ * Memakai outline, bukan box-shadow: tombol dan kartu punya box-shadow sendiri yang akan menimpanya,
+ * dan mode kontras tinggi Windows membuang semua box-shadow. */
 :focus { outline: none; }
 :focus-visible {
-  outline: none;
-  box-shadow: 0 0 0 2px var(--focus-gap), 0 0 0 5px var(--color-focus);
+  outline: 3px solid var(--color-focus);
+  outline-offset: 2px;
   border-radius: var(--radius-sm);
 }
-[tabindex="-1"]:focus-visible { box-shadow: none; }
+[tabindex="-1"]:focus-visible { outline: none; }
 
 .lewati {
   position: absolute; left: var(--space-4); top: -100px; z-index: 100;
@@ -78,6 +81,7 @@ p { margin: 0; }
     position: sticky; top: 0; height: 100vh; height: 100dvh; overflow-y: auto;
     /* Gulir di sidebar berhenti di ujungnya dan tidak diteruskan ke halaman. */
     overscroll-behavior: contain;
+    scroll-padding: var(--space-3) 0;
     background: var(--color-surface);
     border-right: var(--border-thin) solid var(--color-border);
     padding: var(--space-5) var(--space-4);
@@ -101,10 +105,20 @@ p { margin: 0; }
 .topbar.dengan-kembali { padding-left: var(--space-1); }
 .topbar-judul {
   flex: 1; min-width: 0; font-family: var(--font-heading); font-weight: var(--weight-bold);
-  font-size: var(--fs-h3); white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
+  font-size: var(--fs-h3); line-height: 1.15;
+  /* Judul modul yang panjang turun ke baris kedua: di HP hanya di sini nama modul ditulis. */
+  display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden;
 }
 .topbar-meta { font-size: var(--fs-caption); color: var(--color-text-muted); padding-right: var(--space-2); }
 .topbar .spacer { flex: 1; }
+/* Di HP langkah Materi/Latihan/Kuis sudah tampil tepat di bawah top bar, jadi tempatnya dipakai judul modul. */
+@media (max-width: 767.98px) { .topbar-meta { display: none; } }
+/* HP kecil, atau teks besar di HP biasa. */
+@media (max-width: 374.98px) {
+  .topbar-judul { font-size: var(--fs-body); }
+  .topbar .tautan .ikon { display: none; }
+  .topbar { gap: var(--space-1); }
+}
 @media (min-width: 768px) { .topbar { padding-left: var(--gutter-tablet); padding-right: var(--space-4); } }
 
 .logo {

@@ -538,7 +538,7 @@
       '<footer id="tentang" class="landing-kaki">' +
       '<svg class="kabel-kaki" aria-hidden="true" viewBox="0 0 1200 60" preserveAspectRatio="none"><path d="M0 40 H260 Q290 40 300 20 T340 10 H620 Q650 10 660 30 T700 50 H1168"/></svg><span class="led-kaki" aria-hidden="true"></span>' +
       K.logo("#/landing") + '<p class="caption">Media belajar logika dan algoritma untuk kelas X TKJ dan RPL.</p>' +
-      '<p class="caption"><a href="#/layar">Daftar semua layar prototype</a></p></footer>';
+      '<p class="caption"><a class="tautan-kaki" href="#/layar">Daftar semua layar prototype</a></p></footer>';
     return {
       shell: "polos", judul: "Belajar logika jadi semudah menyalakan lampu", html: '<div class="landing">' + html + "</div>",
       pasang: function (el) {
