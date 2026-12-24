@@ -36,5 +36,15 @@ jobs:
           docker exec app php artisan migrate --force
       - name: Coba halaman, berkas statis, dan akun
         run: bash tests/container/uji.sh http://localhost:8080
+      - name: Pemantau lulus saat situs hidup
+        run: COBA=1 bash tools/cek_situs.sh http://localhost:8080
+      - name: Pemantau gagal saat database mati
+        run: |
+          docker stop ${{ job.services.postgres.id }}
+          if COBA=2 JEDA=1 bash tools/cek_situs.sh http://localhost:8080 > /tmp/pantau; then
+            cat /tmp/pantau; echo "Pemantau seharusnya gagal."; exit 1
+          fi
+          grep '^Percobaan' /tmp/pantau
+          grep -q 'Database tidak tersambung' /tmp/pantau
       - if: failure()
         run: docker logs app

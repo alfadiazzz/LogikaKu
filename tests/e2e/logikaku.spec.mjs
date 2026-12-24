@@ -229,6 +229,20 @@ test('Nilai palsu dari konsol browser tidak meluluskan modul', async ({ page }) 
   expect(Object.keys(saya.progres)).toEqual([]);
 });
 
+test('Materi dan latihan memakai simbol yang benar', async ({ page }) => {
+  await daftarSiswa(page);
+
+  /* Menampilkan hasil adalah output, jadi bloknya jajar genjang (Modul 7: Simbol flowchart). */
+  await page.goto('/#/modul/7/latihan?paksa=1');
+  for (const id of ['genap', 'ganjil']) await expect(page.locator(`[data-blok="${id}"] .fc`)).toHaveClass(/fc-io/);
+  await page.goto('/#/modul/9/latihan?paksa=1');
+  await expect(page.locator('#diagram-cabang .cabang-kolom .fc-io')).toHaveCount(2);
+
+  /* Gambar di bagian OR harus gerbang OR, bukan AND. */
+  await page.goto('/#/modul/2/materi?bagian=2&paksa=1');
+  await expect(page.locator('.gerbang-mini:visible')).toHaveText('OR');
+});
+
 test('Alur Guru: daftar guru, buat kelas, dan tampilkan kode gabung', async ({ page }) => {
   await setelTema(page, 'terang');
   await page.setViewportSize({ width: 1440, height: 900 });

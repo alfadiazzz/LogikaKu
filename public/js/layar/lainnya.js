@@ -273,7 +273,7 @@
     ["11-landing", "Landing", "#/landing"], ["12a-masuk", "Masuk", "#/masuk"], ["12b-daftar", "Daftar", "#/daftar"], ["12c-masuk-gagal", "Masuk gagal", "#/masuk?gagal"],
     ["13a-lupa-sandi", "Lupa kata sandi", "#/lupa-sandi"], ["13b-cek-email", "Cek email", "#/cek-email"], ["13c-sandi-baru", "Kata sandi baru", "#/sandi-baru"],
     ["01-beranda", "Beranda", "#/beranda"], ["01b-beranda-naik", "Beranda setelah modul selesai (arus mengalir)", "#/layar/naik"], ["01c-beranda-baru", "Beranda pengguna baru", "#/layar/baru"],
-    ["02-materi", "Materi Modul 4", "#/modul/4/materi?bagian=3"], ["02b-materi-proposisi", "Materi Modul 1: Apa itu Proposisi?", "#/modul/1/materi"],
+    ["02-materi", "Materi Modul 4", "#/modul/4/materi"], ["02b-materi-proposisi", "Materi Modul 1: Apa itu Proposisi?", "#/modul/1/materi"],
     ["03-simulasi", "Latihan tabel kebenaran (sudah dicek)", "#/modul/4/latihan?demo=salah"], ["04-flowchart", "Latihan flowchart", "#/modul/7/latihan?paksa"],
     ["05a-kuis-belum", "Kuis belum menjawab", "#/modul/4/kuis"], ["05b-kuis-benar", "Kuis benar", "#/modul/4/kuis?demo=benar"], ["05c-kuis-salah", "Kuis salah", "#/modul/4/kuis?demo=salah"],
     ["05d-hasil-lulus", "Hasil lulus", "#/modul/4/hasil?demo=lulus"], ["05e-hasil-belum-lulus", "Hasil belum lulus", "#/modul/4/hasil?demo=belum"], ["06-lencana", "Modal lencana", "#/modul/4/hasil?demo=lulus&lencana"],

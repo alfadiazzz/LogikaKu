@@ -335,6 +335,8 @@ code { font-family: var(--font-mono); font-size: 0.9em; }
 .ilus-lampu .bola .ikon { width: 40px; height: 40px; }
 .ilus-lampu .bola.nyala { background: var(--color-led-on); color: var(--color-accent-on); box-shadow: var(--shadow-glow); }
 .ilus-gerbang { display: flex; align-items: center; gap: 0; }
+.ilus-masuk { display: flex; align-items: center; }
+.ilus-masuk + .ilus-masuk { margin-top: var(--space-1); }
 .kabel-ilus { width: 36px; height: 4px; background: var(--color-wire-dead); }
 .kabel-ilus.hidup { background: var(--color-wire-live); }
 .ilus-langkah { display: flex; flex-direction: column; align-items: center; gap: var(--space-1); }

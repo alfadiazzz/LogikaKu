@@ -101,6 +101,14 @@ php artisan test
 
 Tes memakai SQLite di memori, jadi tidak menyentuh Supabase. Workflow `.github/workflows/tes.yml` menjalankannya di setiap PR.
 
+### Pemantauan situs
+
+Workflow `.github/workflows/pantau.yml` memeriksa <https://logikaku-zeta.vercel.app> setiap jam lewat `tools/cek_situs.sh`: `/up` (menjawab 500 kalau database tidak tersambung) dan halaman utama. Kalau tiga percobaan berturut-turut galat, run-nya gagal dengan pesan penyebab dan GitHub mengirim email ke pemilik jadwal, yaitu orang yang terakhir mengubah baris `cron`. Pemeriksaan ini tidak memakai rahasia.
+
+- Emailnya butuh notifikasi Actions menyala di <https://github.com/settings/notifications>.
+- GitHub mematikan jadwal di repo publik yang 60 hari tanpa aktivitas. Nyalakan lagi di tab **Actions** > **pantau**.
+- Untuk mencoba sendiri: `bash tools/cek_situs.sh https://logikaku-zeta.vercel.app`, atau **Run workflow** di tab Actions.
+
 ## Keamanan data
 
 - Kata sandi disimpan sebagai hash bcrypt oleh Laravel, tidak pernah di browser.
@@ -156,6 +164,7 @@ Buka `#/layar`. Halaman ini berisi tautan ke 39 layar dari desain, termasuk stat
 | `public/js/app.js` | Router, kerangka aplikasi, modal, dan pengumuman pembaca layar. |
 | `public/js/layar/*.js` | Isi tiap layar. |
 | `design/tokens.json` | Token dari handoff desain. |
+| `tools/cek_situs.sh` | Memeriksa situs dan databasenya; dijalankan tiap jam oleh `pantau.yml`. |
 | `tools/buat_tokens.py` | Membuat ulang `public/css/tokens.css` dari `design/tokens.json`. Tambahkan `--cek` untuk memeriksa tanpa menulis; CI menjalankannya di setiap push dan PR. |
 
 ## Yang disimpan di browser
