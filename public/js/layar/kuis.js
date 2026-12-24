@@ -41,7 +41,7 @@
     var n = parseInt(ctx.p[0], 10), m = LK.modul(n);
     if (!m) return null;
     if (LK.statusModul(n) === "terkunci" && !ctx.q.paksa) return LK.layarTerkunci(n);
-    var soal = susunSoal(soalModul(n), !ctx.q.demo), s = { i: 0, pilih: null, dicek: false, jawab: [] };
+    var soal = susunSoal(soalModul(n), !ctx.q.demo), s = { i: 0, pilih: null, dicek: false, jawab: [], mengirim: false, galat: null };
     if (ctx.q.demo) {
       s.i = Math.min(2, soal.length - 1);
       for (var d = 0; d < s.i; d++) s.jawab.push(soal[d].benar);
@@ -65,6 +65,8 @@
           : '<div class="umpan salah"><p class="umpan-judul">' + I("x-circle") + "Belum tepat</p><p>Jawaban yang benar adalah " + esc(q.opsi[q.benar]) + ". " + esc(q.alasan) + "</p>" +
             '<p><a class="tautan" href="' + tautanTopik(n, q.topik) + '">Baca lagi: ' + esc(q.topik) + "</a></p></div>";
       }
+      if (s.galat) panel += '<div class="umpan info"><p class="umpan-judul">Jawabanmu belum terkirim</p><p>' + esc(s.galat) + "</p></div>";
+      var labelLanjut = s.mengirim ? "Memeriksa jawaban..." : s.galat ? "Kirim lagi" : s.i === total - 1 ? "Lihat hasil" : "Lanjut";
       return '<div class="kartu kartu-xl kartu-kuis tumpuk">' +
         '<div class="hanya-desktop-blok">' + K.progresBar(((s.i + (s.dicek ? 1 : 0)) / total) * 100, "Soal " + (s.i + 1) + " dari " + total, "Progres kuis") + "</div>" +
         '<div class="hanya-hp">' + K.progresBar(((s.i + (s.dicek ? 1 : 0)) / total) * 100, "Soal " + (s.i + 1) + " dari " + total, "Progres kuis") + "</div>" +
@@ -73,7 +75,7 @@
         '<p class="caption hanya-desktop-blok">Tekan A, B, C, atau D untuk memilih.</p>' +
         '<div aria-live="polite">' + panel + "</div>" +
         '<div class="aksi-kuis">' + (s.dicek
-          ? K.tombol({ label: s.i === total - 1 ? "Lihat hasil" : "Lanjut", aksi: "lanjut", penuh: true, attr: ' data-f="lanjut"' })
+          ? K.tombol({ label: labelLanjut, aksi: "lanjut", penuh: true, nonaktif: s.mengirim, attr: ' data-f="lanjut"' })
           : K.tombol({ label: "Cek Jawaban", aksi: "cek", penuh: true, nonaktif: s.pilih === null, syaratId: "syarat-kuis", attr: ' data-f="cek"' }) +
             (s.pilih === null ? '<p class="syarat" id="syarat-kuis">Aktif setelah kamu memilih jawaban.</p>' : "")) + "</div></div>";
     }
@@ -119,15 +121,31 @@
           });
         });
         function selesai() {
-          var salah = [], jawabanAsli = new Array(soal.length);
-          soal.forEach(function (item, i) {
-            var pilihAsli = item.opsiUrut[s.jawab[i]];
-            jawabanAsli[item.asli] = pilihAsli;
-            if (s.jawab[i] !== item.benar) salah.push({ no: i + 1, q: item.q, jawab: pilihAsli });
+          var jawabanAsli = new Array(soal.length);
+          soal.forEach(function (item, i) { jawabanAsli[item.asli] = item.opsiUrut[s.jawab[i]]; });
+          /* Layar tinjauan (?demo=...) di mode server tidak ikut disimpan ke akun. */
+          if (!LK.server || ctx.q.demo) {
+            var asliSalah = soal.filter(function (item, i) { return s.jawab[i] !== item.benar; }).map(function (item) { return item.asli; });
+            var benar = soal.length - asliSalah.length;
+            var lulus = LK.server ? benar / soal.length >= 0.7 : LK.catatKuis(n, benar, soal.length).lulus;
+            tampilkanHasil({ benar: benar, total: soal.length, salah: asliSalah, lulus: lulus });
+            return;
+          }
+          s.mengirim = true; s.galat = null; g();
+          LK.kirimKuis(n, jawabanAsli).then(function (r) {
+            if (!w.isConnected) return;
+            if (r.ok) { tampilkanHasil(r); return; }
+            s.mengirim = false; s.galat = r.pesan; g();
+            w.querySelector('[data-f="lanjut"]').focus();
           });
-          var benar = soal.length - salah.length;
-          var r = LK.catatKuis(n, benar, soal.length, jawabanAsli);
-          hasilTerakhir[n] = { benar: benar, total: soal.length, salah: salah, lulus: r.lulus };
+        }
+        /* r.salah berisi indeks soal asli. Nomor yang ditampilkan mengikuti urutan soal yang dikerjakan siswa. */
+        function tampilkanHasil(r) {
+          var salah = [];
+          soal.forEach(function (item, i) {
+            if (r.salah.indexOf(item.asli) >= 0) salah.push({ no: i + 1, q: item.q, jawab: item.opsiUrut[s.jawab[i]] });
+          });
+          hasilTerakhir[n] = { benar: r.benar, total: r.total, salah: salah, lulus: r.lulus };
           LK.buka("#/modul/" + n + "/hasil");
         }
       }
@@ -163,7 +181,7 @@
     var h = hasilTerakhir[n];
     if (!h) return { alih: "#/modul/" + n + "/kuis" };
     var nilai = Math.round((h.benar / h.total) * 100), batas = Math.ceil(h.total * 0.7), next = n < 10 ? LK.modul(n + 1) : null;
-    var offline = navigator.onLine === false;
+    var offline = !LK.server && navigator.onLine === false;
     var buka = LK.bungkusModul(n, 3, "@@ISI@@").split("@@ISI@@");
     var html = buka[0] + '<div class="tengah-720 tumpuk"><div class="kartu kartu-xl tumpuk hasil">';
     if (h.lulus) {

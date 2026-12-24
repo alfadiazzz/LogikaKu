@@ -209,6 +209,7 @@ button.sel:active:not(:disabled) { transform: scale(0.98); }
 .umpan.salah { background: var(--color-error-subtle); border-color: var(--color-error-base); }
 .umpan.salah .umpan-judul { color: var(--color-error-strong); }
 .umpan.info { background: var(--color-muted); border-color: var(--color-border); }
+.umpan + .umpan { margin-top: var(--space-4); }
 
 /* ---------- Chip ---------- */
 .chip {

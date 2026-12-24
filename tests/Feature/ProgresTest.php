@@ -35,6 +35,14 @@ class ProgresTest extends TestCase
         return $hasil;
     }
 
+    /** Anggap semua modul sebelum $modul sudah lulus, supaya $modul terbuka. */
+    private function bukaModul(int $modul): void
+    {
+        for ($n = 1; $n < $modul; $n++) {
+            $this->user->progres()->create(['modul' => $n, 'langkah' => 3, 'terakhir' => 7, 'terbaik' => 7, 'total' => 10]);
+        }
+    }
+
     public function test_tamu_tidak_bisa_menyimpan_progres(): void
     {
         auth()->logout();
@@ -61,6 +69,8 @@ class ProgresTest extends TestCase
 
     public function test_kuis_dinilai_di_server_dan_menyimpan_nilai_terbaik(): void
     {
+        $this->bukaModul(2);
+
         $this->postJson('/api/progres/2/kuis', ['jawaban' => $this->buatJawaban(2, 5)])
             ->assertOk()
             ->assertJson(['lulus' => false, 'baruLulus' => false, 'progres' => ['langkah' => 2, 'terakhir' => 5, 'terbaik' => 5, 'total' => 10]]);
@@ -77,6 +87,72 @@ class ProgresTest extends TestCase
     public function test_kirim_skor_langsung_tanpa_jawaban_ditolak(): void
     {
         $this->postJson('/api/progres/1/kuis', ['benar' => 10, 'total' => 10])->assertStatus(422);
+    }
+
+    public function test_skor_palsu_yang_menyertai_jawaban_diabaikan(): void
+    {
+        $this->postJson('/api/progres/1/kuis', [
+            'jawaban' => $this->buatJawaban(1, 3),
+            'benar' => 10, 'total' => 10, 'lulus' => true, 'langkah' => 3, 'terbaik' => 10,
+        ])->assertOk()->assertJson(['lulus' => false, 'progres' => ['langkah' => 2, 'terakhir' => 3, 'terbaik' => 3, 'total' => 10]]);
+
+        $this->assertDatabaseHas('progres', ['user_id' => $this->user->id, 'modul' => 1, 'langkah' => 2, 'terbaik' => 3]);
+    }
+
+    public function test_batas_lulus_tujuh_dari_sepuluh(): void
+    {
+        $this->postJson('/api/progres/1/kuis', ['jawaban' => $this->buatJawaban(1, 6)])->assertOk()->assertJsonPath('lulus', false);
+        $this->postJson('/api/progres/1/kuis', ['jawaban' => $this->buatJawaban(1, 7)])->assertOk()->assertJsonPath('lulus', true);
+    }
+
+    public function test_server_memberi_tahu_soal_mana_yang_salah(): void
+    {
+        $jawaban = config('kuis.kunci.1');
+        $jawaban[2] = ($jawaban[2] + 1) % 4;
+        $jawaban[8] = ($jawaban[8] + 1) % 4;
+
+        $this->postJson('/api/progres/1/kuis', ['jawaban' => $jawaban])->assertOk()->assertJsonPath('salah', [2, 8]);
+    }
+
+    public function test_kuis_modul_terkunci_ditolak_walau_semua_jawaban_benar(): void
+    {
+        $this->postJson('/api/progres/2/kuis', ['jawaban' => $this->buatJawaban(2, 10)])->assertForbidden();
+        $this->postJson('/api/progres/10/kuis', ['jawaban' => $this->buatJawaban(10, 10)])->assertForbidden();
+        $this->assertSame(0, $this->user->progres()->count());
+    }
+
+    public function test_langkah_modul_terkunci_ditolak(): void
+    {
+        $this->postJson('/api/progres/2/langkah', ['langkah' => 2])->assertForbidden();
+        $this->assertSame(0, $this->user->progres()->count());
+    }
+
+    public function test_modul_berikutnya_terbuka_hanya_setelah_modul_sebelumnya_lulus(): void
+    {
+        $this->postJson('/api/progres/1/kuis', ['jawaban' => $this->buatJawaban(1, 6)])->assertOk();
+        $this->postJson('/api/progres/2/langkah', ['langkah' => 1])->assertForbidden();
+
+        $this->postJson('/api/progres/1/kuis', ['jawaban' => $this->buatJawaban(1, 7)])->assertOk();
+        $this->postJson('/api/progres/2/langkah', ['langkah' => 1])->assertOk();
+        $this->postJson('/api/progres/3/langkah', ['langkah' => 1])->assertForbidden();
+    }
+
+    public function test_modul_yang_sudah_lulus_tetap_bisa_diulang(): void
+    {
+        /* Akun lama bisa punya modul lulus yang modul sebelumnya belum lulus. Layarnya tetap terbuka, jadi server juga. */
+        $this->user->progres()->create(['modul' => 4, 'langkah' => 3, 'terakhir' => 7, 'terbaik' => 7, 'total' => 10]);
+
+        $this->postJson('/api/progres/4/kuis', ['jawaban' => $this->buatJawaban(4, 9)])->assertOk()->assertJsonPath('progres.terbaik', 9);
+    }
+
+    public function test_jawaban_berkunci_nama_ditolak(): void
+    {
+        $jawaban = [];
+        foreach ($this->buatJawaban(1, 10) as $i => $nilai) {
+            $jawaban['soal'.$i] = $nilai;
+        }
+
+        $this->postJson('/api/progres/1/kuis', ['jawaban' => $jawaban])->assertStatus(422);
     }
 
     public function test_format_jawaban_tidak_valid_ditolak(): void
