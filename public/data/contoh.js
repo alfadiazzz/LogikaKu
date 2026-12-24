@@ -81,7 +81,7 @@ window.LOGIKAKU_DATA = {
         judul: "Operator AND",
         ilustrasi: "gerbang",
         isi: [
-          "Operator logika menggabungkan dua proposisi menjadi satu. Yang pertama adalah AND, ditulis ∧ dan dibaca \"dan\".",
+          "Operator logika membentuk proposisi baru dari proposisi yang sudah ada. Yang pertama adalah AND: menggabungkan dua proposisi, ditulis ∧ dan dibaca \"dan\".",
           "p ∧ q bernilai T hanya kalau p dan q sama-sama T. Bayangkan lampu dengan dua saklar yang dipasang berurutan: lampu baru menyala kalau saklar A dan saklar B dua-duanya dinyalakan."
         ],
         kode: "p   q   p ∧ q\nT   T     T\nT   F     F\nF   T     F\nF   F     F",
@@ -89,7 +89,7 @@ window.LOGIKAKU_DATA = {
       },
       {
         judul: "Operator OR",
-        ilustrasi: "gerbang",
+        ilustrasi: "gerbang-or",
         isi: [
           "OR ditulis ∨ dan dibaca \"atau\". p ∨ q bernilai T kalau minimal satu sisi T.",
           "Bayangkan dua saklar yang dipasang berdampingan: lampu menyala kalau salah satu atau kedua saklar dinyalakan. OR di logika bersifat inklusif, jadi kalau keduanya T hasilnya tetap T."
@@ -153,7 +153,7 @@ window.LOGIKAKU_DATA = {
           "Ekspresi logika seperti p ∧ q nilainya bergantung pada p dan q.",
           "Supaya tidak ada kemungkinan yang terlewat, kita menuliskan semuanya dalam satu tabel."
         ],
-        contoh: "Kalau p = \"Hujan\" dan q = \"Bawa payung\", ada empat kejadian yang mungkin: hujan dan bawa payung, hujan tapi tidak bawa payung, dan seterusnya."
+        contoh: "Kalau p = \"Hujan\" dan q = \"Bawa payung\", ada empat kejadian yang mungkin: hujan dan bawa payung; hujan tapi tidak bawa payung; tidak hujan tapi bawa payung; tidak hujan dan tidak bawa payung."
       },
       {
         judul: "Menghitung jumlah baris",
@@ -190,7 +190,7 @@ window.LOGIKAKU_DATA = {
       },
       {
         judul: "Hukum De Morgan",
-        ilustrasi: "gerbang",
+        ilustrasi: "lampu",
         isi: [
           "Hukum De Morgan menjelaskan cara memasukkan NOT ke dalam kurung.",
           "Negasi AND menjadi OR dari negasi, dan negasi OR menjadi AND dari negasi."
@@ -251,7 +251,7 @@ window.LOGIKAKU_DATA = {
           "Flowchart menggambar alur langkah dengan bentuk standar, sehingga siapa pun bisa membacanya dengan cara yang sama.",
           "Kapsul untuk Mulai dan Selesai, jajar genjang untuk input atau output, persegi panjang untuk proses, belah ketupat untuk keputusan, dan panah untuk arah alur."
         ],
-        kode: "( Kapsul )        Mulai / Selesai\n/ Jajar genjang /  Input / Output\n[ Persegi ]       Proses\n< Belah ketupat >  Keputusan\n      ↓            Arah alur",
+        kode: "( Kapsul )           Mulai / Selesai\n/ Jajar genjang /    Input / Output\n[ Persegi panjang ]  Proses\n< Belah ketupat >    Keputusan\n        ↓            Arah alur",
         ingat: "Setiap flowchart dimulai dari Mulai dan berakhir di Selesai."
       },
       {
@@ -273,7 +273,7 @@ window.LOGIKAKU_DATA = {
           "Dari keputusan ada dua jalan keluar. Hanya satu yang diambil, lalu kedua jalan biasanya bergabung lagi sebelum Selesai."
         ],
         kode: "< n mod 2 = 0? >\n   Ya ↓      ↘ Tidak\n/ \"Genap\" /   / \"Ganjil\" /",
-        contoh: "Untuk n = 7, 7 mod 2 = 1, jadi jawabannya Tidak dan flowchart menampilkan \"Ganjil\".",
+        contoh: "mod berarti sisa pembagian. Untuk n = 7, 7 mod 2 = 1 (7 dibagi 2 bersisa 1), jadi jawabannya Tidak dan flowchart menampilkan \"Ganjil\".",
         ingat: "Keputusan selalu punya dua jalan: Ya dan Tidak."
       }
     ],
@@ -297,7 +297,7 @@ window.LOGIKAKU_DATA = {
           "Tanda ← berarti \"isi dengan\". Nilai di sebelah kanan dihitung dulu, lalu disimpan ke variabel di sebelah kiri."
         ],
         kode: "total ← 0\ntotal ← total + 5\nTULIS total",
-        ingat: "total ← total + i artinya: ambil nilai total yang lama, tambah i, lalu simpan lagi ke total."
+        ingat: "total ← total + 5 artinya: ambil nilai total yang lama, tambah 5, lalu simpan lagi ke total."
       },
       {
         judul: "Menelusuri nilai variabel",
@@ -325,8 +325,8 @@ window.LOGIKAKU_DATA = {
         judul: "Syarat dan operator perbandingan",
         ilustrasi: "kode",
         isi: [
-          "Syarat percabangan adalah proposisi: nilainya T atau F. Biasanya syarat memakai operator perbandingan.",
-          "Syarat juga bisa digabung dengan AND, OR, dan NOT dari Bab 1."
+          "Syarat percabangan bernilai T atau F. Tulisan nilai ≥ 70 sendiri masih kalimat terbuka, tetapi saat program berjalan variabelnya sudah berisi angka, jadi syaratnya menjadi proposisi.",
+          "Biasanya syarat memakai operator perbandingan. Syarat juga bisa digabung dengan AND, OR, dan NOT dari Bab 1."
         ],
         kode: "=   sama dengan\n≠   tidak sama dengan\n<   lebih kecil\n>   lebih besar\n≤   lebih kecil atau sama\n≥   lebih besar atau sama",
         contoh: "Kalau suhu = 30, syarat suhu > 30 bernilai F, tetapi suhu ≥ 30 bernilai T. Syarat gabungan seperti nilai ≥ 70 AND hadir ≥ 80 hanya T kalau keduanya T.",
@@ -350,7 +350,7 @@ window.LOGIKAKU_DATA = {
         ilustrasi: "kode",
         isi: [
           "Perulangan mengulang langkah yang sama tanpa menulisnya berkali-kali.",
-          "UNTUK dipakai kalau jumlah putaran sudah diketahui. Variabel penghitung seperti i berubah otomatis di setiap putaran."
+          "UNTUK dipakai kalau jumlah putaran sudah diketahui. Variabel penghitung seperti i otomatis bertambah 1 di setiap putaran."
         ],
         kode: "UNTUK i ← 1 SAMPAI 3\n    TULIS i\nSELESAI UNTUK",
         contoh: "Keluarannya 1, 2, lalu 3. Jumlah putaran = nilai akhir − nilai awal + 1.",
@@ -420,8 +420,8 @@ window.LOGIKAKU_DATA = {
         { id: "mulai", bentuk: "terminal", label: "Mulai" },
         { id: "input", bentuk: "io", label: "Input n" },
         { id: "cek", bentuk: "keputusan", label: "n mod 2 = 0?" },
-        { id: "genap", bentuk: "proses", label: "Tampilkan \"Genap\"" },
-        { id: "ganjil", bentuk: "proses", label: "Tampilkan \"Ganjil\"" },
+        { id: "genap", bentuk: "io", label: "Tampilkan \"Genap\"" },
+        { id: "ganjil", bentuk: "io", label: "Tampilkan \"Ganjil\"" },
         { id: "selesai", bentuk: "terminal", label: "Selesai" }
       ],
       slot: [
