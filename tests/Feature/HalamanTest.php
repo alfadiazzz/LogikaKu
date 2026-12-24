@@ -60,7 +60,14 @@ class HalamanTest extends TestCase
         $this->assertFileExists(public_path('sw.js'));
         $manifest = json_decode(file_get_contents(public_path('site.webmanifest')), true, 512, JSON_THROW_ON_ERROR);
         $this->assertSame('standalone', $manifest['display']);
+    }
+
+    public function test_deploy_vercel_mengirim_semua_alamat_ke_container(): void
+    {
         $vercel = json_decode(file_get_contents(base_path('vercel.json')), true, 512, JSON_THROW_ON_ERROR);
-        $this->assertStringContainsString('sw\.js', $vercel['routes'][3]['src']);
+
+        $this->assertSame('container', $vercel['services']['app']['runtime']);
+        $this->assertFileExists(base_path($vercel['services']['app']['entrypoint']));
+        $this->assertSame([['source' => '/(.*)', 'destination' => ['service' => 'app']]], $vercel['rewrites']);
     }
 }

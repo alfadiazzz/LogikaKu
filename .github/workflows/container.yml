@@ -1,0 +1,40 @@
+name: container
+
+# Membangun image yang sama dengan yang dipakai Vercel, lalu mencobanya dengan Postgres.
+on:
+  push:
+    branches: [main]
+  pull_request:
+
+permissions:
+  contents: read
+
+jobs:
+  uji:
+    runs-on: ubuntu-latest
+    services:
+      postgres:
+        image: postgres:17
+        env:
+          POSTGRES_PASSWORD: uji
+        ports: ['5432:5432']
+        options: >-
+          --health-cmd "pg_isready -U postgres"
+          --health-interval 5s
+          --health-timeout 5s
+          --health-retries 10
+    steps:
+      - uses: actions/checkout@v4
+      - run: docker build -t logikaku .
+      - name: Nyalakan container
+        run: |
+          docker run -d --name app --network host -e PORT=8080 \
+            -e APP_KEY="base64:$(openssl rand -base64 32)" -e APP_URL=http://localhost:8080 \
+            -e DB_HOST=127.0.0.1 -e DB_USERNAME=postgres -e DB_PASSWORD=uji -e DB_SSLMODE=disable \
+            -e SESSION_SECURE_COOKIE=false -e MAIL_MAILER=log logikaku
+          curl -sS --retry 15 --retry-delay 1 --retry-all-errors -f -o /dev/null http://localhost:8080/up
+          docker exec app php artisan migrate --force
+      - name: Coba halaman, berkas statis, dan akun
+        run: bash tests/container/uji.sh http://localhost:8080
+      - if: failure()
+        run: docker logs app

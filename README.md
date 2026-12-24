@@ -54,7 +54,7 @@ php artisan serve
 
 Buka <http://localhost:8000>. File `.env` berisi kredensial dan tidak ikut di-commit.
 
-Email lupa kata sandi di lokal memakai `MAIL_MAILER=log` (tautan ditulis ke `storage/logs/laravel.log`). Di produksi, email dikirim lewat SMTP **Brevo** (gratis 300 email/hari, bisa ke alamat siapa pun tanpa domain sendiri):
+Email lupa kata sandi di lokal memakai `MAIL_MAILER=log` (tautan ditulis ke `storage/logs/laravel.log`). Di produksi, email dikirim lewat SMTP **Brevo** (gratis 300 email/hari). Tanpa domain sendiri email tetap terkirim, tetapi Brevo mengganti alamat pengirimnya dan email lebih mudah masuk spam:
 
 ```env
 MAIL_MAILER=smtp
@@ -71,7 +71,7 @@ Driver Resend (`resend/resend-php`) juga sudah terpasang kalau nanti punya domai
 
 ### Deploy ke Vercel (Gratis, tanpa kartu kredit)
 
-Repositori sudah menyediakan `vercel.json`, `api/index.php` (runtime `vercel-php@0.7.4` untuk PHP 8.3 di region **Singapore / `sin1`**), dan `.vercelignore`.
+Vercel membangun `Dockerfile` di repo ini dan menjalankannya sebagai container (PHP 8.3 dengan FrankenPHP, region **Singapore / `sin1`**). `vercel.json` mengirim semua alamat ke container itu. [Container Runtime](https://vercel.com/docs/functions/runtimes/container) Vercel masih beta tetapi tersedia di semua paket, dan paket Hobby hanya untuk pemakaian nonkomersial.
 
 Langkah deploy:
 1. Buka <https://vercel.com>, masuk memakai akun GitHub, lalu impor repo `LogikaKu`.
@@ -80,7 +80,18 @@ Langkah deploy:
    - `APP_KEY`: hasil `php artisan key:generate --show`.
    - `DB_HOST`, `DB_USERNAME`, `DB_PASSWORD`: dari Supabase > **Connect** > **Session pooler**.
    - `MAIL_*`: pengaturan SMTP Brevo seperti di atas.
-3. Klik **Deploy**. Variabel produksi bawaan lainnya (`DB_CONNECTION=pgsql`, `SESSION_DRIVER=database`, cache ke `/tmp`) sudah otomatis diatur di `vercel.json`.
+3. Klik **Deploy**. Variabel produksi bawaan lainnya (misalnya `DB_CONNECTION=pgsql` dan `SESSION_DRIVER=database`) sudah diatur di `Dockerfile`. Rahasia tidak pernah ditulis di sana.
+
+### Mencoba container di laptop
+
+Butuh Docker. Isi `APP_KEY`, `DB_HOST`, `DB_USERNAME`, dan `DB_PASSWORD` di `.env` dulu.
+
+```bash
+docker build -t logikaku .
+docker run --rm -p 8080:80 --env-file .env -e SESSION_SECURE_COOKIE=false logikaku
+```
+
+Buka <http://localhost:8080>. Workflow `.github/workflows/container.yml` membangun image yang sama di setiap PR dan mencobanya dengan Postgres (`tests/container/uji.sh`).
 
 ### Tes
 
