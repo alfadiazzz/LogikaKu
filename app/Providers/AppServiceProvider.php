@@ -4,8 +4,11 @@ namespace App\Providers;
 
 use Illuminate\Auth\Notifications\ResetPassword;
 use Illuminate\Cache\RateLimiting\Limit;
+use Illuminate\Foundation\Events\DiagnosingHealth;
 use Illuminate\Http\Request;
 use Illuminate\Notifications\Messages\MailMessage;
+use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Event;
 use Illuminate\Support\Facades\RateLimiter;
 use Illuminate\Support\Facades\URL;
 use Illuminate\Support\ServiceProvider;
@@ -23,6 +26,10 @@ class AppServiceProvider extends ServiceProvider
         if (str_starts_with((string) config('app.url'), 'https://')) {
             URL::forceScheme('https');
         }
+
+        /* /up menjawab 500 saat database tidak tersambung. Dipantau .github/workflows/pantau.yml. */
+        Event::listen(DiagnosingHealth::class, fn () => DB::select('select 1'));
+
         /* Batas percobaan per rute. Masuk dan lupa sandi dihitung per email dan alamat IP,
          * supaya satu kelas yang memakai Wi-Fi sekolah yang sama tidak saling mengunci. */
         $email = fn (Request $r) => strtolower(trim((string) $r->input('email'))).'|'.$r->ip();
