@@ -178,7 +178,7 @@
       var salah = data.map(function (d, i) { return { d: d, i: i }; }).filter(function (o) { return s.isi[o.i] !== (!o.d.p || o.d.q); });
       var kiri = '<div class="tumpuk"><h1 class="judul-display">Kapan janji dilanggar?</h1>' +
         '<div class="kartu"><p class="teks-lg">"Kalau hujan (p), maka jalan basah (q)."</p><p class="mono label">p → q</p></div>' +
-        '<p class="caption">Untuk setiap kejadian, ketuk kotak di kanan: T kalau janjinya ditepati, F kalau dilanggar. Bisa juga tekan T atau F.</p>' +
+        '<p class="caption">Untuk setiap kejadian, ketuk kotak di kanan: T kalau janjinya tidak dilanggar, F kalau dilanggar. Bisa juga tekan T atau F.</p>' +
         '<div class="tabel-wadah"><table class="tabel-tk tabel-janji"><thead><tr><th>p</th><th>q</th><th class="kiri">Kejadian</th><th>p → q</th></tr></thead><tbody>' + baris + "</tbody></table></div></div>";
       var kanan = '<div class="tumpuk">' + K.callout("tips", "Petunjuk", "<p>Janji hanya dilanggar kalau syaratnya terjadi, tapi hasilnya tidak.</p>") +
         '<div aria-live="polite">' + (s.dicek ? (benar === data.length ? umpan("benar", "Mantap, semua benar!", "<p>Hanya baris hujan tapi jalan kering yang melanggar janji.</p>")
@@ -494,7 +494,7 @@
       }).join("") + "</tbody></table>";
       var keluar = j.keluaran || (JEJAK.slice(0, s.k + 1).filter(function (x) { return x.keluaran; })[0] || {}).keluaran;
       var kiri = '<div class="tumpuk"><h1 class="judul-display">Jalankan langkah demi langkah</h1>' +
-        '<p class="redup">Program ini menjumlahkan 1 sampai n. Jalankan dengan n = 3, lalu perhatikan nilai total di setiap langkah.</p>' +
+        '<p class="redup">Program ini menjumlahkan 1 sampai n. Jalankan dengan n = 3, lalu perhatikan nilai total di setiap langkah. UNTUK mengulang baris 4 dengan i = 1, 2, sampai n; perulangan dibahas lengkap di Modul 10.</p>' +
         '<div class="kotak-kode" aria-label="Pseudocode">' + kode + "</div>" +
         '<p class="label" aria-live="polite">Langkah ' + (s.k + 1) + " dari " + JEJAK.length + ", sedang di baris " + j.baris + '. <span class="redup">' + esc(j.ket) + "</span></p></div>";
       var kanan = '<div class="tumpuk"><h2>Variabel</h2>' + vars + "<h2>Keluaran</h2>" + '<div class="blok-kode keluaran" aria-live="polite">' + (keluar ? esc(keluar) : "(belum ada)") + "</div>" +
@@ -532,10 +532,10 @@
         return '<li class="' + (on ? "aktif" : "") + '"><span class="led-kecil' + (on ? " nyala" : "") + '" aria-hidden="true"></span><span class="no">' + (i + 1) + '</span><span class="isi">' + esc(b) + "</span></li>";
       }).join("");
       w.querySelector("#diagram-cabang").innerHTML =
-        '<div class="fc-tengah">' + LK.blokFC({ bentuk: "keputusan", label: "nilai >= 70?" }) + "</div>" +
+        '<div class="fc-tengah">' + LK.blokFC({ bentuk: "keputusan", label: "nilai ≥ 70?" }) + "</div>" +
         '<div class="cabang-fc">' + [["Ya", 'TULIS "Lulus"', ya], ["Tidak", 'TULIS "Belum lulus"', !ya]].map(function (c) {
           var hidup = angka !== null && c[2];
-          return '<div class="cabang-kolom"><p class="label">' + c[0] + '</p><span class="kabel-tegak' + (hidup ? " hidup" : "") + '" aria-hidden="true"></span>' + LK.blokFC({ bentuk: "proses", label: c[1] }) +
+          return '<div class="cabang-kolom"><p class="label">' + c[0] + '</p><span class="kabel-tegak' + (hidup ? " hidup" : "") + '" aria-hidden="true"></span>' + LK.blokFC({ bentuk: "io", label: c[1] }) +
             '<p class="caption baris-tengah"><span class="led-kecil' + (hidup ? " nyala" : "") + '" aria-hidden="true"></span>' + (angka === null ? "Menunggu nilai" : hidup ? "Dijalankan" : "Dilewati") + "</p></div>";
         }).join("") + "</div>";
       w.querySelector("#keluaran-cabang").textContent = angka === null ? "(belum ada)" : ya ? "Lulus" : "Belum lulus";
@@ -571,7 +571,7 @@
   /* ---------- 20 Berapa LED yang menyala? ---------- */
   latihan.perulangan = function (n) {
     var P = L.perulangan, KODE = ["UNTUK i ← 1 SAMPAI " + P.sampai, "    NYALAKAN LED ke-i", "    TUNGGU 1 detik", "SELESAI UNTUK"];
-    var s = { putaran: 3, pilih: null, dicek: false };
+    var s = { putaran: 1, pilih: null, dicek: false };
     function gambar() {
       var selesai = s.putaran > P.sampai;
       var kode = '<ol class="trace">' + KODE.map(function (b, i) {

@@ -184,10 +184,13 @@ window.LK = window.LK || {};
   };
 
   K.ilustrasi = function (jenis) {
-    if (jenis === "gerbang") {
-      return '<figure class="ilustrasi" role="img" aria-label="Dua saklar menyala masuk ke gerbang AND, dan LED keluaran menyala."><div class="ilus-gerbang" aria-hidden="true">' +
-        '<span class="led nyala">T</span><span class="kabel-ilus hidup"></span><span class="gerbang-mini">AND</span><span class="kabel-ilus hidup"></span><span class="led nyala"></span></div>' +
-        '<figcaption class="label">T AND T = lampu nyala</figcaption></figure>';
+    if (jenis === "gerbang" || jenis === "gerbang-or") {
+      /* OR digambar dengan satu masukan F, supaya bedanya dengan AND terlihat. */
+      var or = jenis === "gerbang-or", nama = or ? "OR" : "AND";
+      var masuk = function (v) { return '<span class="ilus-masuk"><span class="led ' + (v ? "nyala" : "mati") + '">' + (v ? "T" : "F") + '</span><span class="kabel-ilus' + (v ? " hidup" : "") + '"></span></span>'; };
+      return '<figure class="ilustrasi" role="img" aria-label="' + (or ? "Satu masukan T dan satu masukan F ke gerbang OR" : "Dua masukan T ke gerbang AND") + ', dan LED keluaran menyala."><div class="ilus-gerbang" aria-hidden="true">' +
+        "<span>" + masuk(true) + masuk(!or) + '</span><span class="gerbang-mini">' + nama + '</span><span class="kabel-ilus hidup"></span><span class="led nyala">T</span></div>' +
+        '<figcaption class="label">T ' + nama + " " + (or ? "F" : "T") + " = lampu nyala</figcaption></figure>";
     }
     if (jenis === "kode") {
       return '<figure class="ilustrasi" role="img" aria-label="Tiga langkah berurutan yang disambung panah, seperti algoritma."><div class="ilus-langkah" aria-hidden="true">' +
