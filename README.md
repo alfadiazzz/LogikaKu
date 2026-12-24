@@ -143,7 +143,7 @@ Buka `#/layar`. Halaman ini berisi tautan ke 39 layar dari desain, termasuk stat
 | `public/js/app.js` | Router, kerangka aplikasi, modal, dan pengumuman pembaca layar. |
 | `public/js/layar/*.js` | Isi tiap layar. |
 | `design/tokens.json` | Token dari handoff desain. |
-| `tools/buat_tokens.py` | Membuat ulang `public/css/tokens.css` dari `design/tokens.json`. |
+| `tools/buat_tokens.py` | Membuat ulang `public/css/tokens.css` dari `design/tokens.json`. Tambahkan `--cek` untuk memeriksa tanpa menulis; CI menjalankannya di setiap push dan PR. |
 
 ## Yang disimpan di browser
 
