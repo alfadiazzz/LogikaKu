@@ -44,6 +44,23 @@ class HalamanTest extends TestCase
         $this->get('/up')->assertOk();
     }
 
+    public function test_health_check_gagal_saat_database_tidak_tersambung(): void
+    {
+        $asli = config('database.default');
+        config(['app.debug' => false, 'database.default' => 'mati', 'database.connections.mati' => [
+            'driver' => 'sqlite',
+            'database' => '/tidak/ada/db.sqlite',
+        ]]);
+
+        $halaman = $this->get('/up');
+        $json = $this->getJson('/up');
+        /* RefreshDatabase membatalkan transaksi di database asli saat tes selesai. */
+        config(['database.default' => $asli]);
+
+        $halaman->assertStatus(500)->assertDontSee('/tidak/ada');
+        $json->assertStatus(500)->assertExactJson(['status' => 'down']);
+    }
+
     public function test_tokens_json_sinkron_dengan_palet_gelap_arang(): void
     {
         $tokens = json_decode(file_get_contents(base_path('design/tokens.json')), true, 512, JSON_THROW_ON_ERROR);
