@@ -2,11 +2,15 @@
 (function () {
   var I = LK.ikon, esc = LK.esc, K = LK.k;
   var HURUF = "ABCD";
+  /* Banyak soal per percobaan. Sama dengan soal_per_percobaan di config/kuis.php. */
+  var JUMLAH_SOAL = 10;
   var hasilTerakhir = {};
   /* Hasil kuis di memori hanya untuk akun yang mengerjakannya, karena keluar akun tidak memuat ulang halaman. */
   function hasilAkun(n) { var h = hasilTerakhir[n]; return h && h.akun === LK.sesi.email ? h : null; }
 
-  function soalModul(n) { return LK.data.kuis[n] || []; }
+  function bankSoal(n) { return LK.data.kuis[n] || []; }
+  /* Soal untuk layar contoh (?demo): selalu yang pertama di bank, supaya tampilannya tetap. */
+  function soalContoh(n) { return bankSoal(n).slice(0, JUMLAH_SOAL); }
   function acakBebas(arr) {
     var a = arr.slice();
     for (var i = a.length - 1; i > 0; i--) {
@@ -21,18 +25,15 @@
     item.benar = item.opsiUrut.indexOf(kunci);
     item.alasan = alasan;
   }
-  /* Susun daftar soal kuis. Selain mode demo (?demo=...), urutan soal dan opsi diacak
-   * sambil menyimpan indeks asli agar penilaian di server tetap cocok dengan config/kuis.php.
+  /* Susun soal yang akan dikerjakan. Selain layar contoh (?demo=...), urutan opsi diacak sambil menyimpan
+   * indeks aslinya agar cocok dengan config/kuis.php.
    * Di mode server `benar` dan `alasan` kosong sampai soalnya diperiksa (LK.periksaKuis). */
   function susunSoal(daftar, acak) {
-    var urutSoal = daftar.map(function (_, i) { return i; });
-    if (acak) urutSoal = acakBebas(urutSoal);
-    return urutSoal.map(function (asli) {
-      var q = daftar[asli];
+    return daftar.map(function (q) {
       var urutOpsi = q.opsi.map(function (_, k) { return k; });
       if (acak) urutOpsi = acakBebas(urutOpsi);
       return {
-        asli: asli, q: q, opsiUrut: urutOpsi,
+        id: q.id, q: q, opsiUrut: urutOpsi,
         opsi: urutOpsi.map(function (idx) { return q.opsi[idx]; }),
         benar: urutOpsi.indexOf(q.benar),
         soal: q.soal, alasan: q.alasan, topik: q.topik
@@ -97,7 +98,7 @@
       if (!LK.server) { sudahDicek(); return; }
       var item = soal[s.i];
       s.memeriksa = true; s.galat = null; g();
-      LK.periksaKuis(n, item.asli, item.opsiUrut[s.pilih]).then(function (r) {
+      LK.periksaKuis(n, item.id, item.opsiUrut[s.pilih]).then(function (r) {
         if (!w.isConnected) return;
         s.memeriksa = false;
         if (!r.ok) { s.galat = r.pesan; g(); fokus("cek"); return; }
@@ -133,7 +134,9 @@
     if (LK.statusModul(n) === "terkunci" && !ctx.q.paksa) return LK.layarTerkunci(n);
     /* ?demo hanya untuk tinjauan desain tanpa server. Akun sungguhan selalu mengerjakan kuis biasa. */
     var demo = !LK.server && ctx.q.demo;
-    var soal = susunSoal(soalModul(n), !demo), s = statusSoal(), jawab = [];
+    /* null = soal belum dipilih server. Mode demo memilih sendiri dari bank soal. */
+    var soal = LK.server ? null : demo ? susunSoal(soalContoh(n), false) : susunSoal(acakBebas(bankSoal(n)).slice(0, JUMLAH_SOAL), true);
+    var s = statusSoal(), jawab = [], kartu = null;
     if (demo) {
       s.i = Math.min(2, soal.length - 1);
       for (var d = 0; d < s.i; d++) jawab.push(soal[d].benar);
@@ -142,15 +145,46 @@
       if (demo === "dipilih") { s.pilih = soal[s.i].benar; }
     }
 
+    function gambarPersiapan(galat) {
+      return '<div class="kartu kartu-xl kartu-kuis tumpuk"><h1 class="soal">' + (galat ? "Soal belum bisa dimuat" : "Menyiapkan soal...") + "</h1>" +
+        '<div aria-live="polite">' + (galat ? '<div class="umpan info"><p>' + esc(galat) + "</p></div>" : "") + "</div>" +
+        (galat ? '<div class="aksi-kuis">' + K.tombol({ label: "Coba lagi", aksi: "mulai", penuh: true }) + "</div>" : "") + "</div>";
+    }
+
     var k = LK.kerangkaModul(n, 3, "Kuis", '<div class="tengah-720 tumpuk"><div id="kuis"></div></div>', {
       tutup: true, kelasIsi: "isi-kuis",
       pasang: function (el) {
         var w = el.querySelector("#kuis");
-        var kartu = pasangSoal(el, w, n, soal, s, {
-          teks: { progres: "Progres kuis", akhir: "Lihat hasil" },
-          lanjut: function (pilih) { jawab[s.i] = pilih; },
-          selesai: selesai
-        });
+        if (LK.server) {
+          w.addEventListener("click", function (e) { if (e.target.closest('[data-aksi="mulai"]')) { mulai(); fokusJudul(w); } });
+          mulai();
+        } else kerjakan();
+        function kerjakan() {
+          kartu = pasangSoal(el, w, n, soal, s, {
+            teks: { progres: "Progres kuis", akhir: "Lihat hasil" },
+            lanjut: function (pilih) { jawab[s.i] = pilih; },
+            selesai: selesai
+          });
+        }
+        /* Server memilih soal setiap kali layar kuis dibuka, jadi percobaan ulang mendapat soal lain. */
+        function mulai() {
+          LK.isiHalus(w, gambarPersiapan(null));
+          LK.mulaiKuis(n).then(function (r) {
+            if (!w.isConnected) return;
+            var pindah = w.contains(document.activeElement), bank = {};
+            bankSoal(n).forEach(function (q) { bank[q.id] = q; });
+            /* Soal yang tidak dikenal berarti contoh.js di browser lebih lama dari server. */
+            if (r.ok && !r.soal.every(function (id) { return bank[id]; })) r = { ok: false, pesan: "Soalnya baru saja diperbarui. Muat ulang halaman untuk mengambil versi terbaru." };
+            if (!r.ok) {
+              LK.isiHalus(w, gambarPersiapan(r.pesan));
+              if (pindah) w.querySelector('[data-aksi="mulai"]').focus();
+              return;
+            }
+            soal = susunSoal(r.soal.map(function (id) { return bank[id]; }), true);
+            kerjakan();
+            if (pindah) fokusJudul(w);
+          });
+        }
         var x = document.querySelector('[data-aksi="tutup-kuis"]');
         if (x) x.addEventListener("click", function () {
           LK.modal({
@@ -164,31 +198,30 @@
           });
         });
         function selesai() {
-          var jawabanAsli = new Array(soal.length);
-          soal.forEach(function (item, i) { jawabanAsli[item.asli] = item.opsiUrut[jawab[i]]; });
           if (!LK.server) {
-            var asliSalah = soal.filter(function (item, i) { return jawab[i] !== item.benar; }).map(function (item) { return item.asli; });
-            var benar = soal.length - asliSalah.length;
+            var idSalah = soal.filter(function (item, i) { return jawab[i] !== item.benar; }).map(function (item) { return item.id; });
+            var benar = soal.length - idSalah.length;
             var lulus = LK.catatKuis(n, benar, soal.length).lulus;
-            tampilkanHasil({ benar: benar, total: soal.length, salah: asliSalah, lulus: lulus });
+            tampilkanHasil({ benar: benar, total: soal.length, salah: idSalah, lulus: lulus });
             return;
           }
           s.mengirim = true; s.galat = null; kartu.gambar();
-          LK.kirimKuis(n, jawabanAsli).then(function (r) {
+          var jawaban = {};
+          soal.forEach(function (item, i) { jawaban[item.id] = item.opsiUrut[jawab[i]]; });
+          LK.kirimKuis(n, jawaban).then(function (r) {
             if (!w.isConnected) return;
             if (r.ok) { tampilkanHasil(r); return; }
             s.mengirim = false; s.galat = r.pesan; kartu.gambar(); kartu.fokus("lanjut");
           });
         }
-        function urutAsli() { return soal.slice().sort(function (a, b) { return a.asli - b.asli; }).map(function (item) { return item.q; }); }
-        /* r.salah berisi indeks soal asli. Nomor yang ditampilkan mengikuti urutan soal yang dikerjakan siswa. */
+        /* r.salah berisi id soal. Nomor yang ditampilkan mengikuti urutan soal yang dikerjakan siswa. */
         function tampilkanHasil(r) {
           var salah = [];
           soal.forEach(function (item, i) {
-            if (r.salah.indexOf(item.asli) >= 0) salah.push({ no: i + 1, q: item.q, jawab: item.opsiUrut[jawab[i]] });
+            if (r.salah.indexOf(item.id) >= 0) salah.push({ no: i + 1, q: item.q, jawab: item.opsiUrut[jawab[i]] });
           });
-          soal.forEach(function (item) { LK.catatSoalSalah(n, item.asli, r.salah.indexOf(item.asli) >= 0); });
-          hasilTerakhir[n] = { akun: LK.sesi.email, benar: r.benar, total: r.total, salah: salah, lulus: r.lulus, bahas: urutAsli() };
+          soal.forEach(function (item) { LK.catatSoalSalah(n, item.id, r.salah.indexOf(item.id) >= 0); });
+          hasilTerakhir[n] = { akun: LK.sesi.email, benar: r.benar, total: r.total, salah: salah, lulus: r.lulus, bahas: soal.map(function (item) { return item.q; }) };
           LK.buka("#/modul/" + n + "/hasil");
         }
       }
@@ -219,7 +252,7 @@
   var KET_ULANG = "Latihan ulang tidak mengubah nilai kuismu.";
 
   LK.rute("/modul/(\\d+)/hasil", function (ctx) {
-    var n = parseInt(ctx.p[0], 10), m = LK.modul(n), soal = soalModul(n);
+    var n = parseInt(ctx.p[0], 10), m = LK.modul(n), soal = soalContoh(n);
     if (!m) return null;
     /* Contoh tampilan untuk tinjauan desain. Di mode server hasil hanya berasal dari kuis yang dinilai server. */
     if (!LK.server && ctx.q.demo) {
@@ -228,7 +261,7 @@
       salahIdx = salahIdx.filter(function (i) { return i < total; }).slice(0, lulusDemo ? Math.floor(total * 0.2) || 0 : Math.ceil(total * 0.4));
       var salah = salahIdx.map(function (i) { return { no: i + 1, q: soal[i], jawab: (soal[i].benar + 3) % 4 }; });
       var r = LK.catatKuis(n, total - salah.length, total);
-      soal.forEach(function (_, i) { LK.catatSoalSalah(n, i, salahIdx.indexOf(i) >= 0); });
+      soal.forEach(function (q, i) { LK.catatSoalSalah(n, q.id, salahIdx.indexOf(i) >= 0); });
       hasilTerakhir[n] = { akun: LK.sesi.email, benar: total - salah.length, total: total, salah: salah, lulus: r.lulus, bahas: soal };
       LK.gantiHashDiam("#/modul/" + n + "/hasil" + (ctx.q.lencana ? "?lencana" : ""));
     }
@@ -236,7 +269,11 @@
     if (!h) return { alih: "#/modul/" + n + "/kuis" };
     var nilai = Math.round((h.benar / h.total) * 100), batas = Math.ceil(h.total * 0.7), next = n < 10 ? LK.modul(n + 1) : null;
     var offline = !LK.server && navigator.onLine === false;
-    var sisa = LK.soalSalah(n).length, beres = '<p class="chip chip-success">Semua soal ini sudah kamu jawab benar di latihan ulang</p>';
+    /* Soal salah dari percobaan sebelumnya ikut dilatih, karena tiap percobaan memakai soal yang berbeda. */
+    var idSisa = LK.soalSalah(n), sisa = idSisa.length;
+    var sisaIni = h.salah.filter(function (x) { return idSisa.indexOf(x.q.id) >= 0; }).length, lama = sisa - sisaIni;
+    var ketUlang = (lama ? "Latihan ulang juga berisi " + lama + " soal yang salah di percobaan sebelumnya. Nilai kuismu tidak berubah." : KET_ULANG);
+    var beres = !h.salah.length || sisaIni ? "" : '<p class="chip chip-success">Semua soal ini sudah kamu jawab benar di latihan ulang</p>';
     var buka = LK.bungkusModul(n, 3, "@@ISI@@").split("@@ISI@@");
     var html = buka[0] + '<div class="tengah-720 tumpuk"><div class="kartu kartu-xl tumpuk hasil">';
     if (h.lulus) {
@@ -245,7 +282,8 @@
         '<p class="caption">Nilai ' + nilai + ". Satu LED = satu soal benar, garis = batas lulus (" + batas + " soal, nilai 70).</p>" +
         (next ? '<div class="sambungan hidup"><span class="led selesai" aria-hidden="true">' + I("check", "ikon-sm") + '</span><span class="kabel-pendek hidup" aria-hidden="true"></span><span class="led nyala" aria-hidden="true">' + (n + 1) + "</span><p>Kabel ke Modul " + (n + 1) + ": " + esc(next.judul) + " sudah tersambung.</p></div>" : "") +
         (offline ? '<p class="chip chip-accent">Tersimpan di HP ini</p>' : "") +
-        (h.salah.length ? daftarSalah(n, h.salah) + (sisa ? K.tombol({ label: "Latih soal yang salah", varian: "secondary", penuh: true, href: "#/modul/" + n + "/ulang" }) + '<p class="caption">' + KET_ULANG + "</p>" : beres) : "<p>Sempurna, semua soal benar!</p>") +
+        (h.salah.length ? daftarSalah(n, h.salah) + beres : "<p>Sempurna, semua soal benar!</p>") +
+        (sisa ? K.tombol({ label: "Latih soal yang salah", varian: "secondary", penuh: true, href: "#/modul/" + n + "/ulang" }) + '<p class="caption">' + ketUlang + "</p>" : "") +
         K.tombol({ label: "Ambil Lencana", varian: "accent", penuh: true, aksi: "lencana" }) +
         '<p class="tengah"><button type="button" class="tautan" data-aksi="bahas" aria-expanded="false" aria-controls="pembahasan">Lihat pembahasan semua soal</button></p>' +
         '<div id="pembahasan" hidden><ol class="daftar-bahas">' + h.bahas.map(function (q) { return "<li><p class=\"label\">" + esc(q.soal) + "</p><p>Jawaban: " + esc(q.opsi[q.benar]) + ". " + esc(q.alasan) + "</p></li>"; }).join("") + "</ol></div>";
@@ -256,10 +294,10 @@
         '<p class="caption">Nilai ' + nilai + ". Satu LED = satu soal benar, garis = batas lulus (" + batas + " soal, nilai 70).</p>" +
         (next ? '<div class="sambungan"><span class="led" aria-hidden="true">' + n + '</span><span class="kabel-pendek" aria-hidden="true"></span><span class="led mati" aria-hidden="true">' + (n + 1) + "</span><p>Kabel ke Modul " + (n + 1) + " belum tersambung. Butuh " + kurang + " soal benar lagi.</p></div>" : "") +
         (offline ? '<p class="chip chip-accent">Tersimpan di HP ini</p>' : "") +
-        daftarSalah(n, h.salah) + (sisa ? "" : beres) +
+        daftarSalah(n, h.salah) + beres +
         '<div class="deret-tombol">' + (sisa ? K.tombol({ label: "Latih soal yang salah", href: "#/modul/" + n + "/ulang" }) : "") +
         K.tombol({ label: "Ulangi Kuis", varian: sisa ? "secondary" : "primary", href: "#/modul/" + n + "/kuis" }) + "</div>" +
-        '<p class="caption">' + (sisa ? KET_ULANG + " " : "") + "Kuis boleh diulang berapa kali pun. Nilai terbaikmu yang disimpan.</p>";
+        '<p class="caption">' + (sisa ? ketUlang + " " : "") + "Kuis boleh diulang berapa kali pun. Nilai terbaikmu yang disimpan.</p>";
     }
     html += "</div></div>" + buka[1];
     return {
@@ -286,8 +324,8 @@
     if (!LK.modul(n)) return null;
     if (LK.statusModul(n) === "terkunci") return LK.layarTerkunci(n);
     var asal = hasilAkun(n) ? { label: "Kembali ke hasil kuis", href: "#/modul/" + n + "/hasil" } : { label: "Lihat Rekap", href: "#/rekap" };
-    var daftar = soalModul(n), nomor = LK.soalSalah(n);
-    var soal = susunSoal(daftar, true).filter(function (item) { return nomor.indexOf(item.asli) >= 0; });
+    var id = LK.soalSalah(n);
+    var soal = susunSoal(acakBebas(bankSoal(n).filter(function (q) { return id.indexOf(q.id) >= 0; })), true);
     var s = statusSoal(), benar = 0;
 
     function ringkasan() {
@@ -313,7 +351,7 @@
           dicek: function (item, pilih) {
             var betul = pilih === item.benar;
             if (betul) benar++;
-            LK.catatSoalSalah(n, item.asli, !betul);
+            LK.catatSoalSalah(n, item.id, !betul);
           },
           selesai: function () {
             w.innerHTML = ringkasan();
