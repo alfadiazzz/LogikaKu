@@ -2,9 +2,13 @@
 (function () {
   var I = LK.ikon, esc = LK.esc, K = LK.k;
   var HURUF = "ABCD";
+  /* Banyak soal per percobaan. Sama dengan soal_per_percobaan di config/kuis.php. */
+  var JUMLAH_SOAL = 10;
   var hasilTerakhir = {};
 
-  function soalModul(n) { return LK.data.kuis[n] || []; }
+  function bankSoal(n) { return LK.data.kuis[n] || []; }
+  /* Soal untuk layar contoh (?demo): selalu yang pertama di bank, supaya tampilannya tetap. */
+  function soalContoh(n) { return bankSoal(n).slice(0, JUMLAH_SOAL); }
   function acakBebas(arr) {
     var a = arr.slice();
     for (var i = a.length - 1; i > 0; i--) {
@@ -19,18 +23,15 @@
     item.benar = item.opsiUrut.indexOf(kunci);
     item.alasan = alasan;
   }
-  /* Susun daftar soal kuis. Selain mode demo (?demo=...), urutan soal dan opsi diacak
-   * sambil menyimpan indeks asli agar penilaian di server tetap cocok dengan config/kuis.php.
+  /* Susun soal yang akan dikerjakan. Selain layar contoh (?demo=...), urutan opsi diacak sambil menyimpan
+   * indeks aslinya agar cocok dengan config/kuis.php.
    * Di mode server `benar` dan `alasan` kosong sampai soalnya diperiksa (LK.periksaKuis). */
   function susunSoal(daftar, acak) {
-    var urutSoal = daftar.map(function (_, i) { return i; });
-    if (acak) urutSoal = acakBebas(urutSoal);
-    return urutSoal.map(function (asli) {
-      var q = daftar[asli];
+    return daftar.map(function (q) {
       var urutOpsi = q.opsi.map(function (_, k) { return k; });
       if (acak) urutOpsi = acakBebas(urutOpsi);
       return {
-        asli: asli, q: q, opsiUrut: urutOpsi,
+        id: q.id, q: q, opsiUrut: urutOpsi,
         opsi: urutOpsi.map(function (idx) { return q.opsi[idx]; }),
         benar: urutOpsi.indexOf(q.benar),
         soal: q.soal, alasan: q.alasan, topik: q.topik
@@ -50,7 +51,9 @@
     if (LK.statusModul(n) === "terkunci" && !ctx.q.paksa) return LK.layarTerkunci(n);
     /* ?demo hanya untuk tinjauan desain tanpa server. Akun sungguhan selalu mengerjakan kuis biasa. */
     var demo = !LK.server && ctx.q.demo;
-    var soal = susunSoal(soalModul(n), !demo), s = { i: 0, pilih: null, dicek: false, jawab: [], memeriksa: false, mengirim: false, galat: null };
+    /* null = soal belum dipilih server. Mode demo memilih sendiri dari bank soal. */
+    var soal = LK.server ? null : demo ? susunSoal(soalContoh(n), false) : susunSoal(acakBebas(bankSoal(n)).slice(0, JUMLAH_SOAL), true);
+    var s = { i: 0, pilih: null, dicek: false, jawab: [], memeriksa: false, mengirim: false, galat: null };
     if (demo) {
       s.i = Math.min(2, soal.length - 1);
       for (var d = 0; d < s.i; d++) s.jawab.push(soal[d].benar);
@@ -59,7 +62,13 @@
       if (demo === "dipilih") { s.pilih = soal[s.i].benar; }
     }
 
+    function gambarPersiapan() {
+      return '<div class="kartu kartu-xl kartu-kuis tumpuk"><h1 class="soal">' + (s.galat ? "Soal belum bisa dimuat" : "Menyiapkan soal...") + "</h1>" +
+        '<div aria-live="polite">' + (s.galat ? '<div class="umpan info"><p>' + esc(s.galat) + "</p></div>" : "") + "</div>" +
+        (s.galat ? '<div class="aksi-kuis">' + K.tombol({ label: "Coba lagi", aksi: "mulai", penuh: true, attr: ' data-f="mulai"' }) + "</div>" : "") + "</div>";
+    }
     function gambar() {
+      if (!soal) return gambarPersiapan();
       var q = soal[s.i], benar = s.pilih === q.benar, total = soal.length;
       var opsi = q.opsi.map(function (o, k) {
         var kelas = s.dicek ? (k === q.benar ? (k === s.pilih ? "benar" : "ditunjukkan") : k === s.pilih ? "salah" : "") : k === s.pilih ? "dipilih" : "";
@@ -99,10 +108,28 @@
           if (kunci) { var b = w.querySelector('[data-f="' + kunci + '"]'); if (b && !b.disabled) b.focus(); }
         }
         g();
+        if (LK.server) mulai();
+        /* Server memilih soal setiap kali layar kuis dibuka, jadi percobaan ulang mendapat soal lain. */
+        function mulai() {
+          s.galat = null; g();
+          LK.mulaiKuis(n).then(function (r) {
+            if (!w.isConnected) return;
+            var pindah = w.contains(document.activeElement), bank = {};
+            bankSoal(n).forEach(function (q) { bank[q.id] = q; });
+            /* Soal yang tidak dikenal berarti contoh.js di browser lebih lama dari server. */
+            if (r.ok && !r.soal.every(function (id) { return bank[id]; })) r = { ok: false, pesan: "Soalnya baru saja diperbarui. Muat ulang halaman untuk mengambil versi terbaru." };
+            if (!r.ok) { s.galat = r.pesan; g(); if (pindah) fokus("mulai"); return; }
+            soal = susunSoal(r.soal.map(function (id) { return bank[id]; }), true);
+            g();
+            if (pindah) fokusJudul();
+          });
+        }
+        function fokusJudul() { var h = w.querySelector("h1"); h.setAttribute("tabindex", "-1"); h.focus(); }
         function pilih(k) { if (s.dicek || s.memeriksa) return; s.pilih = k; s.galat = null; g(); }
         function fokus(f) { var b = w.querySelector('[data-f="' + f + '"]'); if (b) b.focus(); }
         w.addEventListener("click", function (e) {
           var o = e.target.closest("[data-opsi]"); if (o) { pilih(+o.getAttribute("data-opsi")); return; }
+          if (e.target.closest('[data-aksi="mulai"]')) { mulai(); fokusJudul(); return; }
           var c = e.target.closest('[data-aksi="cek"]');
           if (c) { cek(); return; }
           var l = e.target.closest('[data-aksi="lanjut"]');
@@ -110,11 +137,11 @@
             s.jawab[s.i] = s.pilih;
             if (s.i === soal.length - 1) { selesai(); return; }
             s.i++; s.pilih = null; s.dicek = false; g();
-            var h = w.querySelector("h1"); h.setAttribute("tabindex", "-1"); h.focus();
+            fokusJudul();
           }
         });
         el.addEventListener("keydown", function (e) {
-          if (e.target.matches("input, textarea") || e.ctrlKey || e.metaKey || e.altKey) return;
+          if (!soal || e.target.matches("input, textarea") || e.ctrlKey || e.metaKey || e.altKey) return;
           var k = HURUF.indexOf(e.key.toUpperCase());
           if (k < 0) k = K.panahOpsi(e, soal[s.i].opsi.length);
           if (k >= 0 && k < soal[s.i].opsi.length && !s.dicek && !s.memeriksa) { pilih(k); var b = w.querySelector('[data-opsi="' + k + '"]'); if (b) b.focus(); }
@@ -136,7 +163,7 @@
           if (!LK.server) { s.dicek = true; g(); fokus("lanjut"); return; }
           var item = soal[s.i];
           s.memeriksa = true; s.galat = null; g();
-          LK.periksaKuis(n, item.asli, item.opsiUrut[s.pilih]).then(function (r) {
+          LK.periksaKuis(n, item.id, item.opsiUrut[s.pilih]).then(function (r) {
             if (!w.isConnected) return;
             s.memeriksa = false;
             if (!r.ok) { s.galat = r.pesan; g(); fokus("cek"); return; }
@@ -145,31 +172,30 @@
           });
         }
         function selesai() {
-          var jawabanAsli = new Array(soal.length);
-          soal.forEach(function (item, i) { jawabanAsli[item.asli] = item.opsiUrut[s.jawab[i]]; });
           if (!LK.server) {
-            var asliSalah = soal.filter(function (item, i) { return s.jawab[i] !== item.benar; }).map(function (item) { return item.asli; });
-            var benar = soal.length - asliSalah.length;
+            var idSalah = soal.filter(function (item, i) { return s.jawab[i] !== item.benar; }).map(function (item) { return item.id; });
+            var benar = soal.length - idSalah.length;
             var lulus = LK.catatKuis(n, benar, soal.length).lulus;
-            tampilkanHasil({ benar: benar, total: soal.length, salah: asliSalah, lulus: lulus });
+            tampilkanHasil({ benar: benar, total: soal.length, salah: idSalah, lulus: lulus });
             return;
           }
           s.mengirim = true; s.galat = null; g();
-          LK.kirimKuis(n, jawabanAsli).then(function (r) {
+          var jawaban = {};
+          soal.forEach(function (item, i) { jawaban[item.id] = item.opsiUrut[s.jawab[i]]; });
+          LK.kirimKuis(n, jawaban).then(function (r) {
             if (!w.isConnected) return;
             if (r.ok) { tampilkanHasil(r); return; }
             s.mengirim = false; s.galat = r.pesan; g();
             w.querySelector('[data-f="lanjut"]').focus();
           });
         }
-        function urutAsli() { return soal.slice().sort(function (a, b) { return a.asli - b.asli; }).map(function (item) { return item.q; }); }
-        /* r.salah berisi indeks soal asli. Nomor yang ditampilkan mengikuti urutan soal yang dikerjakan siswa. */
+        /* r.salah berisi id soal. Nomor yang ditampilkan mengikuti urutan soal yang dikerjakan siswa. */
         function tampilkanHasil(r) {
           var salah = [];
           soal.forEach(function (item, i) {
-            if (r.salah.indexOf(item.asli) >= 0) salah.push({ no: i + 1, q: item.q, jawab: item.opsiUrut[s.jawab[i]] });
+            if (r.salah.indexOf(item.id) >= 0) salah.push({ no: i + 1, q: item.q, jawab: item.opsiUrut[s.jawab[i]] });
           });
-          hasilTerakhir[n] = { benar: r.benar, total: r.total, salah: salah, lulus: r.lulus, bahas: urutAsli() };
+          hasilTerakhir[n] = { benar: r.benar, total: r.total, salah: salah, lulus: r.lulus, bahas: soal.map(function (item) { return item.q; }) };
           LK.buka("#/modul/" + n + "/hasil");
         }
       }
@@ -190,7 +216,7 @@
   }
 
   LK.rute("/modul/(\\d+)/hasil", function (ctx) {
-    var n = parseInt(ctx.p[0], 10), m = LK.modul(n), soal = soalModul(n);
+    var n = parseInt(ctx.p[0], 10), m = LK.modul(n), soal = soalContoh(n);
     if (!m) return null;
     /* Contoh tampilan untuk tinjauan desain. Di mode server hasil hanya berasal dari kuis yang dinilai server. */
     if (!LK.server && ctx.q.demo) {

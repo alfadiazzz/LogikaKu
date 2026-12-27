@@ -20,19 +20,37 @@ class ProgresTest extends TestCase
     }
 
     /**
-     * Membuat daftar jawaban untuk satu modul dengan jumlah jawaban benar tertentu.
+     * Memulai percobaan kuis baru dan mengembalikan id soal yang dipilih server.
      *
-     * @return list<int>
+     * @return list<string>
      */
-    private function buatJawaban(int $modul, int $jumlahBenar): array
+    private function mulaiKuis(int $modul): array
+    {
+        return $this->postJson("/api/progres/{$modul}/kuis/mulai")->assertOk()->json('soal');
+    }
+
+    /**
+     * Membuat jawaban { id soal: indeks opsi } dengan jumlah jawaban benar tertentu.
+     * Tanpa $soal, percobaan baru dimulai dulu.
+     *
+     * @param  list<string>|null  $soal
+     * @return array<string, int>
+     */
+    private function buatJawaban(int $modul, int $jumlahBenar, ?array $soal = null): array
     {
         $kunci = config('kuis.kunci.'.$modul);
         $hasil = [];
-        foreach ($kunci as $i => $benar) {
-            $hasil[] = $i < $jumlahBenar ? $benar : ($benar + 1) % 4;
+        foreach ($soal ?? $this->mulaiKuis($modul) as $i => $id) {
+            $hasil[$id] = $i < $jumlahBenar ? $kunci[$id] : ($kunci[$id] + 1) % 4;
         }
 
         return $hasil;
+    }
+
+    /** @return list<string> */
+    private function sepuluhSoalPertama(int $modul): array
+    {
+        return array_slice(array_keys(config('kuis.kunci.'.$modul)), 0, 10);
     }
 
     /** Anggap semua modul sebelum $modul sudah lulus, supaya $modul terbuka. */
@@ -107,17 +125,20 @@ class ProgresTest extends TestCase
 
     public function test_server_memberi_tahu_soal_mana_yang_salah(): void
     {
-        $jawaban = config('kuis.kunci.1');
-        $jawaban[2] = ($jawaban[2] + 1) % 4;
-        $jawaban[8] = ($jawaban[8] + 1) % 4;
+        $soal = $this->mulaiKuis(1);
+        $jawaban = $this->buatJawaban(1, 10, $soal);
+        foreach ([$soal[2], $soal[8]] as $id) {
+            $jawaban[$id] = ($jawaban[$id] + 1) % 4;
+        }
 
-        $this->postJson('/api/progres/1/kuis', ['jawaban' => $jawaban])->assertOk()->assertJsonPath('salah', [2, 8]);
+        $this->postJson('/api/progres/1/kuis', ['jawaban' => $jawaban])->assertOk()->assertJsonPath('salah', [$soal[2], $soal[8]]);
     }
 
     public function test_kuis_modul_terkunci_ditolak_walau_semua_jawaban_benar(): void
     {
-        $this->postJson('/api/progres/2/kuis', ['jawaban' => $this->buatJawaban(2, 10)])->assertForbidden();
-        $this->postJson('/api/progres/10/kuis', ['jawaban' => $this->buatJawaban(10, 10)])->assertForbidden();
+        $this->postJson('/api/progres/2/kuis', ['jawaban' => $this->buatJawaban(2, 10, $this->sepuluhSoalPertama(2))])->assertForbidden();
+        $this->postJson('/api/progres/2/kuis/mulai')->assertForbidden();
+        $this->postJson('/api/progres/10/kuis', ['jawaban' => $this->buatJawaban(10, 10, $this->sepuluhSoalPertama(10))])->assertForbidden();
         $this->assertSame(0, $this->user->progres()->count());
     }
 
@@ -145,28 +166,93 @@ class ProgresTest extends TestCase
         $this->postJson('/api/progres/4/kuis', ['jawaban' => $this->buatJawaban(4, 9)])->assertOk()->assertJsonPath('progres.terbaik', 9);
     }
 
-    public function test_jawaban_berkunci_nama_ditolak(): void
-    {
-        $jawaban = [];
-        foreach ($this->buatJawaban(1, 10) as $i => $nilai) {
-            $jawaban['soal'.$i] = $nilai;
-        }
-
-        $this->postJson('/api/progres/1/kuis', ['jawaban' => $jawaban])->assertStatus(422);
-    }
-
     public function test_format_jawaban_tidak_valid_ditolak(): void
     {
-        $this->postJson('/api/progres/1/kuis', ['jawaban' => array_fill(0, 9, 0)])->assertStatus(422);
-        $this->postJson('/api/progres/1/kuis', ['jawaban' => array_fill(0, 11, 0)])->assertStatus(422);
+        $sah = $this->buatJawaban(1, 10);
+        $pertama = array_key_first($sah);
 
-        $opsiSalah = $this->buatJawaban(1, 10);
-        $opsiSalah[3] = 4;
-        $this->postJson('/api/progres/1/kuis', ['jawaban' => $opsiSalah])->assertStatus(422);
+        $this->postJson('/api/progres/1/kuis', ['jawaban' => array_slice($sah, 1)])->assertStatus(422);
+        $this->postJson('/api/progres/1/kuis', ['jawaban' => $sah + ['1-99' => 0]])->assertStatus(422);
+        $this->postJson('/api/progres/1/kuis', ['jawaban' => [$pertama => 4] + $sah])->assertStatus(422);
+        $this->postJson('/api/progres/1/kuis', ['jawaban' => [$pertama => -1] + $sah])->assertStatus(422);
+        $this->assertSame(0, $this->user->progres()->count());
+    }
 
-        $opsiNegatif = $this->buatJawaban(1, 10);
-        $opsiNegatif[0] = -1;
-        $this->postJson('/api/progres/1/kuis', ['jawaban' => $opsiNegatif])->assertStatus(422);
+    public function test_mulai_kuis_memberi_sepuluh_soal_berbeda_dari_bank_modul_tanpa_kunci(): void
+    {
+        $jawab = $this->postJson('/api/progres/1/kuis/mulai')->assertOk();
+        $soal = $jawab->json('soal');
+
+        $this->assertSame(['soal'], array_keys($jawab->json()));
+        $this->assertCount(10, array_unique($soal));
+        $this->assertSame([], array_diff($soal, array_keys(config('kuis.kunci.1'))));
+        $this->assertSame(0, $this->user->progres()->count(), 'Memulai kuis tidak boleh mengubah progres.');
+    }
+
+    public function test_percobaan_ulang_memberi_soal_yang_berbeda(): void
+    {
+        $semua = [];
+        $susunan = [];
+        for ($i = 0; $i < 12; $i++) {
+            $soal = $this->mulaiKuis(1);
+            $semua = array_unique([...$semua, ...$soal]);
+            sort($soal);
+            $susunan[] = implode(',', $soal);
+        }
+
+        /* Peluang dua percobaan sama persis 1 banding 184.756, dan peluang satu soal tidak pernah muncul 1 banding 4.096. */
+        $this->assertGreaterThanOrEqual(11, count(array_unique($susunan)));
+        $this->assertGreaterThanOrEqual(17, count($semua));
+    }
+
+    public function test_hanya_soal_pilihan_server_yang_dinilai(): void
+    {
+        $soal = $this->mulaiKuis(1);
+        $lain = array_values(array_diff(array_keys(config('kuis.kunci.1')), $soal));
+
+        $this->postJson('/api/progres/1/kuis', ['jawaban' => $this->buatJawaban(1, 10, $lain)])->assertConflict();
+        $tertukar = [...array_slice($soal, 0, 9), $lain[0]];
+        $this->postJson('/api/progres/1/kuis', ['jawaban' => $this->buatJawaban(1, 10, $tertukar)])->assertConflict();
+        $this->assertSame(0, $this->user->progres()->count());
+
+        $this->postJson('/api/progres/1/kuis', ['jawaban' => $this->buatJawaban(1, 10, $soal)])->assertOk()->assertJsonPath('lulus', true);
+    }
+
+    public function test_kuis_yang_belum_dimulai_ditolak(): void
+    {
+        $this->postJson('/api/progres/1/kuis', ['jawaban' => $this->buatJawaban(1, 10, $this->sepuluhSoalPertama(1))])->assertConflict();
+
+        /* Percobaan siswa lain dan modul lain tidak ikut berlaku. */
+        $soal = $this->mulaiKuis(1);
+        $this->actingAs(User::factory()->create());
+        $this->postJson('/api/progres/1/kuis', ['jawaban' => $this->buatJawaban(1, 10, $soal)])->assertConflict();
+    }
+
+    public function test_percobaan_lama_tidak_berlaku_setelah_kuis_dimulai_ulang(): void
+    {
+        $lama = $this->mulaiKuis(1);
+        do {
+            $baru = $this->mulaiKuis(1);
+        } while (array_diff($lama, $baru) === []);
+
+        $this->postJson('/api/progres/1/kuis', ['jawaban' => $this->buatJawaban(1, 10, $lama)])->assertConflict();
+    }
+
+    public function test_percobaan_yang_sudah_dinilai_tidak_bisa_diperbaiki(): void
+    {
+        /* Kiriman ulang setelah koneksi putus mendapat hasil yang sama, bukan penilaian baru dengan kunci yang sudah terlihat. */
+        $soal = $this->mulaiKuis(1);
+        $hasil = $this->postJson('/api/progres/1/kuis', ['jawaban' => $this->buatJawaban(1, 6, $soal)])->assertOk()->assertJsonPath('lulus', false)->json();
+
+        $this->postJson('/api/progres/1/kuis', ['jawaban' => $this->buatJawaban(1, 10, $soal)])->assertOk()->assertExactJson($hasil);
+        $this->assertDatabaseHas('progres', ['user_id' => $this->user->id, 'modul' => 1, 'langkah' => 2, 'terbaik' => 6]);
+    }
+
+    public function test_tampilan_lama_diminta_memuat_ulang(): void
+    {
+        /* Tampilan sebelum bank soal mengirim indeks angka. Untuk 419 tampilan itu menyuruh siswa memuat ulang halaman. */
+        $this->postJson('/api/progres/1/kuis', ['jawaban' => array_fill(0, 10, 0)])->assertStatus(419);
+        $this->postJson('/api/progres/1/kuis/periksa', ['soal' => 0, 'jawaban' => 0])->assertStatus(419)->assertJsonMissingPath('kunci');
     }
 
     public function test_progres_tidak_bercampur_antar_siswa(): void
@@ -181,13 +267,13 @@ class ProgresTest extends TestCase
 
     public function test_periksa_soal_memberi_kunci_dan_alasan_setelah_dijawab(): void
     {
-        $kunci = config('kuis.kunci.1.0');
-        $alasan = config('kuis.alasan.1.0');
+        $kunci = config('kuis.kunci.1.1-01');
+        $alasan = config('kuis.alasan.1.1-01');
         $this->assertNotEmpty($alasan);
 
-        $this->postJson('/api/progres/1/kuis/periksa', ['soal' => 0, 'jawaban' => $kunci])
+        $this->postJson('/api/progres/1/kuis/periksa', ['soal' => '1-01', 'jawaban' => $kunci])
             ->assertOk()->assertExactJson(['benar' => true, 'kunci' => $kunci, 'alasan' => $alasan]);
-        $this->postJson('/api/progres/1/kuis/periksa', ['soal' => 0, 'jawaban' => ($kunci + 1) % 4])
+        $this->postJson('/api/progres/1/kuis/periksa', ['soal' => '1-01', 'jawaban' => ($kunci + 1) % 4])
             ->assertOk()->assertExactJson(['benar' => false, 'kunci' => $kunci, 'alasan' => $alasan]);
 
         $this->assertSame(0, $this->user->progres()->count(), 'Memeriksa satu soal tidak boleh mengubah progres.');
@@ -195,39 +281,58 @@ class ProgresTest extends TestCase
 
     public function test_periksa_soal_menolak_permintaan_tanpa_jawaban_yang_sah(): void
     {
-        foreach ([['soal' => 0], ['jawaban' => 0], ['soal' => 10, 'jawaban' => 0], ['soal' => -1, 'jawaban' => 0], ['soal' => 0, 'jawaban' => 4]] as $isi) {
+        foreach ([['soal' => '1-01'], ['jawaban' => 0], ['soal' => '1-21', 'jawaban' => 0], ['soal' => '2-01', 'jawaban' => 0], ['soal' => '1-01', 'jawaban' => 4]] as $isi) {
             $this->postJson('/api/progres/1/kuis/periksa', $isi)->assertStatus(422)->assertJsonMissingPath('kunci');
         }
     }
 
     public function test_periksa_soal_modul_terkunci_ditolak(): void
     {
-        $this->postJson('/api/progres/2/kuis/periksa', ['soal' => 0, 'jawaban' => 0])->assertForbidden()->assertJsonMissingPath('kunci');
+        $this->postJson('/api/progres/2/kuis/periksa', ['soal' => '2-01', 'jawaban' => 0])->assertForbidden()->assertJsonMissingPath('kunci');
     }
 
     public function test_tamu_tidak_bisa_memeriksa_soal(): void
     {
         auth()->logout();
-        $this->postJson('/api/progres/1/kuis/periksa', ['soal' => 0, 'jawaban' => 0])->assertUnauthorized();
+        $this->postJson('/api/progres/1/kuis/periksa', ['soal' => '1-01', 'jawaban' => 0])->assertUnauthorized();
     }
 
     public function test_periksa_soal_cukup_longgar_untuk_beberapa_kali_kuis_lalu_dibatasi(): void
     {
         for ($i = 0; $i < 60; $i++) {
-            $this->postJson('/api/progres/1/kuis/periksa', ['soal' => $i % 10, 'jawaban' => 0])->assertOk();
+            $this->postJson('/api/progres/1/kuis/periksa', ['soal' => sprintf('1-%02d', $i % 20 + 1), 'jawaban' => 0])->assertOk();
         }
-        $this->postJson('/api/progres/1/kuis/periksa', ['soal' => 0, 'jawaban' => 0])->assertTooManyRequests();
+        $this->postJson('/api/progres/1/kuis/periksa', ['soal' => '1-01', 'jawaban' => 0])->assertTooManyRequests();
     }
 
     public function test_setiap_soal_di_contoh_js_punya_kunci_dan_alasan_di_server(): void
     {
         $this->assertCount(10, config('kuis.kunci'));
         for ($modul = 1; $modul <= 10; $modul++) {
-            $jumlah = preg_match_all('/\{ soal: "/', $this->blokKuis($modul));
-            $this->assertSame(10, $jumlah, "Jumlah soal modul {$modul}.");
-            $this->assertCount($jumlah, config("kuis.kunci.{$modul}"));
-            $this->assertCount($jumlah, array_filter(config("kuis.alasan.{$modul}")));
+            $id = array_map(fn (int $no) => sprintf('%d-%02d', $modul, $no), range(1, 20));
+            $this->assertSame($id, array_column($this->soalKuis($modul), 'id'), "Id soal modul {$modul}.");
+            $this->assertSame($id, array_keys(config("kuis.kunci.{$modul}")));
+            $this->assertSame($id, array_keys(array_filter(config("kuis.alasan.{$modul}"))));
         }
+    }
+
+    public function test_setiap_soal_bisa_berdiri_sendiri(): void
+    {
+        $teks = [];
+        for ($modul = 1; $modul <= 10; $modul++) {
+            preg_match_all('/^        judul: "(.*)",$/m', $this->blokModul('materi', $modul), $judul);
+            foreach ($this->soalKuis($modul) as $soal) {
+                $teks[] = $soal['soal'];
+                $this->assertCount(4, array_unique($soal['opsi']), "Opsi soal {$soal['id']} harus empat dan berbeda.");
+                $this->assertContains($soal['topik'], $judul[1], "Topik soal {$soal['id']} harus judul bagian materi modulnya.");
+                $kunci = config("kuis.kunci.{$modul}.{$soal['id']}");
+                $this->assertTrue(is_int($kunci) && $kunci >= 0 && $kunci <= 3, "Kunci soal {$soal['id']}.");
+                /* Urutan soal dan opsi diacak, jadi teksnya tidak boleh menunjuk soal atau opsi lain. */
+                $semua = implode(' ', [$soal['soal'], ...$soal['opsi'], config("kuis.alasan.{$modul}.{$soal['id']}")]);
+                $this->assertDoesNotMatchRegularExpression('/soal (sebelumnya|berikutnya|nomor|di atas|tadi)|(semua|jawaban|pilihan|opsi) (di atas|[A-D]\b)/i', $semua, "Soal {$soal['id']}.");
+            }
+        }
+        $this->assertCount(200, array_unique($teks), 'Tidak boleh ada teks soal yang sama.');
     }
 
     public function test_berkas_yang_dikirim_ke_browser_tidak_memuat_kunci_kuis(): void
@@ -245,20 +350,33 @@ class ProgresTest extends TestCase
 
         $this->assertCount(10, $data);
         foreach (config('kuis.kunci') as $modul => $kunci) {
-            $this->assertSame($kunci, array_column($data[$modul], 'benar'));
-            $this->assertSame(config("kuis.alasan.{$modul}"), array_column($data[$modul], 'alasan'));
+            $this->assertSame($kunci, array_map(fn (array $k) => $k['benar'], $data[$modul]));
+            $this->assertSame(config("kuis.alasan.{$modul}"), array_map(fn (array $k) => $k['alasan'], $data[$modul]));
         }
         $this->assertStringContainsString('tools/kunci_demo.php >> _site/data/contoh.js', file_get_contents(base_path('.github/workflows/pages.yml')));
     }
 
     private function blokKuis(int $modul): string
     {
+        return $this->blokModul('kuis', $modul);
+    }
+
+    private function blokModul(string $bagian, int $modul): string
+    {
         $isi = file_get_contents(public_path('data/contoh.js'));
-        $posisi = strpos($isi, 'kuis: {');
+        $posisi = strpos($isi, "\n  {$bagian}: {");
         $this->assertNotFalse($posisi);
-        $this->assertSame(1, preg_match('/\n    '.$modul.':\s*\[(.*?)\n    \]/s', substr($isi, $posisi), $cocok), "Blok kuis modul {$modul} tidak ditemukan.");
+        $this->assertSame(1, preg_match('/\n    '.$modul.':\s*\[(.*?)\n    \]/s', substr($isi, $posisi), $cocok), "Blok {$bagian} modul {$modul} tidak ditemukan.");
 
         return $cocok[1];
+    }
+
+    /** @return list<array{id: string, soal: string, opsi: list<string>, topik: string}> */
+    private function soalKuis(int $modul): array
+    {
+        $json = preg_replace('/([{,] )(id|soal|opsi|topik): /', '$1"$2": ', $this->blokKuis($modul));
+
+        return json_decode('['.$json.']', true, 512, JSON_THROW_ON_ERROR);
     }
 
     public function test_kuis_dibatasi_bila_dikirim_terlalu_sering(): void
