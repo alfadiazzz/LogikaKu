@@ -36,7 +36,7 @@ test.describe('Tampilan publik (1440 & 390 px, terang & gelap)', () => {
         await setelTema(page, tema);
         await page.setViewportSize({ width: lebar, height: 900 });
 
-        for (const rute of ['#/landing', '#/masuk', '#/daftar', '#/lupa-sandi', '#/layar']) {
+        for (const rute of ['#/landing', '#/masuk', '#/daftar', '#/lupa-sandi', '#/cek-email']) {
           await page.goto('/' + rute, { waitUntil: 'networkidle' });
           await page.waitForSelector('#akar h1');
           await cekBebasGulirSamping(page, `${rute} (${lebar}px, ${tema})`);
@@ -338,8 +338,8 @@ test('?demo tidak memberi sertifikat atau kelulusan palsu ke siswa', async ({ pa
   await expect(page.locator('[data-opsi][aria-checked="true"]')).toHaveCount(0);
 
   await page.goto('/#/layar');
-  await expect(page.locator('.daftar-layar')).toBeVisible();
-  await expect(page.locator('.daftar-layar a[href*="demo=lulus"]')).toHaveCount(0);
+  await expect(page.locator('#akar h1')).toHaveText('Halaman tidak ditemukan');
+  await expect(page.locator('a[href*="demo=lulus"]')).toHaveCount(0);
 });
 
 test('Mode demo tanpa server: tinjauan tetap jalan, sertifikatnya bertanda contoh', async ({ page }) => {
@@ -483,4 +483,127 @@ test('Tampilan HP: judul modul utuh, kolom jawaban terlihat, dan slot flowchart 
     });
     expect(tertutup, `Slot ${id} tertutup saat mendapat fokus`).toBe(false);
   }
+});
+
+/* ---------- Temuan ringan uji situs 24 Desember 2026 ---------- */
+/* Buka tampilan yang sama dalam mode demo (siswa contoh Dimas), seperti yang terbit di GitHub Pages.
+ * Dipakai untuk layar yang tidak butuh akun, karena server membatasi 10 pendaftaran per menit. */
+async function modeDemo(page) {
+  await setelTema(page, 'terang');
+  await page.route((u) => u.pathname === '/', async (r) => {
+    const res = await r.fetch();
+    await r.fulfill({ response: res, body: (await res.text()).split('\n').filter((b) => !b.includes('mode-server')).join('\n') });
+  });
+}
+
+test('Latihan Modul 5: pasangan yang cocok selalu sebaris', async ({ page }) => {
+  await modeDemo(page);
+  for (const lebar of [1440, 390, 360]) {
+    await page.setViewportSize({ width: lebar, height: 900 });
+    await page.goto('/#/landing');
+    await page.goto('/#/modul/5/latihan?paksa', { waitUntil: 'networkidle' });
+    /* Dikerjakan dari bawah supaya urutan menjawab ikut diuji. */
+    for (const i of [3, 1, 0, 2]) {
+      await page.locator(`[data-kiri="${i}"]`).click();
+      await page.locator(`[data-kanan="${i}"]`).click();
+      const beda = await page.evaluate(() => [...document.querySelectorAll('[data-kiri]:disabled')].map((k) => {
+        const p = document.querySelector(`[data-kanan="${k.dataset.kiri}"]`);
+        return Math.abs(k.getBoundingClientRect().top - p.getBoundingClientRect().top);
+      }));
+      expect(Math.max(...beda), `Pasangan tidak sebaris di ${lebar}px`).toBeLessThanOrEqual(1);
+    }
+    await expect(page.locator('#latihan')).toContainText('Semua pasangan cocok!');
+    await page.locator('[data-aksi="ulang"]').click();
+    const acak = await page.locator('[data-kanan]').evaluateAll((b) => b.map((x) => x.dataset.kanan).join(''));
+    expect(acak, 'Mengulang latihan harus mengacak lagi').not.toBe('0123');
+  }
+});
+
+test('Daftar layar prototype tidak tampil di mode server', async ({ page }) => {
+  await setelTema(page, 'terang');
+  await page.goto('/#/landing', { waitUntil: 'networkidle' });
+  await expect(page.locator('a[href="#/layar"]')).toHaveCount(0);
+  for (const rute of ['#/layar', '#/layar/baru', '#/layar/naik']) {
+    await page.goto('/' + rute, { waitUntil: 'networkidle' });
+    await expect(page.locator('#akar h1')).toHaveText('Halaman tidak ditemukan');
+  }
+});
+
+test('Daftar layar prototype tetap ada di mode demo', async ({ page }) => {
+  await modeDemo(page);
+  await page.goto('/#/landing', { waitUntil: 'networkidle' });
+  await page.locator('a[href="#/layar"]').click();
+  await expect(page.locator('#akar h1')).toHaveText('Daftar layar prototype');
+});
+
+test('Cek email: tanpa alamat tidak mengaku mengirim, dan kirim ulang menunggu jawaban server', async ({ page }) => {
+  await setelTema(page, 'terang');
+  await page.clock.install();
+  await page.goto('/#/cek-email', { waitUntil: 'networkidle' });
+  await expect(page.locator('#kirim-ulang')).toHaveCount(0);
+  await expect(page.locator('#utama')).not.toContainText('sudah mengirim');
+  await page.getByRole('link', { name: 'Minta tautan baru' }).click();
+
+  let status = 200;
+  let jumlah = 0;
+  await page.route('**/api/lupa-sandi', (r) => { jumlah++; return r.fulfill({ status, json: status === 200 ? { ok: true } : {} }); });
+  await page.fill('#email', 'dimas@contoh.id');
+  await page.locator('button[type="submit"]').click();
+  await page.clock.runFor(1000);
+  await expect(page).toHaveURL(/#\/cek-email/);
+  expect(jumlah).toBe(1);
+
+  /* Server menahan email kedua selama 60 detik (config/auth.php), jadi tombol tidak boleh aktif lebih cepat. */
+  const tombol = page.locator('#kirim-ulang');
+  await page.clock.runFor(50000);
+  await expect(tombol).toBeDisabled();
+  await page.clock.runFor(12000);
+  await expect(tombol).toBeEnabled();
+
+  status = 500;
+  await tombol.click();
+  await expect(page.locator('#status-ulang')).toContainText('Belum terkirim');
+  await expect(tombol).toBeEnabled();
+  status = 200;
+  await tombol.click();
+  await expect(page.locator('#status-ulang')).toContainText('tautan baru sudah dikirim');
+  await expect(tombol).toBeDisabled();
+  expect(jumlah).toBe(3);
+});
+
+test('Nomor modul yang tidak ada menampilkan halaman 404', async ({ page }) => {
+  await modeDemo(page);
+  for (const rute of ['11/materi', '0/materi', '11/latihan', '11/kuis', '11/hasil']) {
+    await page.goto('/#/beranda');
+    await page.goto(`/#/modul/${rute}`);
+    await expect(page.locator('#akar h1'), rute).toHaveText('Halaman tidak ditemukan');
+  }
+});
+
+test('Rekap: modul yang sudah lulus tidak ikut ditandai perlu diulang', async ({ page }) => {
+  await daftarSiswa(page);
+  const kirim = (n, benar) => page.evaluate(([m, jawaban]) => window.LK.kirimKuis(m, jawaban), [n, KUNCI[n].map((k, i) => (i < benar ? k : (k + 1) % 4))]);
+  await kirim(1, 10);
+  await kirim(1, 2);
+  await kirim(2, 5);
+  await page.goto('/#/rekap');
+  const periksa = async () => {
+    await expect(page.locator('.baris-skor').nth(0)).toContainText('Lulus');
+    await expect(page.locator('.baris-skor').nth(0)).toContainText('Terakhir 2/10, terbaik 10/10');
+    await expect(page.locator('.baris-skor').nth(1)).toContainText('Perlu diulang');
+    await expect(page.locator('.r-ulang')).toHaveCount(1);
+    await expect(page.locator('.r-ulang')).toContainText('Modul 2');
+  };
+  await periksa();
+  await page.reload();
+  await periksa();
+});
+
+test('Ubah profil punya judul utama yang mendapat fokus', async ({ page }) => {
+  await modeDemo(page);
+  /* Fokus pindah ke judul saat berpindah layar, bukan saat situs pertama dibuka. */
+  await page.goto('/#/profil', { waitUntil: 'networkidle' });
+  await page.locator('[data-aksi="ubah"]').click();
+  await expect(page.locator('#akar h1')).toHaveText('Ubah profil');
+  await expect(page.locator('#akar h1')).toBeFocused();
 });

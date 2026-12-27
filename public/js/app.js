@@ -188,8 +188,9 @@ window.LK = window.LK || {};
     return { jalur: h, q: q };
   }
 
-  /* Di mode server, layar ini bisa dibuka tanpa masuk. Layar lain butuh akun. */
-  var TERBUKA = /^\/(landing|masuk|daftar|lupa-sandi|cek-email|sandi-baru|layar)$/;
+  /* Di mode server, layar ini bisa dibuka tanpa masuk. Layar lain butuh akun.
+   * /layar hanya ada di mode demo; di sini terbuka supaya tamu melihat 404, bukan diminta masuk. */
+  var TERBUKA = /^\/(landing|masuk|daftar|lupa-sandi|cek-email|sandi-baru|layar(\/(baru|naik))?)$/;
   var HANYA_TAMU = /^\/(masuk|daftar)$/;
 
   var pertama = true;
@@ -204,7 +205,8 @@ window.LK = window.LK || {};
       if (m) {
         var hasil = rute[i].fn({ p: m.slice(1), q: r.q, jalur: r.jalur });
         if (hasil && hasil.alih) { location.replace(hasil.alih); return; }
-        if (hasil) tampilkan(hasil, pertama);
+        /* Rute mengembalikan null kalau isinya tidak ada, misalnya nomor modul 11. */
+        tampilkan(hasil || LK.layar.tidakAda(), pertama);
         pertama = false;
         return;
       }

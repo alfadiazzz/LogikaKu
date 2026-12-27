@@ -145,7 +145,7 @@ Versi Laravel siap dideploy ke **Vercel** menggunakan `vercel.json` dan `api/ind
 
 ## Daftar semua layar
 
-Buka `#/layar`. Halaman ini berisi tautan ke 39 layar dari desain, termasuk state khusus seperti `?gagal`, `?kosong`, `?offline`, `?memuat`, dan `?demo=...`. Di mode server, `?demo` pada kuis, hasil, dan sertifikat diabaikan, layar contoh tidak mengubah akun sungguhan, dan layar selain Landing, Masuk, Daftar, dan lupa kata sandi meminta masuk dulu.
+Buka `#/layar`. Halaman ini berisi tautan ke 39 layar dari desain, termasuk state khusus seperti `?gagal`, `?kosong`, `?offline`, `?memuat`, dan `?demo=...`. Halaman ini hanya ada di mode demo (misalnya GitHub Pages); di mode server alamatnya menampilkan 404. Di mode server, `?demo` pada kuis, hasil, dan sertifikat diabaikan, layar contoh tidak mengubah akun sungguhan, dan layar selain Landing, Masuk, Daftar, dan lupa kata sandi meminta masuk dulu.
 
 ## Struktur
 

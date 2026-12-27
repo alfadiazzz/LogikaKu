@@ -57,6 +57,13 @@
   var aturanEmail = function (v) { return !v.trim() ? "Email belum diisi." : POLA_EMAIL.test(v.trim()) ? null : "Format email belum benar. Contoh: nama@email.com"; };
   var aturanSandiBaru = function (v) { return !v ? "Kata sandi belum diisi." : v.length < 8 ? "Kata sandi minimal 8 karakter." : null; };
 
+  function pesanServer(j) {
+    return j.status === 429 ? "Terlalu sering mencoba. Tunggu sebentar lalu coba lagi."
+      : j.status === 0 ? "Belum tersambung ke server. Periksa koneksi lalu coba lagi."
+      : j.status === 419 ? "Halaman sudah terlalu lama terbuka. Muat ulang halaman lalu coba lagi."
+      : (j.data && j.data.message) || "Ada yang salah di server. Coba lagi sebentar lagi.";
+  }
+
   /* Tampilkan galat dari server. petaKolom: nama kolom server -> id kolom formulir. */
   LK.galatServer = function (j, a, o) {
     a.pulihkan(o.label);
@@ -66,11 +73,7 @@
       if (pesan) { a.setGalat(o.petaKolom[kunci], pesan); galat.push({ id: o.petaKolom[kunci], pesan: pesan }); }
     });
     if (!galat.length) {
-      var pesan = j.status === 429 ? "Terlalu sering mencoba. Tunggu sebentar lalu coba lagi."
-        : j.status === 0 ? "Belum tersambung ke server. Periksa koneksi lalu coba lagi."
-        : j.status === 419 ? "Halaman sudah terlalu lama terbuka. Muat ulang halaman lalu coba lagi."
-        : (j.data && j.data.message) || "Ada yang salah di server. Coba lagi sebentar lagi.";
-      galat.push({ id: o.fokus, pesan: pesan });
+      galat.push({ id: o.fokus, pesan: pesanServer(j) });
     }
     a.ringkas(o.judul, galat);
   };
@@ -219,31 +222,51 @@
 
   /* ---------- 13b Cek email ---------- */
   var hitung = null;
+  /* Sama dengan 'throttle' di config/auth.php: sebelum 60 detik server tidak mengirim email kedua. */
+  var JEDA_ULANG = 60;
+  function labelTunggu(d) { return "Kirim ulang dalam " + Math.floor(d / 60) + ":" + String(d % 60).padStart(2, "0"); }
   LK.rute("/cek-email", function () {
+    /* Dibuka langsung atau dimuat ulang: alamatnya tidak diketahui, jadi tidak ada yang bisa dikirim ulang. */
+    if (LK.server && !emailLupa) {
+      return layarAkun({
+        judul: "Cek email", kembali: "#/lupa-sandi",
+        html: '<span class="petak-ikon" aria-hidden="true">' + I("mail", "ikon-lg") + "</span><h1>Cek emailmu</h1>" +
+          '<p class="redup">Kalau kamu baru saja meminta tautan, buka kotak masuk atau folder Spam. Tautannya berlaku 30 menit.</p>' +
+          K.tombol({ label: "Minta tautan baru", penuh: true, href: "#/lupa-sandi" }) +
+          '<p class="tengah"><a class="tautan" href="#/masuk">Kembali ke Masuk</a></p>'
+      });
+    }
     var html = '<span class="petak-ikon" aria-hidden="true">' + I("mail", "ikon-lg") + "</span><h1>Cek emailmu</h1>" +
       "<p>Kami sudah mengirim tautan ke <strong>" + esc(emailLupa || "emailmu") + "</strong>. Tautannya berlaku 30 menit.</p>" +
       '<p class="redup">Tidak ada di kotak masuk? Cek folder Spam.</p>' +
       (LK.server ? "" : K.tombol({ label: "Buka aplikasi email", penuh: true, href: "#/sandi-baru" }) +
         '<p class="caption">Di mode demo, tombol di atas meniru klik tautan di email.</p>') +
-      K.tombol({ label: "Kirim ulang dalam 0:45", varian: "secondary", penuh: true, nonaktif: true, id: "kirim-ulang", syaratId: "syarat-ulang" }) +
+      K.tombol({ label: labelTunggu(JEDA_ULANG), varian: "secondary", penuh: true, nonaktif: true, id: "kirim-ulang", syaratId: "syarat-ulang" }) +
       '<p class="syarat" id="syarat-ulang">Aktif setelah hitungan selesai.</p>' +
+      '<p class="caption" id="status-ulang" role="status"></p>' +
       '<p class="tengah"><a class="tautan" href="#/masuk">Kembali ke Masuk</a></p>';
     return layarAkun({
       judul: "Cek email", kembali: "#/lupa-sandi", html: html,
       pasang: function (el) {
-        var btn = el.querySelector("#kirim-ulang"), sisa = 45;
+        var btn = el.querySelector("#kirim-ulang"), status = el.querySelector("#status-ulang"), syarat = el.querySelector("#syarat-ulang"), sisa;
         function mulai() {
-          clearInterval(hitung); sisa = 45; btn.disabled = true;
+          clearInterval(hitung); sisa = JEDA_ULANG; btn.disabled = true; syarat.hidden = false;
+          btn.querySelector("span").textContent = labelTunggu(sisa);
           hitung = setInterval(function () {
             if (!document.body.contains(btn)) { clearInterval(hitung); return; }
             sisa--;
-            if (sisa <= 0) { clearInterval(hitung); btn.disabled = false; btn.querySelector("span").textContent = "Kirim ulang"; return; }
-            btn.querySelector("span").textContent = "Kirim ulang dalam 0:" + (sisa < 10 ? "0" : "") + sisa;
+            if (sisa <= 0) { clearInterval(hitung); btn.disabled = false; syarat.hidden = true; btn.querySelector("span").textContent = "Kirim ulang"; return; }
+            btn.querySelector("span").textContent = labelTunggu(sisa);
           }, 1000);
         }
         btn.addEventListener("click", function () {
-          if (LK.server && emailLupa) LK.api.kirim("POST", "/lupa-sandi", { email: emailLupa });
-          LK.umumkan("Tautan baru sudah dikirim."); mulai();
+          function terkirim() { status.textContent = "Kalau " + (emailLupa || "emailmu") + " terdaftar, tautan baru sudah dikirim."; mulai(); }
+          if (!LK.server) { terkirim(); return; }
+          btn.disabled = true; status.textContent = "Mengirim...";
+          LK.api.kirim("POST", "/lupa-sandi", { email: emailLupa }).then(function (j) {
+            if (j.ok) { terkirim(); return; }
+            btn.disabled = false; status.textContent = "Belum terkirim. " + pesanServer(j);
+          });
         });
         mulai();
       }
@@ -538,7 +561,7 @@
       '<footer id="tentang" class="landing-kaki">' +
       '<svg class="kabel-kaki" aria-hidden="true" viewBox="0 0 1200 60" preserveAspectRatio="none"><path d="M0 40 H260 Q290 40 300 20 T340 10 H620 Q650 10 660 30 T700 50 H1168"/></svg><span class="led-kaki" aria-hidden="true"></span>' +
       K.logo("#/landing") + '<p class="caption">Media belajar logika dan algoritma untuk kelas X TKJ dan RPL.</p>' +
-      '<p class="caption"><a class="tautan-kaki" href="#/layar">Daftar semua layar prototype</a></p></footer>';
+      (LK.server ? "" : '<p class="caption"><a class="tautan-kaki" href="#/layar">Daftar semua layar prototype</a></p>') + "</footer>";
     return {
       shell: "polos", judul: "Belajar logika jadi semudah menyalakan lampu", html: '<div class="landing">' + html + "</div>",
       pasang: function (el) {
