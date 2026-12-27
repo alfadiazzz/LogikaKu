@@ -117,7 +117,8 @@ Workflow `.github/workflows/pantau.yml` memeriksa <https://logikaku-zeta.vercel.
 - Supabase membuka tabel di skema `public` lewat API REST-nya. Migrasi `kunci_tabel_dari_api_supabase` menyalakan Row Level Security tanpa policy di semua tabel, jadi kunci `anon` Supabase tidak bisa membaca data siswa. Laravel tetap bisa karena tersambung sebagai pemilik tabel.
 - Jawaban kuis dikirim ke server dan dinilai satu per satu terhadap kunci jawaban di `config/kuis.php` (klien tidak bisa mengirim skor langsung). Lulus butuh 70% (7 dari 10).
 - Modul terbuka berurutan di server juga: progres dan kuis Modul 2 dan seterusnya ditolak (403) sebelum modul sebelumnya lulus.
-- Kunci jawaban juga ada di `public/data/contoh.js`, karena pembahasan tampil setelah tiap soal dan mode demo berjalan tanpa server. Siswa yang membaca berkas itu tetap bisa melihat jawabannya.
+- Kunci dan penjelasan kuis tidak ada di `public/`. Server mengirimnya per soal lewat `/api/progres/{modul}/kuis/periksa` setelah siswa menjawab soal itu, dan hanya untuk modul yang sudah terbuka.
+- Batasnya: kuis boleh diulang dengan soal yang sama, jadi siswa bisa melihat kunci lewat satu percobaan lalu mengulang. Kunci juga tetap terbaca di versi demo GitHub Pages (tidak punya server) dan di `config/kuis.php` selama repo ini publik.
 
 ## API
 
@@ -133,11 +134,12 @@ Semua rute di grup `web` (sesi cookie dan token CSRF dari `<meta name="csrf-toke
 | `GET /api/saya` | Nama, email, dan progres per modul. Butuh masuk. |
 | `PUT /api/sandi` | `lama`, `baru`. Butuh masuk. |
 | `POST /api/progres/{modul}/langkah` | `langkah` 1 (materi) atau 2 (latihan). Tidak pernah turun. 403 kalau modul masih terkunci. |
+| `POST /api/progres/{modul}/kuis/periksa` | `soal` (indeks 0–9) dan `jawaban` (indeks opsi 0–3). Menjawab `benar`, `kunci`, dan `alasan` untuk soal itu saja, tanpa mengubah progres. Paling banyak 60 kali per menit. 403 kalau modul masih terkunci. |
 | `POST /api/progres/{modul}/kuis` | `jawaban` (array 10 indeks opsi 0–3). Server menghitung skor; nilai 70 ke atas meluluskan modul dan nilai terbaik disimpan. Jawabannya berisi `lulus`, `baruLulus`, `salah` (indeks soal yang salah), dan `progres`. 403 kalau modul masih terkunci. |
 
 ## Mode demo dan GitHub Pages
 
-GitHub Pages tidak bisa menjalankan PHP. Workflow `.github/workflows/pages.yml` menerbitkan **mode demo**: tampilan yang sama tanpa dua baris bertanda `mode-server` di `resources/views/app.blade.php`. Tanpa baris itu, `public/js/status.js` memakai data contoh siswa **Dimas** dan menyimpan progres di `localStorage`, seperti prototype tahap 1. Syarat terbit: repo publik dan **Settings > Pages > Source** diisi **GitHub Actions**.
+GitHub Pages tidak bisa menjalankan PHP. Workflow `.github/workflows/pages.yml` menerbitkan **mode demo**: tampilan yang sama tanpa dua baris bertanda `mode-server` di `resources/views/app.blade.php`. Karena tidak ada server yang memeriksa jawaban, workflow itu juga menempelkan kunci kuis ke `data/contoh.js` versi demo dengan `tools/kunci_demo.php`. Tanpa baris itu, `public/js/status.js` memakai data contoh siswa **Dimas** dan menyimpan progres di `localStorage`, seperti prototype tahap 1. Syarat terbit: repo publik dan **Settings > Pages > Source** diisi **GitHub Actions**.
 
 Versi Laravel siap dideploy ke **Vercel** menggunakan `vercel.json` dan `api/index.php` (lihat bagian *Deploy ke Vercel* di atas).
 
@@ -158,7 +160,9 @@ Buka `#/layar`. Halaman ini berisi tautan ke 39 layar dari desain, termasuk stat
 | `public/css/tokens.css` | Variabel warna, ukuran, jarak, dan gerak. **Dibuat otomatis**, jangan diedit langsung. |
 | `public/css/dasar.css`, `komponen.css`, `layar.css` | Tata letak dasar, komponen, dan gaya per layar. Semua nilai memakai token, tanpa kode HEX. |
 | `public/css/gerak.css` | Animasi tambahan, termasuk gerak Landing (judul muncul dari blur, kartu menyebar, isi muncul saat digulir, panel Cara belajar, kabel kaki halaman; diatur `LK.gerakLanding` di `js/layar/auth.js`). Mati otomatis dengan "Kurangi animasi". |
-| `public/data/contoh.js` | Isi belajar: 10 modul, materi, latihan, kuis, dan data contoh Dimas untuk mode demo. |
+| `config/kuis.php` | Kunci jawaban dan penjelasan kuis. Urutannya sama dengan soal di `public/data/contoh.js`. |
+| `tools/kunci_demo.php` | Mencetak kunci kuis sebagai JavaScript, hanya untuk versi demo. |
+| `public/data/contoh.js` | Isi belajar: 10 modul, materi, latihan, soal kuis (tanpa kunci), dan data contoh Dimas untuk mode demo. |
 | `public/js/status.js` | Pengaturan tampilan, sesi, progres, dan `LK.api` untuk bicara dengan Laravel. |
 | `public/js/komponen.js`, `ikon.js` | Pembuat komponen dan ikon Lucide. |
 | `public/js/app.js` | Router, kerangka aplikasi, modal, dan pengumuman pembaca layar. |

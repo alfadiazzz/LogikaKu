@@ -179,24 +179,86 @@ class ProgresTest extends TestCase
         ]);
     }
 
-    public function test_kunci_kuis_server_sinkron_dengan_contoh_js(): void
+    public function test_periksa_soal_memberi_kunci_dan_alasan_setelah_dijawab(): void
+    {
+        $kunci = config('kuis.kunci.1.0');
+        $alasan = config('kuis.alasan.1.0');
+        $this->assertNotEmpty($alasan);
+
+        $this->postJson('/api/progres/1/kuis/periksa', ['soal' => 0, 'jawaban' => $kunci])
+            ->assertOk()->assertExactJson(['benar' => true, 'kunci' => $kunci, 'alasan' => $alasan]);
+        $this->postJson('/api/progres/1/kuis/periksa', ['soal' => 0, 'jawaban' => ($kunci + 1) % 4])
+            ->assertOk()->assertExactJson(['benar' => false, 'kunci' => $kunci, 'alasan' => $alasan]);
+
+        $this->assertSame(0, $this->user->progres()->count(), 'Memeriksa satu soal tidak boleh mengubah progres.');
+    }
+
+    public function test_periksa_soal_menolak_permintaan_tanpa_jawaban_yang_sah(): void
+    {
+        foreach ([['soal' => 0], ['jawaban' => 0], ['soal' => 10, 'jawaban' => 0], ['soal' => -1, 'jawaban' => 0], ['soal' => 0, 'jawaban' => 4]] as $isi) {
+            $this->postJson('/api/progres/1/kuis/periksa', $isi)->assertStatus(422)->assertJsonMissingPath('kunci');
+        }
+    }
+
+    public function test_periksa_soal_modul_terkunci_ditolak(): void
+    {
+        $this->postJson('/api/progres/2/kuis/periksa', ['soal' => 0, 'jawaban' => 0])->assertForbidden()->assertJsonMissingPath('kunci');
+    }
+
+    public function test_tamu_tidak_bisa_memeriksa_soal(): void
+    {
+        auth()->logout();
+        $this->postJson('/api/progres/1/kuis/periksa', ['soal' => 0, 'jawaban' => 0])->assertUnauthorized();
+    }
+
+    public function test_periksa_soal_cukup_longgar_untuk_beberapa_kali_kuis_lalu_dibatasi(): void
+    {
+        for ($i = 0; $i < 60; $i++) {
+            $this->postJson('/api/progres/1/kuis/periksa', ['soal' => $i % 10, 'jawaban' => 0])->assertOk();
+        }
+        $this->postJson('/api/progres/1/kuis/periksa', ['soal' => 0, 'jawaban' => 0])->assertTooManyRequests();
+    }
+
+    public function test_setiap_soal_di_contoh_js_punya_kunci_dan_alasan_di_server(): void
+    {
+        $this->assertCount(10, config('kuis.kunci'));
+        for ($modul = 1; $modul <= 10; $modul++) {
+            $jumlah = preg_match_all('/\{ soal: "/', $this->blokKuis($modul));
+            $this->assertSame(10, $jumlah, "Jumlah soal modul {$modul}.");
+            $this->assertCount($jumlah, config("kuis.kunci.{$modul}"));
+            $this->assertCount($jumlah, array_filter(config("kuis.alasan.{$modul}")));
+        }
+    }
+
+    public function test_berkas_yang_dikirim_ke_browser_tidak_memuat_kunci_kuis(): void
+    {
+        for ($modul = 1; $modul <= 10; $modul++) {
+            $this->assertDoesNotMatchRegularExpression('/\b(benar|alasan|kunci|jawaban)"?\s*:/', $this->blokKuis($modul), "Modul {$modul}.");
+        }
+    }
+
+    public function test_versi_demo_mendapat_kunci_dari_skrip_bangun(): void
+    {
+        $js = shell_exec(escapeshellarg(PHP_BINARY).' '.escapeshellarg(base_path('tools/kunci_demo.php')));
+        $this->assertSame(1, preg_match('/^var KUNCI = (.*);$/m', (string) $js, $cocok));
+        $data = json_decode($cocok[1], true, 512, JSON_THROW_ON_ERROR);
+
+        $this->assertCount(10, $data);
+        foreach (config('kuis.kunci') as $modul => $kunci) {
+            $this->assertSame($kunci, array_column($data[$modul], 'benar'));
+            $this->assertSame(config("kuis.alasan.{$modul}"), array_column($data[$modul], 'alasan'));
+        }
+        $this->assertStringContainsString('tools/kunci_demo.php >> _site/data/contoh.js', file_get_contents(base_path('.github/workflows/pages.yml')));
+    }
+
+    private function blokKuis(int $modul): string
     {
         $isi = file_get_contents(public_path('data/contoh.js'));
-        $posisiKuis = strpos($isi, 'kuis: {');
-        $this->assertNotFalse($posisiKuis);
+        $posisi = strpos($isi, 'kuis: {');
+        $this->assertNotFalse($posisi);
+        $this->assertSame(1, preg_match('/\n    '.$modul.':\s*\[(.*?)\n    \]/s', substr($isi, $posisi), $cocok), "Blok kuis modul {$modul} tidak ditemukan.");
 
-        $bagianKuis = substr($isi, $posisiKuis);
-        $kunciServer = config('kuis.kunci');
-        $this->assertCount(10, $kunciServer);
-
-        for ($modul = 1; $modul <= 10; $modul++) {
-            $pola = '/\n    '.$modul.':\s*\[(.*?)\n    \]/s';
-            $this->assertSame(1, preg_match($pola, $bagianKuis, $cocok), "Blok kuis modul {$modul} tidak ditemukan.");
-            preg_match_all('/benar:\s*(\d+)/', $cocok[1], $benarJs);
-            $kunciJs = array_map('intval', $benarJs[1]);
-
-            $this->assertSame($kunciJs, $kunciServer[$modul], "Kunci jawaban modul {$modul} tidak sinkron dengan public/data/contoh.js.");
-        }
+        return $cocok[1];
     }
 
     public function test_kuis_dibatasi_bila_dikirim_terlalu_sering(): void

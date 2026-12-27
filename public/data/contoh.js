@@ -1,7 +1,7 @@
 /*
  * Data contoh LogikaKu tahap 1.
  * Siswa contoh "Dimas": lulus Modul 1-3, sedang di Modul 4, Modul 5-10 terkunci.
- * Semua jawaban benar latihan dan kuis ditulis di sini.
+ * Jawaban latihan ditulis di sini. Kunci dan penjelasan kuis TIDAK: adanya di config/kuis.php.
  *
  * File ini berupa .js (bukan .json) supaya website tetap jalan saat index.html
  * dibuka langsung dari folder (file://), tanpa server.
@@ -443,128 +443,129 @@ window.LOGIKAKU_DATA = {
 
   /* ---------- Kuis ----------
    * Seluruh 10 modul masing-masing memiliki 10 soal pilihan ganda (opsi 0-3).
-   * Kunci jawaban di server disimpan di config/kuis.php dan dijaga sinkron lewat tes.
+   * Kunci dan penjelasannya ada di config/kuis.php dengan urutan soal yang sama. Server mengirimnya
+   * setelah siswa menjawab. Versi demo menambahkannya saat dibangun (tools/kunci_demo.php).
    */
   kuis: {
     1: [
-      { soal: "Mana yang merupakan proposisi?", opsi: ["Ayo belajar!", "5 adalah bilangan genap.", "Apakah kamu lapar?", "Semoga lulus."], benar: 1, alasan: "\"5 adalah bilangan genap\" bisa dinilai (nilainya F), jadi proposisi.", topik: "Apa itu Proposisi?" },
-      { soal: "Kalimat \"x + 2 = 10\" termasuk…", opsi: ["Proposisi bernilai T", "Proposisi bernilai F", "Kalimat terbuka, bukan proposisi", "Kalimat perintah"], benar: 2, alasan: "Nilainya bergantung pada x, jadi kalimat terbuka.", topik: "Kalimat yang bukan proposisi" },
-      { soal: "Proposisi \"2 + 3 = 7\" bernilai…", opsi: ["T (benar)", "F (salah)", "Bukan proposisi", "T dan F"], benar: 1, alasan: "2 + 3 = 5, jadi pernyataan itu salah (F), tetapi tetap proposisi.", topik: "Apa itu Proposisi?" },
-      { soal: "Kalimat \"Tolong matikan komputer itu.\" termasuk…", opsi: ["Proposisi bernilai T", "Proposisi bernilai F", "Bukan proposisi, karena kalimat perintah", "Kalimat terbuka"], benar: 2, alasan: "Kalimat perintah tidak bisa dinilai benar atau salah.", topik: "Kalimat yang bukan proposisi" },
-      { soal: "Mana yang BUKAN proposisi?", opsi: ["Kabel UTP memiliki 8 inti kabel.", "Router adalah perangkat jaringan.", "1 byte sama dengan 8 bit.", "Berapa harga switch itu?"], benar: 3, alasan: "Kalimat tanya tidak bisa dinilai benar atau salah.", topik: "Kalimat yang bukan proposisi" },
-      { soal: "p: \"Kabel LAN memakai konektor RJ45.\" Maka p adalah…", opsi: ["Variabel proposisi bernilai T", "Variabel proposisi bernilai F", "Kalimat terbuka", "Operator logika"], benar: 0, alasan: "p menamai sebuah proposisi, dan isinya benar, jadi p = T.", topik: "Variabel proposisi" },
-      { soal: "Sebuah proposisi tidak boleh bernilai…", opsi: ["T saja", "F saja", "Salah", "T dan F sekaligus"], benar: 3, alasan: "Proposisi bernilai T atau F, tidak keduanya sekaligus.", topik: "Apa itu Proposisi?" },
-      { soal: "Kalimat \"y > 3\" bisa menjadi proposisi kalau…", opsi: ["Ditambah tanda seru", "Nilai y sudah ditentukan, misalnya y = 5", "Diubah menjadi pertanyaan", "Tidak pernah bisa"], benar: 1, alasan: "Setelah y diganti nilai, kalimatnya bisa dinilai: 5 > 3 bernilai T.", topik: "Kalimat yang bukan proposisi" },
-      { soal: "Huruf yang biasa dipakai sebagai variabel proposisi adalah…", opsi: ["T dan F", "p dan q", "∧ dan ∨", "1 dan 0"], benar: 1, alasan: "Proposisi diberi nama huruf kecil seperti p dan q.", topik: "Variabel proposisi" },
-      { soal: "\"Semoga jaringan sekolah cepat hari ini.\" termasuk…", opsi: ["Proposisi bernilai T", "Proposisi bernilai F", "Kalimat terbuka", "Bukan proposisi, karena kalimat harapan"], benar: 3, alasan: "Kalimat harapan tidak bisa dinilai benar atau salah.", topik: "Kalimat yang bukan proposisi" }
+      { soal: "Mana yang merupakan proposisi?", opsi: ["Ayo belajar!", "5 adalah bilangan genap.", "Apakah kamu lapar?", "Semoga lulus."], topik: "Apa itu Proposisi?" },
+      { soal: "Kalimat \"x + 2 = 10\" termasuk…", opsi: ["Proposisi bernilai T", "Proposisi bernilai F", "Kalimat terbuka, bukan proposisi", "Kalimat perintah"], topik: "Kalimat yang bukan proposisi" },
+      { soal: "Proposisi \"2 + 3 = 7\" bernilai…", opsi: ["T (benar)", "F (salah)", "Bukan proposisi", "T dan F"], topik: "Apa itu Proposisi?" },
+      { soal: "Kalimat \"Tolong matikan komputer itu.\" termasuk…", opsi: ["Proposisi bernilai T", "Proposisi bernilai F", "Bukan proposisi, karena kalimat perintah", "Kalimat terbuka"], topik: "Kalimat yang bukan proposisi" },
+      { soal: "Mana yang BUKAN proposisi?", opsi: ["Kabel UTP memiliki 8 inti kabel.", "Router adalah perangkat jaringan.", "1 byte sama dengan 8 bit.", "Berapa harga switch itu?"], topik: "Kalimat yang bukan proposisi" },
+      { soal: "p: \"Kabel LAN memakai konektor RJ45.\" Maka p adalah…", opsi: ["Variabel proposisi bernilai T", "Variabel proposisi bernilai F", "Kalimat terbuka", "Operator logika"], topik: "Variabel proposisi" },
+      { soal: "Sebuah proposisi tidak boleh bernilai…", opsi: ["T saja", "F saja", "Salah", "T dan F sekaligus"], topik: "Apa itu Proposisi?" },
+      { soal: "Kalimat \"y > 3\" bisa menjadi proposisi kalau…", opsi: ["Ditambah tanda seru", "Nilai y sudah ditentukan, misalnya y = 5", "Diubah menjadi pertanyaan", "Tidak pernah bisa"], topik: "Kalimat yang bukan proposisi" },
+      { soal: "Huruf yang biasa dipakai sebagai variabel proposisi adalah…", opsi: ["T dan F", "p dan q", "∧ dan ∨", "1 dan 0"], topik: "Variabel proposisi" },
+      { soal: "\"Semoga jaringan sekolah cepat hari ini.\" termasuk…", opsi: ["Proposisi bernilai T", "Proposisi bernilai F", "Kalimat terbuka", "Bukan proposisi, karena kalimat harapan"], topik: "Kalimat yang bukan proposisi" }
     ],
     2: [
-      { soal: "p = T dan q = F. Berapa nilai p ∨ q?", opsi: ["T", "F", "Tidak bisa ditentukan", "T dan F"], benar: 0, alasan: "OR bernilai T kalau minimal satu sisi T.", topik: "Operator OR" },
-      { soal: "Berapa nilai ¬F?", opsi: ["F", "T", "¬T", "Tidak ada"], benar: 1, alasan: "NOT membalik nilai: F jadi T.", topik: "Negasi (NOT)" },
-      { soal: "Kapan p ∧ q bernilai T?", opsi: ["Kalau salah satu T", "Kalau keduanya F", "Kalau keduanya T", "Selalu"], benar: 2, alasan: "AND hanya T jika kedua sisi T.", topik: "Operator AND" },
-      { soal: "p = T dan q = T. Berapa nilai p ∨ q?", opsi: ["F", "Tidak bisa ditentukan", "Bukan proposisi", "T"], benar: 3, alasan: "OR bersifat inklusif: kalau keduanya T, hasilnya tetap T.", topik: "Operator OR" },
-      { soal: "Kapan p ∨ q bernilai F?", opsi: ["Kalau p = T", "Kalau q = T", "Kalau p dan q sama-sama F", "Kalau p dan q sama-sama T"], benar: 2, alasan: "OR hanya F kalau kedua sisi F.", topik: "Operator OR" },
-      { soal: "p: \"Kabel terpasang\" bernilai T. Berapa nilai ¬p?", opsi: ["F", "T", "¬F", "Tidak bisa ditentukan"], benar: 0, alasan: "NOT membalik T menjadi F.", topik: "Negasi (NOT)" },
-      { soal: "Berapa nilai ¬¬T?", opsi: ["F", "¬T", "T", "Tidak ada"], benar: 2, alasan: "NOT dua kali mengembalikan nilai awal.", topik: "Negasi (NOT)" },
-      { soal: "Lampu hanya menyala kalau saklar A dan saklar B sama-sama dinyalakan. Operator yang cocok adalah…", opsi: ["AND", "OR", "NOT", "Implikasi"], benar: 0, alasan: "Dua-duanya harus T, persis aturan AND.", topik: "Operator AND" },
-      { soal: "p = F dan q = T. Berapa nilai p ∧ ¬q?", opsi: ["T", "F", "Tidak bisa ditentukan", "¬F"], benar: 1, alasan: "¬q = F, lalu F ∧ F = F.", topik: "Operator AND" },
-      { soal: "p = F dan q = F. Berapa nilai ¬p ∨ q?", opsi: ["F", "Tidak bisa ditentukan", "Bukan proposisi", "T"], benar: 3, alasan: "¬p = T, lalu T ∨ F = T.", topik: "Operator OR" }
+      { soal: "p = T dan q = F. Berapa nilai p ∨ q?", opsi: ["T", "F", "Tidak bisa ditentukan", "T dan F"], topik: "Operator OR" },
+      { soal: "Berapa nilai ¬F?", opsi: ["F", "T", "¬T", "Tidak ada"], topik: "Negasi (NOT)" },
+      { soal: "Kapan p ∧ q bernilai T?", opsi: ["Kalau salah satu T", "Kalau keduanya F", "Kalau keduanya T", "Selalu"], topik: "Operator AND" },
+      { soal: "p = T dan q = T. Berapa nilai p ∨ q?", opsi: ["F", "Tidak bisa ditentukan", "Bukan proposisi", "T"], topik: "Operator OR" },
+      { soal: "Kapan p ∨ q bernilai F?", opsi: ["Kalau p = T", "Kalau q = T", "Kalau p dan q sama-sama F", "Kalau p dan q sama-sama T"], topik: "Operator OR" },
+      { soal: "p: \"Kabel terpasang\" bernilai T. Berapa nilai ¬p?", opsi: ["F", "T", "¬F", "Tidak bisa ditentukan"], topik: "Negasi (NOT)" },
+      { soal: "Berapa nilai ¬¬T?", opsi: ["F", "¬T", "T", "Tidak ada"], topik: "Negasi (NOT)" },
+      { soal: "Lampu hanya menyala kalau saklar A dan saklar B sama-sama dinyalakan. Operator yang cocok adalah…", opsi: ["AND", "OR", "NOT", "Implikasi"], topik: "Operator AND" },
+      { soal: "p = F dan q = T. Berapa nilai p ∧ ¬q?", opsi: ["T", "F", "Tidak bisa ditentukan", "¬F"], topik: "Operator AND" },
+      { soal: "p = F dan q = F. Berapa nilai ¬p ∨ q?", opsi: ["F", "Tidak bisa ditentukan", "Bukan proposisi", "T"], topik: "Operator OR" }
     ],
     3: [
-      { soal: "Kapan p → q bernilai F?", opsi: ["p = T, q = T", "p = T, q = F", "p = F, q = T", "p = F, q = F"], benar: 1, alasan: "Janji hanya dilanggar kalau syarat terjadi tapi hasilnya tidak.", topik: "Implikasi" },
-      { soal: "p = F dan q = T. Nilai p ↔ q adalah…", opsi: ["T", "F", "Tidak bisa ditentukan", "Sama dengan p → q"], benar: 1, alasan: "Biimplikasi T hanya kalau nilai p dan q sama.", topik: "Biimplikasi" },
-      { soal: "p = F dan q = F. Nilai p → q adalah…", opsi: ["T", "F", "Tidak bisa ditentukan", "Bukan proposisi"], benar: 0, alasan: "Syaratnya tidak terjadi, jadi janji tidak dilanggar.", topik: "Implikasi" },
-      { soal: "p = T dan q = T. Nilai p → q adalah…", opsi: ["F", "Tidak bisa ditentukan", "T", "Bukan proposisi"], benar: 2, alasan: "Syarat terjadi dan hasilnya juga terjadi, jadi janji ditepati.", topik: "Implikasi" },
-      { soal: "\"Kalau kamu lulus kuis, kamu dapat lencana.\" Kapan janji ini dilanggar?", opsi: ["Tidak lulus, tidak dapat lencana", "Tidak lulus, tapi dapat lencana", "Lulus dan dapat lencana", "Lulus, tapi tidak dapat lencana"], benar: 3, alasan: "Dilanggar hanya kalau syaratnya terjadi (lulus) tetapi hasilnya tidak (tidak dapat lencana).", topik: "Implikasi" },
-      { soal: "p ↔ q bernilai T kalau…", opsi: ["p dan q nilainya sama", "p bernilai T", "q bernilai F", "p dan q nilainya berbeda"], benar: 0, alasan: "Biimplikasi T kalau p dan q kembar.", topik: "Biimplikasi" },
-      { soal: "p = T dan q = F. Nilai p ↔ q adalah…", opsi: ["T", "F", "Sama dengan p", "Tidak bisa ditentukan"], benar: 1, alasan: "Nilai p dan q berbeda, jadi F.", topik: "Biimplikasi" },
-      { soal: "Kontraposisi dari p → q adalah…", opsi: ["q → p", "¬p → ¬q", "¬q → ¬p", "p ↔ q"], benar: 2, alasan: "Tukar posisi p dan q, lalu beri NOT pada keduanya.", topik: "Kontraposisi" },
-      { soal: "Kontraposisi dari \"Kalau hujan, jalan basah\" adalah…", opsi: ["Kalau jalan basah, hujan", "Kalau tidak hujan, jalan tidak basah", "Kalau hujan, jalan tidak basah", "Kalau jalan tidak basah, tidak hujan"], benar: 3, alasan: "¬q → ¬p: kalau jalan tidak basah, tidak hujan.", topik: "Kontraposisi" },
-      { soal: "Ekspresi yang nilainya selalu sama dengan p → q adalah…", opsi: ["q → p", "¬q → ¬p", "¬p → ¬q", "p ∧ q"], benar: 1, alasan: "Hanya kontraposisi yang selalu sama nilainya dengan implikasi.", topik: "Kontraposisi" }
+      { soal: "Kapan p → q bernilai F?", opsi: ["p = T, q = T", "p = T, q = F", "p = F, q = T", "p = F, q = F"], topik: "Implikasi" },
+      { soal: "p = F dan q = T. Nilai p ↔ q adalah…", opsi: ["T", "F", "Tidak bisa ditentukan", "Sama dengan p → q"], topik: "Biimplikasi" },
+      { soal: "p = F dan q = F. Nilai p → q adalah…", opsi: ["T", "F", "Tidak bisa ditentukan", "Bukan proposisi"], topik: "Implikasi" },
+      { soal: "p = T dan q = T. Nilai p → q adalah…", opsi: ["F", "Tidak bisa ditentukan", "T", "Bukan proposisi"], topik: "Implikasi" },
+      { soal: "\"Kalau kamu lulus kuis, kamu dapat lencana.\" Kapan janji ini dilanggar?", opsi: ["Tidak lulus, tidak dapat lencana", "Tidak lulus, tapi dapat lencana", "Lulus dan dapat lencana", "Lulus, tapi tidak dapat lencana"], topik: "Implikasi" },
+      { soal: "p ↔ q bernilai T kalau…", opsi: ["p dan q nilainya sama", "p bernilai T", "q bernilai F", "p dan q nilainya berbeda"], topik: "Biimplikasi" },
+      { soal: "p = T dan q = F. Nilai p ↔ q adalah…", opsi: ["T", "F", "Sama dengan p", "Tidak bisa ditentukan"], topik: "Biimplikasi" },
+      { soal: "Kontraposisi dari p → q adalah…", opsi: ["q → p", "¬p → ¬q", "¬q → ¬p", "p ↔ q"], topik: "Kontraposisi" },
+      { soal: "Kontraposisi dari \"Kalau hujan, jalan basah\" adalah…", opsi: ["Kalau jalan basah, hujan", "Kalau tidak hujan, jalan tidak basah", "Kalau hujan, jalan tidak basah", "Kalau jalan tidak basah, tidak hujan"], topik: "Kontraposisi" },
+      { soal: "Ekspresi yang nilainya selalu sama dengan p → q adalah…", opsi: ["q → p", "¬q → ¬p", "¬p → ¬q", "p ∧ q"], topik: "Kontraposisi" }
     ],
     4: [
-      { soal: "Berapa baris tabel kebenaran untuk 2 variabel?", opsi: ["2", "4", "6", "8"], benar: 1, alasan: "2 × 2 = 4 kemungkinan.", topik: "Menghitung jumlah baris" },
-      { soal: "Berapa baris tabel kebenaran untuk 3 variabel (p, q, r)?", opsi: ["3", "6", "8", "9"], benar: 2, alasan: "2 × 2 × 2 = 8 kemungkinan.", topik: "Menghitung jumlah baris" },
-      { soal: "Jika p = T dan q = F, berapa nilai dari p ∧ q?", opsi: ["T (benar)", "F (salah)", "Tidak bisa ditentukan", "T dan F sekaligus"], benar: 1, alasan: "AND (∧) hanya bernilai T kalau p dan q sama-sama T, padahal q = F.", topik: "Apa itu Tabel Kebenaran?" },
-      { soal: "Di tabel p ∨ q, berapa baris yang bernilai T?", opsi: ["1", "2", "3", "4"], benar: 2, alasan: "OR hanya F di baris p = F dan q = F. Tiga baris lainnya T.", topik: "Apa itu Tabel Kebenaran?" },
-      { soal: "Urutan baris yang dianjurkan untuk 2 variabel adalah…", opsi: ["TT, TF, FT, FF", "FF, TT, TF, FT", "TF, FT, TT, FF", "Bebas, asal 3 baris"], benar: 0, alasan: "Mulai dari TT, TF, FT, lalu FF supaya tidak ada yang terlewat.", topik: "Apa itu Tabel Kebenaran?" },
-      { soal: "Jika p = F, berapa nilai ¬p?", opsi: ["F", "¬T", "Tidak bisa ditentukan", "T"], benar: 3, alasan: "NOT membalik nilai: F jadi T.", topik: "Apa itu Tabel Kebenaran?" },
-      { soal: "Berapa nilai ¬(p ∨ q) saat p = F dan q = F?", opsi: ["F", "Tidak bisa ditentukan", "Sama dengan p", "T"], benar: 3, alasan: "p ∨ q = F, lalu NOT membaliknya menjadi T.", topik: "Menghitung jumlah baris" },
-      { soal: "Di tabel p ∧ q, berapa baris yang bernilai F?", opsi: ["1", "2", "3", "4"], benar: 2, alasan: "AND hanya T di baris TT. Tiga baris lainnya F.", topik: "Apa itu Tabel Kebenaran?" },
-      { soal: "Kolom bantu di tabel kebenaran dipakai untuk…", opsi: ["Menghias tabel", "Menghitung bagian ekspresi sebelum hasil akhir", "Menambah variabel", "Mengganti kolom p"], benar: 1, alasan: "Kolom bantu seperti ¬p dihitung dulu supaya hasil akhir lebih mudah.", topik: "Menghitung jumlah baris" },
-      { soal: "p = T dan q = T. Berapa nilai (p ∨ q) ∧ ¬p?", opsi: ["T", "Tidak bisa ditentukan", "T dan F", "F"], benar: 3, alasan: "p ∨ q = T, ¬p = F, jadi T ∧ F = F.", topik: "Menghitung jumlah baris" }
+      { soal: "Berapa baris tabel kebenaran untuk 2 variabel?", opsi: ["2", "4", "6", "8"], topik: "Menghitung jumlah baris" },
+      { soal: "Berapa baris tabel kebenaran untuk 3 variabel (p, q, r)?", opsi: ["3", "6", "8", "9"], topik: "Menghitung jumlah baris" },
+      { soal: "Jika p = T dan q = F, berapa nilai dari p ∧ q?", opsi: ["T (benar)", "F (salah)", "Tidak bisa ditentukan", "T dan F sekaligus"], topik: "Apa itu Tabel Kebenaran?" },
+      { soal: "Di tabel p ∨ q, berapa baris yang bernilai T?", opsi: ["1", "2", "3", "4"], topik: "Apa itu Tabel Kebenaran?" },
+      { soal: "Urutan baris yang dianjurkan untuk 2 variabel adalah…", opsi: ["TT, TF, FT, FF", "FF, TT, TF, FT", "TF, FT, TT, FF", "Bebas, asal 3 baris"], topik: "Apa itu Tabel Kebenaran?" },
+      { soal: "Jika p = F, berapa nilai ¬p?", opsi: ["F", "¬T", "Tidak bisa ditentukan", "T"], topik: "Apa itu Tabel Kebenaran?" },
+      { soal: "Berapa nilai ¬(p ∨ q) saat p = F dan q = F?", opsi: ["F", "Tidak bisa ditentukan", "Sama dengan p", "T"], topik: "Menghitung jumlah baris" },
+      { soal: "Di tabel p ∧ q, berapa baris yang bernilai F?", opsi: ["1", "2", "3", "4"], topik: "Apa itu Tabel Kebenaran?" },
+      { soal: "Kolom bantu di tabel kebenaran dipakai untuk…", opsi: ["Menghias tabel", "Menghitung bagian ekspresi sebelum hasil akhir", "Menambah variabel", "Mengganti kolom p"], topik: "Menghitung jumlah baris" },
+      { soal: "p = T dan q = T. Berapa nilai (p ∨ q) ∧ ¬p?", opsi: ["T", "Tidak bisa ditentukan", "T dan F", "F"], topik: "Menghitung jumlah baris" }
     ],
     5: [
-      { soal: "¬(p ∧ q) ekuivalen dengan…", opsi: ["¬p ∧ ¬q", "¬p ∨ ¬q", "p ∨ q", "p ∧ ¬q"], benar: 1, alasan: "Hukum De Morgan: AND berganti OR saat NOT masuk ke dalam kurung.", topik: "Hukum De Morgan" },
-      { soal: "¬(p ∨ q) ekuivalen dengan…", opsi: ["¬p ∧ ¬q", "¬p ∨ ¬q", "p ∧ q", "¬p ∨ q"], benar: 0, alasan: "OR berganti AND saat NOT masuk ke dalam kurung.", topik: "Hukum De Morgan" },
-      { soal: "Dua ekspresi disebut ekuivalen kalau…", opsi: ["Hurufnya sama", "Nilainya sama di setiap baris", "Panjangnya sama", "Sama-sama bernilai T"], benar: 1, alasan: "Ekuivalen berarti nilainya selalu sama di setiap baris tabel kebenaran.", topik: "Ekuivalensi" },
-      { soal: "¬¬p ekuivalen dengan…", opsi: ["¬p", "p ∧ ¬p", "T", "p"], benar: 3, alasan: "Negasi ganda membatalkan dirinya sendiri.", topik: "Hukum logika lainnya" },
-      { soal: "p ∧ q ekuivalen dengan…", opsi: ["q ∧ p", "p ∨ q", "¬p ∧ ¬q", "q → p"], benar: 0, alasan: "Urutan pada AND boleh ditukar (komutatif).", topik: "Hukum logika lainnya" },
-      { soal: "p → q ekuivalen dengan…", opsi: ["p ∧ ¬q", "q → p", "¬p ∨ q", "¬p ∧ q"], benar: 2, alasan: "Kolom p → q dan ¬p ∨ q sama di keempat baris.", topik: "Hukum logika lainnya" },
-      { soal: "Negasi dari \"Saya membawa laptop dan charger\" adalah…", opsi: ["Saya tidak membawa laptop dan tidak membawa charger", "Saya tidak membawa laptop atau tidak membawa charger", "Saya membawa laptop atau charger", "Saya tidak membawa laptop"], benar: 1, alasan: "De Morgan: ¬(p ∧ q) ≡ ¬p ∨ ¬q, jadi \"dan\" berganti \"atau\".", topik: "Hukum De Morgan" },
-      { soal: "Negasi dari \"Wi-Fi menyala atau kabel LAN tersambung\" adalah…", opsi: ["Wi-Fi tidak menyala atau kabel LAN tidak tersambung", "Wi-Fi menyala dan kabel LAN tersambung", "Wi-Fi tidak menyala dan kabel LAN tidak tersambung", "Kabel LAN tidak tersambung"], benar: 2, alasan: "De Morgan: ¬(p ∨ q) ≡ ¬p ∧ ¬q, jadi \"atau\" berganti \"dan\".", topik: "Hukum De Morgan" },
-      { soal: "Cara paling pasti membuktikan dua ekspresi ekuivalen adalah…", opsi: ["Mencoba satu baris saja", "Menghitung jumlah hurufnya", "Melihat operatornya sama atau tidak", "Membandingkan kolom keduanya di tabel kebenaran"], benar: 3, alasan: "Semua baris harus dicek. Satu baris berbeda berarti tidak ekuivalen.", topik: "Ekuivalensi" },
-      { soal: "p = T dan q = F. Nilai ¬(p ∧ q) dan ¬p ∨ ¬q berturut-turut adalah…", opsi: ["T dan T", "T dan F", "F dan T", "F dan F"], benar: 0, alasan: "p ∧ q = F sehingga ¬(p ∧ q) = T. ¬p ∨ ¬q = F ∨ T = T. Sama, sesuai De Morgan.", topik: "Hukum De Morgan" }
+      { soal: "¬(p ∧ q) ekuivalen dengan…", opsi: ["¬p ∧ ¬q", "¬p ∨ ¬q", "p ∨ q", "p ∧ ¬q"], topik: "Hukum De Morgan" },
+      { soal: "¬(p ∨ q) ekuivalen dengan…", opsi: ["¬p ∧ ¬q", "¬p ∨ ¬q", "p ∧ q", "¬p ∨ q"], topik: "Hukum De Morgan" },
+      { soal: "Dua ekspresi disebut ekuivalen kalau…", opsi: ["Hurufnya sama", "Nilainya sama di setiap baris", "Panjangnya sama", "Sama-sama bernilai T"], topik: "Ekuivalensi" },
+      { soal: "¬¬p ekuivalen dengan…", opsi: ["¬p", "p ∧ ¬p", "T", "p"], topik: "Hukum logika lainnya" },
+      { soal: "p ∧ q ekuivalen dengan…", opsi: ["q ∧ p", "p ∨ q", "¬p ∧ ¬q", "q → p"], topik: "Hukum logika lainnya" },
+      { soal: "p → q ekuivalen dengan…", opsi: ["p ∧ ¬q", "q → p", "¬p ∨ q", "¬p ∧ q"], topik: "Hukum logika lainnya" },
+      { soal: "Negasi dari \"Saya membawa laptop dan charger\" adalah…", opsi: ["Saya tidak membawa laptop dan tidak membawa charger", "Saya tidak membawa laptop atau tidak membawa charger", "Saya membawa laptop atau charger", "Saya tidak membawa laptop"], topik: "Hukum De Morgan" },
+      { soal: "Negasi dari \"Wi-Fi menyala atau kabel LAN tersambung\" adalah…", opsi: ["Wi-Fi tidak menyala atau kabel LAN tidak tersambung", "Wi-Fi menyala dan kabel LAN tersambung", "Wi-Fi tidak menyala dan kabel LAN tidak tersambung", "Kabel LAN tidak tersambung"], topik: "Hukum De Morgan" },
+      { soal: "Cara paling pasti membuktikan dua ekspresi ekuivalen adalah…", opsi: ["Mencoba satu baris saja", "Menghitung jumlah hurufnya", "Melihat operatornya sama atau tidak", "Membandingkan kolom keduanya di tabel kebenaran"], topik: "Ekuivalensi" },
+      { soal: "p = T dan q = F. Nilai ¬(p ∧ q) dan ¬p ∨ ¬q berturut-turut adalah…", opsi: ["T dan T", "T dan F", "F dan T", "F dan F"], topik: "Hukum De Morgan" }
     ],
     6: [
-      { soal: "Memecah masalah besar menjadi langkah kecil disebut…", opsi: ["Abstraksi", "Dekomposisi", "Algoritma", "Debugging"], benar: 1, alasan: "Dekomposisi = memecah masalah menjadi bagian kecil.", topik: "Dekomposisi" },
-      { soal: "Langkah pertama memasang konektor LAN adalah…", opsi: ["Kupas kulit luar kabel", "Jepit konektor", "Potong rata ujung kabel", "Masukkan ke konektor"], benar: 0, alasan: "Kabel harus dikupas dulu sebelum diurutkan.", topik: "Dekomposisi" },
-      { soal: "Ciri langkah algoritma yang baik adalah…", opsi: ["Acak", "Sepanjang mungkin", "Urut dan jelas", "Tanpa akhir"], benar: 2, alasan: "Langkah yang baik itu urut, jelas, dan ada akhirnya.", topik: "Abstraksi dan algoritma" },
-      { soal: "Mengabaikan detail yang tidak penting untuk menyelesaikan masalah disebut…", opsi: ["Dekomposisi", "Pengenalan pola", "Algoritma", "Abstraksi"], benar: 3, alasan: "Abstraksi = fokus pada yang penting saja.", topik: "Abstraksi dan algoritma" },
-      { soal: "Kabel straight dan cross dibuat dengan langkah yang hampir sama. Menyadari kesamaan ini disebut…", opsi: ["Abstraksi", "Pengenalan pola", "Debugging", "Dekomposisi"], benar: 1, alasan: "Pengenalan pola = melihat kesamaan dengan masalah lain.", topik: "Pengenalan pola" },
-      { soal: "Untuk menghitung rata-rata nilai kelas, informasi mana yang TIDAK penting?", opsi: ["Nilai setiap siswa", "Jumlah siswa", "Warna seragam siswa", "Rumus rata-rata"], benar: 2, alasan: "Warna seragam tidak memengaruhi rata-rata, jadi diabaikan (abstraksi).", topik: "Abstraksi dan algoritma" },
-      { soal: "Urutan langkah yang jelas dan berakhir untuk menyelesaikan masalah disebut…", opsi: ["Algoritma", "Pola", "Variabel", "Data"], benar: 0, alasan: "Itulah pengertian algoritma.", topik: "Abstraksi dan algoritma" },
-      { soal: "\"Membuat website sekolah\" dipecah jadi desain, menulis isi, membuat halaman, lalu uji coba. Ini contoh…", opsi: ["Abstraksi", "Pengenalan pola", "Dekomposisi", "Perulangan"], benar: 2, alasan: "Masalah besar dipecah menjadi bagian kecil.", topik: "Dekomposisi" },
-      { soal: "Kenapa pengenalan pola berguna?", opsi: ["Supaya langkahnya makin panjang", "Supaya cara lama bisa dipakai lagi untuk masalah yang mirip", "Supaya tidak perlu algoritma", "Supaya detail penting dibuang"], benar: 1, alasan: "Kalau polanya sama, solusi lama bisa dipakai lagi sehingga lebih cepat.", topik: "Pengenalan pola" },
-      { soal: "Dalam algoritma membuka website, \"Buka browser\" harus dilakukan sebelum…", opsi: ["Nyalakan komputer", "Colokkan kabel listrik", "Tekan tombol power", "Ketik alamat website"], benar: 3, alasan: "Alamat website diketik di browser, jadi browser dibuka lebih dulu.", topik: "Abstraksi dan algoritma" }
+      { soal: "Memecah masalah besar menjadi langkah kecil disebut…", opsi: ["Abstraksi", "Dekomposisi", "Algoritma", "Debugging"], topik: "Dekomposisi" },
+      { soal: "Langkah pertama memasang konektor LAN adalah…", opsi: ["Kupas kulit luar kabel", "Jepit konektor", "Potong rata ujung kabel", "Masukkan ke konektor"], topik: "Dekomposisi" },
+      { soal: "Ciri langkah algoritma yang baik adalah…", opsi: ["Acak", "Sepanjang mungkin", "Urut dan jelas", "Tanpa akhir"], topik: "Abstraksi dan algoritma" },
+      { soal: "Mengabaikan detail yang tidak penting untuk menyelesaikan masalah disebut…", opsi: ["Dekomposisi", "Pengenalan pola", "Algoritma", "Abstraksi"], topik: "Abstraksi dan algoritma" },
+      { soal: "Kabel straight dan cross dibuat dengan langkah yang hampir sama. Menyadari kesamaan ini disebut…", opsi: ["Abstraksi", "Pengenalan pola", "Debugging", "Dekomposisi"], topik: "Pengenalan pola" },
+      { soal: "Untuk menghitung rata-rata nilai kelas, informasi mana yang TIDAK penting?", opsi: ["Nilai setiap siswa", "Jumlah siswa", "Warna seragam siswa", "Rumus rata-rata"], topik: "Abstraksi dan algoritma" },
+      { soal: "Urutan langkah yang jelas dan berakhir untuk menyelesaikan masalah disebut…", opsi: ["Algoritma", "Pola", "Variabel", "Data"], topik: "Abstraksi dan algoritma" },
+      { soal: "\"Membuat website sekolah\" dipecah jadi desain, menulis isi, membuat halaman, lalu uji coba. Ini contoh…", opsi: ["Abstraksi", "Pengenalan pola", "Dekomposisi", "Perulangan"], topik: "Dekomposisi" },
+      { soal: "Kenapa pengenalan pola berguna?", opsi: ["Supaya langkahnya makin panjang", "Supaya cara lama bisa dipakai lagi untuk masalah yang mirip", "Supaya tidak perlu algoritma", "Supaya detail penting dibuang"], topik: "Pengenalan pola" },
+      { soal: "Dalam algoritma membuka website, \"Buka browser\" harus dilakukan sebelum…", opsi: ["Nyalakan komputer", "Colokkan kabel listrik", "Tekan tombol power", "Ketik alamat website"], topik: "Abstraksi dan algoritma" }
     ],
     7: [
-      { soal: "Bentuk belah ketupat di flowchart berarti…", opsi: ["Mulai", "Proses", "Keputusan", "Input"], benar: 2, alasan: "Belah ketupat = keputusan, dengan jalan Ya dan Tidak.", topik: "Simbol flowchart" },
-      { soal: "Bentuk jajar genjang dipakai untuk…", opsi: ["Input atau output", "Keputusan", "Selesai", "Panah"], benar: 0, alasan: "Jajar genjang = input atau output.", topik: "Simbol flowchart" },
-      { soal: "Flowchart selalu diawali dengan…", opsi: ["Keputusan", "Mulai", "Proses", "Output"], benar: 1, alasan: "Setiap flowchart dimulai dari Mulai.", topik: "Simbol flowchart" },
-      { soal: "Simbol persegi panjang dipakai untuk…", opsi: ["Keputusan", "Input", "Mulai", "Proses, misalnya menghitung"], benar: 3, alasan: "Persegi panjang = proses.", topik: "Simbol flowchart" },
-      { soal: "Langkah \"luas ← panjang × lebar\" digambar dengan simbol…", opsi: ["Proses (persegi panjang)", "Keputusan (belah ketupat)", "Terminal (kapsul)", "Input/output (jajar genjang)"], benar: 0, alasan: "Menghitung adalah proses.", topik: "Alur berurutan" },
-      { soal: "Langkah \"Input panjang dan lebar\" digambar dengan simbol…", opsi: ["Proses", "Input/output (jajar genjang)", "Keputusan", "Terminal"], benar: 1, alasan: "Menerima input memakai jajar genjang.", topik: "Simbol flowchart" },
-      { soal: "Berapa jalan keluar dari simbol keputusan?", opsi: ["Satu", "Tiga", "Dua: Ya dan Tidak", "Tidak ada"], benar: 2, alasan: "Keputusan selalu punya jalan Ya dan Tidak.", topik: "Keputusan di flowchart" },
-      { soal: "Flowchart dibaca dengan mengikuti…", opsi: ["Warna simbol", "Ukuran simbol", "Urutan abjad", "Arah panah"], benar: 3, alasan: "Panah menunjukkan langkah berikutnya.", topik: "Alur berurutan" },
-      { soal: "n = 7. Di keputusan \"n mod 2 = 0?\", jalur yang diambil adalah…", opsi: ["Ya, lalu tampilkan \"Genap\"", "Tidak, lalu tampilkan \"Ganjil\"", "Kedua jalur", "Flowchart berhenti"], benar: 1, alasan: "7 mod 2 = 1, bukan 0, jadi jawabannya Tidak.", topik: "Keputusan di flowchart" },
-      { soal: "Panjang = 5 dan lebar = 3. Output flowchart luas persegi panjang adalah…", opsi: ["15", "8", "53", "2"], benar: 0, alasan: "luas = 5 × 3 = 15.", topik: "Alur berurutan" }
+      { soal: "Bentuk belah ketupat di flowchart berarti…", opsi: ["Mulai", "Proses", "Keputusan", "Input"], topik: "Simbol flowchart" },
+      { soal: "Bentuk jajar genjang dipakai untuk…", opsi: ["Input atau output", "Keputusan", "Selesai", "Panah"], topik: "Simbol flowchart" },
+      { soal: "Flowchart selalu diawali dengan…", opsi: ["Keputusan", "Mulai", "Proses", "Output"], topik: "Simbol flowchart" },
+      { soal: "Simbol persegi panjang dipakai untuk…", opsi: ["Keputusan", "Input", "Mulai", "Proses, misalnya menghitung"], topik: "Simbol flowchart" },
+      { soal: "Langkah \"luas ← panjang × lebar\" digambar dengan simbol…", opsi: ["Proses (persegi panjang)", "Keputusan (belah ketupat)", "Terminal (kapsul)", "Input/output (jajar genjang)"], topik: "Alur berurutan" },
+      { soal: "Langkah \"Input panjang dan lebar\" digambar dengan simbol…", opsi: ["Proses", "Input/output (jajar genjang)", "Keputusan", "Terminal"], topik: "Simbol flowchart" },
+      { soal: "Berapa jalan keluar dari simbol keputusan?", opsi: ["Satu", "Tiga", "Dua: Ya dan Tidak", "Tidak ada"], topik: "Keputusan di flowchart" },
+      { soal: "Flowchart dibaca dengan mengikuti…", opsi: ["Warna simbol", "Ukuran simbol", "Urutan abjad", "Arah panah"], topik: "Alur berurutan" },
+      { soal: "n = 7. Di keputusan \"n mod 2 = 0?\", jalur yang diambil adalah…", opsi: ["Ya, lalu tampilkan \"Genap\"", "Tidak, lalu tampilkan \"Ganjil\"", "Kedua jalur", "Flowchart berhenti"], topik: "Keputusan di flowchart" },
+      { soal: "Panjang = 5 dan lebar = 3. Output flowchart luas persegi panjang adalah…", opsi: ["15", "8", "53", "2"], topik: "Alur berurutan" }
     ],
     8: [
-      { soal: "Setelah total ← 2 lalu total ← total + 3, nilai total adalah…", opsi: ["2", "3", "5", "23"], benar: 2, alasan: "Nilai lama 2 ditambah 3, hasilnya 5.", topik: "Variabel dan penugasan" },
-      { soal: "Tanda ← pada pseudocode berarti…", opsi: ["Lebih kecil", "Isi dengan", "Kembali", "Sama dengan"], benar: 1, alasan: "← berarti mengisi variabel dengan nilai.", topik: "Variabel dan penugasan" },
-      { soal: "Variabel adalah…", opsi: ["Kotak penyimpan nilai", "Perintah cetak", "Jenis perulangan", "Bentuk flowchart"], benar: 0, alasan: "Variabel menyimpan nilai yang bisa berubah.", topik: "Variabel dan penugasan" },
-      { soal: "Perintah pseudocode untuk menampilkan nilai ke layar adalah…", opsi: ["BACA", "SIMPAN", "ULANG", "TULIS"], benar: 3, alasan: "TULIS menampilkan output.", topik: "Apa itu pseudocode?" },
-      { soal: "Perintah BACA nama dipakai untuk…", opsi: ["Menampilkan nama", "Menerima input dan menyimpannya di variabel nama", "Menghapus nama", "Mengulang nama"], benar: 1, alasan: "BACA menerima input dari pengguna.", topik: "Apa itu pseudocode?" },
-      { soal: "a ← 3, lalu b ← a + 2, lalu a ← b × 2. Berapa nilai a di akhir?", opsi: ["3", "5", "10", "6"], benar: 2, alasan: "b = 5, lalu a = 5 × 2 = 10.", topik: "Menelusuri nilai variabel" },
-      { soal: "x ← 4 lalu x ← 9. Nilai x sekarang…", opsi: ["9", "4", "13", "4 dan 9"], benar: 0, alasan: "Variabel hanya menyimpan nilai terakhir.", topik: "Menelusuri nilai variabel" },
-      { soal: "Pseudocode dibaca dengan urutan…", opsi: ["Dari bawah ke atas", "Acak", "Dari baris terpanjang", "Dari atas ke bawah, satu baris satu langkah"], benar: 3, alasan: "Setiap baris dijalankan berurutan dari atas.", topik: "Apa itu pseudocode?" },
-      { soal: "a ← 2, b ← 5, a ← a + b, b ← a − 1. Nilai b di akhir adalah…", opsi: ["5", "6", "7", "4"], benar: 1, alasan: "a menjadi 7, lalu b = 7 − 1 = 6.", topik: "Menelusuri nilai variabel" },
-      { soal: "Tabel penelusuran (trace table) dipakai untuk…", opsi: ["Mencatat nilai setiap variabel setelah setiap baris", "Menggambar flowchart", "Menghitung jumlah baris kode", "Mengganti nama variabel"], benar: 0, alasan: "Dengan mencatat nilai baris demi baris, hasil pseudocode bisa diketahui dengan pasti.", topik: "Menelusuri nilai variabel" }
+      { soal: "Setelah total ← 2 lalu total ← total + 3, nilai total adalah…", opsi: ["2", "3", "5", "23"], topik: "Variabel dan penugasan" },
+      { soal: "Tanda ← pada pseudocode berarti…", opsi: ["Lebih kecil", "Isi dengan", "Kembali", "Sama dengan"], topik: "Variabel dan penugasan" },
+      { soal: "Variabel adalah…", opsi: ["Kotak penyimpan nilai", "Perintah cetak", "Jenis perulangan", "Bentuk flowchart"], topik: "Variabel dan penugasan" },
+      { soal: "Perintah pseudocode untuk menampilkan nilai ke layar adalah…", opsi: ["BACA", "SIMPAN", "ULANG", "TULIS"], topik: "Apa itu pseudocode?" },
+      { soal: "Perintah BACA nama dipakai untuk…", opsi: ["Menampilkan nama", "Menerima input dan menyimpannya di variabel nama", "Menghapus nama", "Mengulang nama"], topik: "Apa itu pseudocode?" },
+      { soal: "a ← 3, lalu b ← a + 2, lalu a ← b × 2. Berapa nilai a di akhir?", opsi: ["3", "5", "10", "6"], topik: "Menelusuri nilai variabel" },
+      { soal: "x ← 4 lalu x ← 9. Nilai x sekarang…", opsi: ["9", "4", "13", "4 dan 9"], topik: "Menelusuri nilai variabel" },
+      { soal: "Pseudocode dibaca dengan urutan…", opsi: ["Dari bawah ke atas", "Acak", "Dari baris terpanjang", "Dari atas ke bawah, satu baris satu langkah"], topik: "Apa itu pseudocode?" },
+      { soal: "a ← 2, b ← 5, a ← a + b, b ← a − 1. Nilai b di akhir adalah…", opsi: ["5", "6", "7", "4"], topik: "Menelusuri nilai variabel" },
+      { soal: "Tabel penelusuran (trace table) dipakai untuk…", opsi: ["Mencatat nilai setiap variabel setelah setiap baris", "Menggambar flowchart", "Menghitung jumlah baris kode", "Mengganti nama variabel"], topik: "Menelusuri nilai variabel" }
     ],
     9: [
-      { soal: "JIKA nilai ≥ 70 MAKA TULIS \"Lulus\". Jika nilai = 70, keluarannya…", opsi: ["Lulus", "Belum lulus", "Tidak ada", "Error"], benar: 0, alasan: "70 ≥ 70 bernilai T, jadi cabang JIKA dijalankan.", topik: "JIKA dan SELAIN ITU" },
-      { soal: "Berapa jalur yang dijalankan dalam satu percabangan JIKA/SELAIN ITU?", opsi: ["Nol", "Satu", "Dua", "Semua"], benar: 1, alasan: "Hanya satu jalur yang dijalankan.", topik: "JIKA dan SELAIN ITU" },
-      { soal: "Bagian SELAIN ITU dijalankan kalau syaratnya…", opsi: ["T", "Kosong", "F", "Selalu"], benar: 2, alasan: "SELAIN ITU dijalankan saat syarat JIKA bernilai F.", topik: "JIKA dan SELAIN ITU" },
-      { soal: "Syarat \"suhu > 30\" saat suhu = 30 bernilai…", opsi: ["T", "Tidak bisa ditentukan", "30", "F"], benar: 3, alasan: "30 tidak lebih besar dari 30. Kalau ingin termasuk 30, pakai ≥.", topik: "Syarat dan operator perbandingan" },
-      { soal: "Operator ≠ berarti…", opsi: ["Tidak sama dengan", "Lebih kecil", "Sama dengan", "Lebih besar atau sama dengan"], benar: 0, alasan: "≠ dibaca \"tidak sama dengan\".", topik: "Syarat dan operator perbandingan" },
-      { soal: "Syarat \"nilai ≥ 70 AND hadir ≥ 80\" bernilai T kalau…", opsi: ["Salah satu syarat T", "Kedua syarat T", "Kedua syarat F", "Selalu T"], benar: 1, alasan: "AND hanya T kalau kedua sisi T.", topik: "Syarat dan operator perbandingan" },
-      { soal: "Dengan aturan predikat ≥ 90 A, ≥ 80 B, ≥ 70 C, selain itu D, nilai 85 mendapat…", opsi: ["A", "C", "B", "D"], benar: 2, alasan: "85 tidak ≥ 90, tetapi ≥ 80, jadi B.", topik: "Percabangan bertingkat" },
-      { soal: "Dengan aturan predikat ≥ 90 A, ≥ 80 B, ≥ 70 C, selain itu D, nilai 65 mendapat…", opsi: ["A", "B", "C", "D"], benar: 3, alasan: "Semua syarat F, jadi jalur SELAIN ITU: D.", topik: "Percabangan bertingkat" },
-      { soal: "Pada percabangan bertingkat, syarat diperiksa…", opsi: ["Semuanya sekaligus", "Dari bawah ke atas", "Dari atas, berhenti di syarat pertama yang T", "Secara acak"], benar: 2, alasan: "Begitu satu syarat T, jalurnya dijalankan dan sisanya dilewati.", topik: "Percabangan bertingkat" },
-      { soal: "JIKA stok = 0 MAKA TULIS \"Habis\" SELAIN ITU TULIS \"Tersedia\". Jika stok = 12, keluarannya…", opsi: ["Tersedia", "Habis", "12", "Tidak ada"], benar: 0, alasan: "12 = 0 bernilai F, jadi jalur SELAIN ITU dijalankan.", topik: "JIKA dan SELAIN ITU" }
+      { soal: "JIKA nilai ≥ 70 MAKA TULIS \"Lulus\". Jika nilai = 70, keluarannya…", opsi: ["Lulus", "Belum lulus", "Tidak ada", "Error"], topik: "JIKA dan SELAIN ITU" },
+      { soal: "Berapa jalur yang dijalankan dalam satu percabangan JIKA/SELAIN ITU?", opsi: ["Nol", "Satu", "Dua", "Semua"], topik: "JIKA dan SELAIN ITU" },
+      { soal: "Bagian SELAIN ITU dijalankan kalau syaratnya…", opsi: ["T", "Kosong", "F", "Selalu"], topik: "JIKA dan SELAIN ITU" },
+      { soal: "Syarat \"suhu > 30\" saat suhu = 30 bernilai…", opsi: ["T", "Tidak bisa ditentukan", "30", "F"], topik: "Syarat dan operator perbandingan" },
+      { soal: "Operator ≠ berarti…", opsi: ["Tidak sama dengan", "Lebih kecil", "Sama dengan", "Lebih besar atau sama dengan"], topik: "Syarat dan operator perbandingan" },
+      { soal: "Syarat \"nilai ≥ 70 AND hadir ≥ 80\" bernilai T kalau…", opsi: ["Salah satu syarat T", "Kedua syarat T", "Kedua syarat F", "Selalu T"], topik: "Syarat dan operator perbandingan" },
+      { soal: "Dengan aturan predikat ≥ 90 A, ≥ 80 B, ≥ 70 C, selain itu D, nilai 85 mendapat…", opsi: ["A", "C", "B", "D"], topik: "Percabangan bertingkat" },
+      { soal: "Dengan aturan predikat ≥ 90 A, ≥ 80 B, ≥ 70 C, selain itu D, nilai 65 mendapat…", opsi: ["A", "B", "C", "D"], topik: "Percabangan bertingkat" },
+      { soal: "Pada percabangan bertingkat, syarat diperiksa…", opsi: ["Semuanya sekaligus", "Dari bawah ke atas", "Dari atas, berhenti di syarat pertama yang T", "Secara acak"], topik: "Percabangan bertingkat" },
+      { soal: "JIKA stok = 0 MAKA TULIS \"Habis\" SELAIN ITU TULIS \"Tersedia\". Jika stok = 12, keluarannya…", opsi: ["Tersedia", "Habis", "12", "Tidak ada"], topik: "JIKA dan SELAIN ITU" }
     ],
     10: [
-      { soal: "UNTUK i ← 1 SAMPAI 5 berputar berapa kali?", opsi: ["4", "5", "6", "1"], benar: 1, alasan: "i = 1, 2, 3, 4, 5: lima putaran.", topik: "Perulangan UNTUK" },
-      { soal: "Perulangan yang berjalan selama syaratnya T adalah…", opsi: ["UNTUK", "JIKA", "TULIS", "SELAMA"], benar: 3, alasan: "SELAMA mengulang selama syaratnya T.", topik: "Perulangan SELAMA" },
-      { soal: "UNTUK i ← 1 SAMPAI 3, TULIS i. Keluarannya…", opsi: ["3", "1 3", "1 2 3", "0 1 2"], benar: 2, alasan: "Setiap putaran menulis nilai i: 1, 2, lalu 3.", topik: "Perulangan UNTUK" },
-      { soal: "UNTUK i ← 2 SAMPAI 6 berputar berapa kali?", opsi: ["4", "5", "6", "2"], benar: 1, alasan: "6 − 2 + 1 = 5 putaran: i = 2, 3, 4, 5, 6.", topik: "Perulangan UNTUK" },
-      { soal: "n ← 1, lalu SELAMA n ≤ 3: TULIS n, n ← n + 1. Keluarannya…", opsi: ["1 2 3", "1 2", "1 2 3 4", "3"], benar: 0, alasan: "Saat n = 4, syarat n ≤ 3 bernilai F dan perulangan berhenti.", topik: "Perulangan SELAMA" },
-      { soal: "Apa yang terjadi kalau di dalam SELAMA tidak ada langkah yang mengubah syarat?", opsi: ["Perulangan berhenti sendiri", "Perulangan dilewati", "Perulangan tidak pernah berhenti", "Program pindah ke UNTUK"], benar: 2, alasan: "Syaratnya T terus, jadi perulangan tidak berhenti.", topik: "Perulangan SELAMA" },
-      { soal: "total ← 0, lalu UNTUK i ← 1 SAMPAI 4: total ← total + i. Nilai total di akhir…", opsi: ["4", "5", "1", "10"], benar: 3, alasan: "0 + 1 + 2 + 3 + 4 = 10.", topik: "Akumulator dalam perulangan" },
-      { soal: "Di mana sebaiknya total ← 0 ditulis?", opsi: ["Sebelum perulangan", "Di dalam perulangan", "Sesudah perulangan", "Tidak perlu ditulis"], benar: 0, alasan: "Nilai awal akumulator diisi sekali, sebelum perulangan.", topik: "Akumulator dalam perulangan" },
-      { soal: "x ← 10, lalu SELAMA x > 0: x ← x − 3. Berapa kali perulangan berjalan?", opsi: ["3", "4", "10", "Tidak berhenti"], benar: 1, alasan: "x berubah 10 → 7 → 4 → 1 → −2. Empat putaran, lalu x > 0 bernilai F.", topik: "Perulangan SELAMA" },
-      { soal: "Kalau total ← 0 ditulis di DALAM perulangan penjumlahan, hasil akhirnya…", opsi: ["Tetap benar", "Selalu 0", "Hanya berisi nilai i terakhir", "Dua kali lipat"], benar: 2, alasan: "total dikosongkan di setiap putaran, jadi yang tersisa hanya 0 + i terakhir.", topik: "Akumulator dalam perulangan" }
+      { soal: "UNTUK i ← 1 SAMPAI 5 berputar berapa kali?", opsi: ["4", "5", "6", "1"], topik: "Perulangan UNTUK" },
+      { soal: "Perulangan yang berjalan selama syaratnya T adalah…", opsi: ["UNTUK", "JIKA", "TULIS", "SELAMA"], topik: "Perulangan SELAMA" },
+      { soal: "UNTUK i ← 1 SAMPAI 3, TULIS i. Keluarannya…", opsi: ["3", "1 3", "1 2 3", "0 1 2"], topik: "Perulangan UNTUK" },
+      { soal: "UNTUK i ← 2 SAMPAI 6 berputar berapa kali?", opsi: ["4", "5", "6", "2"], topik: "Perulangan UNTUK" },
+      { soal: "n ← 1, lalu SELAMA n ≤ 3: TULIS n, n ← n + 1. Keluarannya…", opsi: ["1 2 3", "1 2", "1 2 3 4", "3"], topik: "Perulangan SELAMA" },
+      { soal: "Apa yang terjadi kalau di dalam SELAMA tidak ada langkah yang mengubah syarat?", opsi: ["Perulangan berhenti sendiri", "Perulangan dilewati", "Perulangan tidak pernah berhenti", "Program pindah ke UNTUK"], topik: "Perulangan SELAMA" },
+      { soal: "total ← 0, lalu UNTUK i ← 1 SAMPAI 4: total ← total + i. Nilai total di akhir…", opsi: ["4", "5", "1", "10"], topik: "Akumulator dalam perulangan" },
+      { soal: "Di mana sebaiknya total ← 0 ditulis?", opsi: ["Sebelum perulangan", "Di dalam perulangan", "Sesudah perulangan", "Tidak perlu ditulis"], topik: "Akumulator dalam perulangan" },
+      { soal: "x ← 10, lalu SELAMA x > 0: x ← x − 3. Berapa kali perulangan berjalan?", opsi: ["3", "4", "10", "Tidak berhenti"], topik: "Perulangan SELAMA" },
+      { soal: "Kalau total ← 0 ditulis di DALAM perulangan penjumlahan, hasil akhirnya…", opsi: ["Tetap benar", "Selalu 0", "Hanya berisi nilai i terakhir", "Dua kali lipat"], topik: "Akumulator dalam perulangan" }
     ]
   }
 };
