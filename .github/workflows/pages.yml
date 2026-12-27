@@ -28,6 +28,8 @@ jobs:
       - run: |
           mkdir -p _site
           cp -r public/css public/js public/data _site/
+          # Tanpa server, demo harus memeriksa kuis sendiri. Kuncinya hanya ditempel di versi demo ini.
+          php tools/kunci_demo.php >> _site/data/contoh.js
           cp public/favicon.svg public/apple-touch-icon.png public/ikon-192.png public/ikon-512.png public/og-image.png public/site.webmanifest _site/
           # Alamat pratinjau tautan (og:url, og:image) memakai alamat GitHub Pages.
           ALAMAT="https://${{ github.repository_owner }}.github.io/${{ github.event.repository.name }}"
