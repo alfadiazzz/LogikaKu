@@ -40,6 +40,9 @@ class AppServiceProvider extends ServiceProvider
         RateLimiter::for('ubah-profil', fn (Request $r) => Limit::perMinute(6)->by('profil|'.$r->user()?->id));
         RateLimiter::for('ganti-sandi', fn (Request $r) => Limit::perMinute(6)->by('ganti|'.$r->user()?->id));
         RateLimiter::for('progres', fn (Request $r) => Limit::perMinute(30)->by('progres|'.$r->user()?->id));
+        /* Kecil, supaya kode kelas tidak bisa ditebak dengan mencoba banyak kode. */
+        RateLimiter::for('gabung-kelas', fn (Request $r) => Limit::perMinute(20)->by('gabung|'.$r->user()?->id));
+        RateLimiter::for('kelola-kelas', fn (Request $r) => Limit::perMinute(60)->by('kelola|'.$r->user()?->id));
         RateLimiter::for('kuis', fn (Request $r) => Limit::perMinute(10)->by('kuis|'.$r->user()?->id));
         RateLimiter::for('periksa-kuis', fn (Request $r) => Limit::perMinute(60)->by('periksa|'.$r->user()?->id));
 

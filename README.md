@@ -80,6 +80,7 @@ Langkah deploy:
    - `APP_KEY`: hasil `php artisan key:generate --show`.
    - `DB_HOST`, `DB_USERNAME`, `DB_PASSWORD`: dari Supabase > **Connect** > **Session pooler**.
    - `MAIL_*`: pengaturan SMTP Brevo seperti di atas.
+   - `GURU_KODE_UNDANGAN`: kode yang wajib diisi saat mendaftar sebagai guru. Pakai teks acak yang panjang (misalnya hasil `openssl rand -hex 8`) dan bagikan hanya ke guru. Kosong berarti pendaftaran guru ditutup. Kalau bocor, ganti nilainya lalu deploy ulang. Akun guru yang sudah ada tidak terpengaruh.
 3. Klik **Deploy**. Variabel produksi bawaan lainnya (misalnya `DB_CONNECTION=pgsql` dan `SESSION_DRIVER=database`) sudah diatur di `Dockerfile`. Rahasia tidak pernah ditulis di sana.
 
 ### Mencoba container di laptop
@@ -118,6 +119,9 @@ Workflow `.github/workflows/pantau.yml` memeriksa <https://logikaku-zeta.vercel.
 - Jawaban kuis dikirim ke server dan dinilai satu per satu terhadap kunci jawaban di `config/kuis.php` (klien tidak bisa mengirim skor langsung). Lulus butuh 70% (7 dari 10).
 - Modul terbuka berurutan di server juga: progres dan kuis Modul 2 dan seterusnya ditolak (403) sebelum modul sebelumnya lulus.
 - Kunci dan penjelasan kuis tidak ada di `public/`. Server mengirimnya per soal lewat `/api/progres/{modul}/kuis/periksa` setelah siswa menjawab soal itu, dan hanya untuk modul yang sudah terbuka.
+- Mendaftar sebagai guru butuh kode undangan (`GURU_KODE_UNDANGAN`), supaya siswa tidak bisa menyamar sebagai guru.
+- Guru hanya melihat nama, email, progres, dan nilai siswa di kelasnya sendiri. Siswa melihat nama guru dan daftar data itu, lalu menyetujuinya sebelum bergabung, dan bisa keluar kapan saja.
+- Nama dan email di CSV diberi tanda `'` di depan kalau diawali `=`, `+`, `-`, atau `@`, supaya tidak dijalankan sebagai rumus.
 - Batasnya: kuis boleh diulang dengan soal yang sama, jadi siswa bisa melihat kunci lewat satu percobaan lalu mengulang. Kunci juga tetap terbaca di versi demo GitHub Pages (tidak punya server) dan di `config/kuis.php` selama repo ini publik.
 
 ## API
@@ -126,7 +130,7 @@ Semua rute di grup `web` (sesi cookie dan token CSRF dari `<meta name="csrf-toke
 
 | Rute | Guna |
 |---|---|
-| `POST /api/daftar` | `nama`, `email`, `sandi`. Membuat akun lalu langsung masuk. |
+| `POST /api/daftar` | `nama`, `email`, `sandi`, dan `peran` (`siswa` atau `guru`). Guru juga wajib mengirim `kode_guru`. Membuat akun lalu langsung masuk. |
 | `POST /api/masuk` | `email`, `sandi`. |
 | `POST /api/keluar` | Mengakhiri sesi. |
 | `POST /api/lupa-sandi` | `email`. Mengirim tautan ke `#/sandi-baru?token=...&email=...`, berlaku 30 menit. |
@@ -136,6 +140,14 @@ Semua rute di grup `web` (sesi cookie dan token CSRF dari `<meta name="csrf-toke
 | `POST /api/progres/{modul}/langkah` | `langkah` 1 (materi) atau 2 (latihan). Tidak pernah turun. 403 kalau modul masih terkunci. |
 | `POST /api/progres/{modul}/kuis/periksa` | `soal` (indeks 0–9) dan `jawaban` (indeks opsi 0–3). Menjawab `benar`, `kunci`, dan `alasan` untuk soal itu saja, tanpa mengubah progres. Paling banyak 60 kali per menit. 403 kalau modul masih terkunci. |
 | `POST /api/progres/{modul}/kuis` | `jawaban` (array 10 indeks opsi 0–3). Server menghitung skor; nilai 70 ke atas meluluskan modul dan nilai terbaik disimpan. Jawabannya berisi `lulus`, `baruLulus`, `salah` (indeks soal yang salah), dan `progres`. 403 kalau modul masih terkunci. |
+| `POST /api/kelas/pratinjau` | `kode`. Menjawab nama kelas, nama guru, dan `sudahGabung`, tanpa mendaftarkan siswa. 403 untuk akun guru. |
+| `POST /api/kelas/gabung` | `kode` dan `setuju: true`. Tanpa persetujuan ditolak (422). 403 untuk akun guru. |
+| `DELETE /api/kelas/{kelas}/keanggotaan` | Siswa keluar dari kelas. Progresnya tetap di akun. |
+| `GET /api/guru/kelas`, `POST /api/guru/kelas` | Daftar kelas guru, dan membuat kelas (`nama`). Khusus akun guru. |
+| `GET /api/guru/kelas/{kelas}`, `GET .../csv` | Rekap siswa dan unduhan CSV. Khusus pemilik kelas, begitu juga tiga rute di bawah. |
+| `PUT /api/guru/kelas/{kelas}` | `nama`. Mengganti nama kelas. |
+| `POST /api/guru/kelas/{kelas}/kode` | Membuat kode baru. Kode lama langsung tidak berlaku, anggota tetap. |
+| `DELETE /api/guru/kelas/{kelas}/siswa/{siswa}` | Mengeluarkan siswa. Akun dan progresnya tidak terhapus. |
 
 ## Mode demo dan GitHub Pages
 

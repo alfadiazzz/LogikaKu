@@ -827,7 +827,10 @@ code { font-family: var(--font-mono); font-size: 0.9em; }
   font-family: var(--font-mono); font-weight: var(--weight-bold); font-size: var(--fs-caption); cursor: pointer;
 }
 .g-aksi { display: flex; flex-wrap: wrap; align-items: center; gap: var(--space-2); }
+.guru-halaman h1, .g-tabel strong, .g-email, .g-kelas-siswa > div, .g-info-kelas dd { overflow-wrap: anywhere; }
+.g-judul-baris > *, .g-kepala > * { min-width: 0; }
 .g-select {
+  max-width: 100%; min-width: 0; text-overflow: ellipsis;
   min-height: var(--size-button-md); padding: 0 var(--space-3); border-radius: var(--radius-md);
   border: var(--border-wire) solid var(--color-border-strong); background: var(--color-surface); color: var(--color-text);
   font-family: var(--font-body); font-weight: var(--weight-bold); font-size: var(--fs-body);
@@ -840,7 +843,7 @@ code { font-family: var(--font-mono); font-size: 0.9em; }
   border: var(--border-wire) solid var(--color-border-strong); border-radius: var(--radius-md);
   background: var(--color-surface); color: var(--color-text); font-size: var(--fs-body);
 }
-.g-tabel-bungkus { width: 100%; overflow-x: auto; -webkit-overflow-scrolling: touch; }
+.g-tabel-bungkus { position: relative; width: 100%; overflow-x: auto; -webkit-overflow-scrolling: touch; }
 .g-tabel { width: 100%; border-collapse: collapse; min-width: 680px; }
 .g-tabel th {
   text-align: left; font-family: var(--font-mono); font-size: var(--fs-caption); color: var(--color-text-muted);
@@ -859,3 +862,14 @@ code { font-family: var(--font-mono); font-size: 0.9em; }
 .g-kosong { text-align: center; color: var(--color-text-muted); padding: var(--space-6) var(--space-4) !important; }
 .g-gabung-form { display: flex; flex-wrap: wrap; align-items: flex-end; gap: var(--space-3); }
 .g-gabung-form .kolom { flex: 1 1 220px; }
+.g-tabel td:first-child { min-width: 140px; }
+.g-kabar { display: flex; align-items: center; gap: var(--space-2); color: var(--color-success-strong); font-weight: var(--weight-bold); overflow-wrap: anywhere; }
+.g-kabar svg { flex: none; }
+.g-kelola-kode { border-top: var(--border-thin) solid var(--color-border); padding-top: var(--space-4); }
+.g-kelas-siswa { flex-wrap: wrap; gap: var(--space-2) var(--space-3); }
+.g-kelas-siswa > div { flex: 1 1 200px; min-width: 0; }
+.g-info-kelas { margin: 0; display: grid; gap: var(--space-2); padding: var(--space-3) var(--space-4); border-radius: var(--radius-md); background: var(--color-primary-subtle); }
+.g-info-kelas div { display: flex; gap: var(--space-3); }
+.g-info-kelas dt { flex: 0 0 56px; color: var(--color-text-muted); }
+.g-info-kelas dd { margin: 0; font-weight: var(--weight-bold); min-width: 0; }
+.g-data-terlihat { margin: 0; padding-left: var(--space-5); list-style: disc; }

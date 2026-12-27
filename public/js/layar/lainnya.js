@@ -87,6 +87,43 @@
       }
     });
   }
+  function bukaKeluarKelas(k) {
+    LK.konfirmasi({
+      judul: "Keluar dari kelas " + k.nama + "?", label: "Keluar dari kelas", varian: "bahaya", judulGalat: "Belum bisa keluar dari kelas",
+      isi: "<p>" + esc(k.guru) + " tidak bisa lagi melihat email, nilai, dan progresmu di Dasbor Guru. Rekap yang sudah diunduh gurumu tidak ikut terhapus.</p>" +
+        '<p class="redup">Progres dan skormu tetap tersimpan di akun. Untuk bergabung lagi, kamu butuh kode dari guru.</p>',
+      kirim: function () {
+        if (LK.server) return LK.api.kirim("DELETE", "/kelas/" + k.id + "/keanggotaan");
+        LK.sesi.kelas = LK.sesi.kelas.filter(function (x) { return x.id !== k.id; });
+        LK.simpanSesi();
+        return Promise.resolve({ ok: true });
+      },
+      sukses: function (j) {
+        if (j.data) LK.terimaSesi(j.data.akun);
+        LK.buka("#/profil"); LK.umumkan("Kamu sudah keluar dari kelas " + k.nama + ".");
+      }
+    });
+  }
+  /* Siswa memeriksa kelas, guru, dan data yang akan terlihat sebelum bergabung. */
+  function bukaSetujuGabung(kelas, kode) {
+    LK.konfirmasi({
+      judul: "Gabung ke kelas ini?", label: "Setuju dan gabung", judulGalat: "Belum bisa bergabung",
+      isi: '<dl class="g-info-kelas"><div><dt>Kelas</dt><dd>' + esc(kelas.nama) + "</dd></div><div><dt>Guru</dt><dd>" + esc(kelas.guru) + "</dd></div></dl>" +
+        "<p>Setelah bergabung, guru ini bisa melihat dan mengunduh:</p>" +
+        '<ul class="g-data-terlihat"><li>nama panggilanmu</li><li>alamat emailmu</li><li>progres dan nilai kuis terbaikmu di setiap modul</li></ul>' +
+        '<p class="redup">Kata sandimu tidak terlihat. Kalau kamu tidak mengenal nama gurunya, jangan bergabung dan tanyakan dulu ke gurumu. Kamu bisa keluar kapan saja dari Profil.</p>',
+      kirim: function () {
+        if (LK.server) return LK.api.kirim("POST", "/kelas/gabung", { kode: kode, setuju: true });
+        LK.sesi.kelas = (LK.sesi.kelas || []).concat({ id: Date.now(), nama: kelas.nama, kode: kode, guru: kelas.guru });
+        LK.simpanSesi();
+        return Promise.resolve({ ok: true });
+      },
+      sukses: function (j) {
+        if (j.data) LK.terimaSesi(j.data.akun);
+        LK.buka("#/profil"); LK.umumkan("Berhasil bergabung ke kelas " + kelas.nama + ".");
+      }
+    });
+  }
   /* ---------- 14 Profil: siapa kamu, perjalanan belajar, dan akun ---------- */
   LK.rute("/profil", function (ctx) {
     var inisial = (LK.sesi.nama || "?").trim().charAt(0).toUpperCase();
@@ -108,8 +145,9 @@
         : '<section class="p-panel" aria-labelledby="judul-kelas-siswa">' + K.kepalaPanel("book-open", "judul-kelas-siswa", "Kelas", "Gabung ke kelas gurumu memakai kode kelas") +
           ((LK.sesi.kelas && LK.sesi.kelas.length)
             ? '<ul class="daftar-polos tumpuk-sm">' + LK.sesi.kelas.map(function (k) {
-              return '<li class="p-kotak baris-antara"><div><strong>' + esc(k.nama) + '</strong><p class="caption">Guru: ' + esc(k.guru) + ' · Kode <span class="mono">' + esc(k.kode) + "</span></p></div>" + K.chip("success", "Terdaftar") + "</li>";
-            }).join("") + "</ul>"
+              return '<li class="p-kotak baris-antara g-kelas-siswa"><div><strong>' + esc(k.nama) + '</strong><p class="caption">Guru: ' + esc(k.guru) + ' · Kode <span class="mono">' + esc(k.kode) + "</span></p></div>" +
+                K.tombol({ label: "Keluar dari kelas", varian: "ghost", aksi: "keluar-kelas", attr: ' data-id="' + k.id + '" aria-label="Keluar dari kelas ' + esc(k.nama) + '"' }) + "</li>";
+            }).join("") + '</ul><p class="caption">Guru di kelas ini bisa melihat nama, email, progres, dan nilai kuismu.</p>'
             : "") +
           '<form class="g-gabung-form" id="form-gabung-kelas" novalidate>' +
           K.kolom({ id: "kode-kelas", label: "Kode kelas dari guru", placeholder: "Contoh: LK-84A9K", maxlength: 12 }) +
@@ -125,19 +163,29 @@
       pasang: function (el) {
         el.querySelector('[data-aksi="keluar"]').addEventListener("click", bukaKeluar);
         el.querySelector('[data-aksi="ubah"]').addEventListener("click", function () { LK.buka("#/profil/ubah"); });
+        el.querySelectorAll('[data-aksi="keluar-kelas"]').forEach(function (b) {
+          b.addEventListener("click", function () {
+            bukaKeluarKelas(LK.sesi.kelas.filter(function (k) { return String(k.id) === b.getAttribute("data-id"); })[0]);
+          });
+        });
         var fg = el.querySelector("#form-gabung-kelas");
         if (fg) LK.form(fg, {
           aturan: { "kode-kelas": function (v) { return v.trim() ? null : "Kode kelas belum diisi."; } },
           kirim: function (v, a) {
             var kode = v["kode-kelas"].trim().toUpperCase();
-            if (!LK.server) {
-              LK.sesi.kelas = LK.sesi.kelas || [];
-              LK.sesi.kelas.push({ id: Date.now(), nama: "Kelas Demo", kode: kode, guru: "Guru Demo" });
-              LK.simpanSesi(); LK.buka("#/profil"); LK.umumkan("Berhasil bergabung ke kelas."); return;
-            }
-            LK.api.kirim("POST", "/kelas/gabung", { kode: kode }).then(function (j) {
-              if (j.ok && j.data && j.data.akun) { LK.terimaSesi(j.data.akun); LK.buka("#/profil"); LK.umumkan("Berhasil bergabung ke kelas " + j.data.kelas.nama + "."); return; }
-              LK.galatServer(j, a, { label: "Gabung Kelas", judul: "Belum bisa bergabung", fokus: "kode-kelas", petaKolom: { kode: "kode-kelas" } });
+            if (!LK.server) { a.pulihkan("Gabung Kelas"); bukaSetujuGabung({ nama: "Kelas Demo", guru: "Guru Demo" }, kode); return; }
+            LK.api.kirim("POST", "/kelas/pratinjau", { kode: kode }).then(function (j) {
+              if (!j.ok || !j.data) {
+                LK.galatServer(j, a, { label: "Gabung Kelas", judul: "Belum bisa bergabung", fokus: "kode-kelas", petaKolom: { kode: "kode-kelas" } });
+                return;
+              }
+              a.pulihkan("Gabung Kelas");
+              if (j.data.kelas.sudahGabung) {
+                var pesan = "Kamu sudah bergabung di kelas " + j.data.kelas.nama + ".";
+                a.setGalat("kode-kelas", pesan); a.ringkas("Tidak perlu bergabung lagi", [{ id: "kode-kelas", pesan: pesan }]);
+                return;
+              }
+              bukaSetujuGabung(j.data.kelas, kode);
             });
           }
         });
