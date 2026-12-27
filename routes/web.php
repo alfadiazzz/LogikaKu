@@ -23,6 +23,7 @@ Route::prefix('api')->group(function () {
         Route::put('/sandi', [AkunController::class, 'gantiSandi'])->middleware('throttle:ganti-sandi');
         Route::post('/progres/{modul}/langkah', [ProgresController::class, 'langkah'])->whereNumber('modul')->middleware('throttle:progres');
         Route::post('/progres/{modul}/kuis', [ProgresController::class, 'kuis'])->whereNumber('modul')->middleware('throttle:kuis');
+        Route::post('/progres/{modul}/kuis/periksa', [ProgresController::class, 'periksa'])->whereNumber('modul')->middleware('throttle:periksa-kuis');
         Route::post('/kelas/gabung', [KelasController::class, 'gabung'])->middleware('throttle:progres');
 
         Route::prefix('guru')->group(function () {

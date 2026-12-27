@@ -47,6 +47,26 @@ class ProgresController extends Controller
         return response()->json(['progres' => $p->only(['modul', 'langkah', 'terakhir', 'terbaik', 'total'])]);
     }
 
+    /* Periksa satu soal yang sudah dijawab. Kunci dan penjelasannya baru dikirim di sini, dan progres tidak berubah. */
+    public function periksa(Request $request, int $modul): JsonResponse
+    {
+        $this->baris($request, $modul);
+        $kunci = config('kuis.kunci.'.$modul);
+        abort_if(! is_array($kunci) || $kunci === [], 404);
+
+        $data = $request->validate([
+            'soal' => ['required', 'integer', 'between:0,'.(count($kunci) - 1)],
+            'jawaban' => ['required', 'integer', 'between:0,'.((int) config('kuis.jumlah_opsi', 4) - 1)],
+        ]);
+        $soal = (int) $data['soal'];
+
+        return response()->json([
+            'benar' => (int) $data['jawaban'] === $kunci[$soal],
+            'kunci' => $kunci[$soal],
+            'alasan' => config("kuis.alasan.{$modul}.{$soal}"),
+        ]);
+    }
+
     public function kuis(Request $request, int $modul): JsonResponse
     {
         $p = $this->baris($request, $modul);

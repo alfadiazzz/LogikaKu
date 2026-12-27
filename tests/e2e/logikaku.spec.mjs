@@ -1,4 +1,8 @@
+import { execFileSync } from 'node:child_process';
 import { test, expect } from '@playwright/test';
+
+/* Kunci kuis tidak dikirim ke browser, jadi tes membacanya langsung dari config server. */
+const KUNCI = JSON.parse(execFileSync('php', ['-r', 'echo json_encode((require "config/kuis.php")["kunci"]);'], { encoding: 'utf8' }));
 
 const LEBAR = [1440, 390];
 const TEMA = ['terang', 'gelap'];
@@ -103,11 +107,11 @@ test('Alur siswa lengkap: daftar, cek layar berakun, dan kerjakan kuis Modul 1',
   await page.setViewportSize({ width: 1440, height: 900 });
   await page.goto('/#/modul/1/kuis', { waitUntil: 'networkidle' });
   for (let i = 0; i < 10; i++) {
-    const teksBenar = await page.evaluate(() => {
+    const teksBenar = await page.evaluate((kunci) => {
       const soalTeks = document.getElementById('soal-teks').textContent.trim();
-      const q = window.LOGIKAKU_DATA.kuis[1].find((x) => x.soal === soalTeks);
-      return q ? q.opsi[q.benar] : null;
-    });
+      const daftar = window.LOGIKAKU_DATA.kuis[1], no = daftar.findIndex((x) => x.soal === soalTeks);
+      return no < 0 ? null : daftar[no].opsi[kunci[no]];
+    }, KUNCI[1]);
     expect(teksBenar, `Soal tidak ditemukan di data modul 1 pada nomor ${i + 1}`).toBeTruthy();
     const indeksTampil = await page.evaluate((target) => {
       const tombol = Array.from(document.querySelectorAll('[data-opsi]'));
@@ -131,12 +135,12 @@ test('Alur siswa lengkap: daftar, cek layar berakun, dan kerjakan kuis Modul 1',
   /* Baru lulus 1 modul: sertifikat tetap terkunci. Setelah 9 modul lain lulus, sertifikat tampil dan bisa diunduh. */
   await page.goto('/#/sertifikat', { waitUntil: 'networkidle' });
   await expect(page.locator('#akar h1')).toContainText('Sertifikat terbuka setelah 10 LED menyala');
-  await page.evaluate(async () => {
+  await page.evaluate(async (kunci) => {
     for (let n = 2; n <= 10; n++) {
-      const r = await window.LK.kirimKuis(n, window.LOGIKAKU_DATA.kuis[n].map((q) => q.benar));
+      const r = await window.LK.kirimKuis(n, kunci[n]);
       if (!r.ok) throw new Error(`Kuis modul ${n} ditolak: ${r.pesan}`);
     }
-  });
+  }, KUNCI);
   for (const lebar of LEBAR) {
     await page.setViewportSize({ width: lebar, height: 900 });
     await page.goto('/#/rekap');
@@ -185,14 +189,15 @@ async function daftarSiswa(page) {
 async function jawabKuis(page, modul, jumlahBenar) {
   const total = await page.evaluate((n) => window.LOGIKAKU_DATA.kuis[n].length, modul);
   for (let i = 0; i < total; i++) {
-    const indeks = await page.evaluate(([n, benar]) => {
+    const indeks = await page.evaluate(([n, benar, kunci]) => {
       const teks = document.getElementById('soal-teks').textContent.trim();
-      const q = window.LOGIKAKU_DATA.kuis[n].find((x) => x.soal === teks);
+      const daftar = window.LOGIKAKU_DATA.kuis[n], no = daftar.findIndex((x) => x.soal === teks), q = daftar[no];
       const label = [...document.querySelectorAll('[data-opsi] .opsi-label')].map((b) => b.textContent.replace(/^[A-D]\.\s*/, '').trim());
-      return label.findIndex((t) => (t === q.opsi[q.benar]) === benar);
-    }, [modul, i < jumlahBenar]);
+      return label.findIndex((t) => (t === q.opsi[kunci[no]]) === benar);
+    }, [modul, i < jumlahBenar, KUNCI[modul]]);
     await page.locator(`[data-opsi="${indeks}"]`).click();
     await page.locator('[data-aksi="cek"]').click();
+    await expect(page.locator('.umpan-judul')).toHaveText(i < jumlahBenar ? 'Mantap, benar!' : 'Belum tepat');
     if (i < total - 1) await page.locator('[data-aksi="lanjut"]').click();
   }
 }
@@ -226,13 +231,44 @@ test('Kuis yang gagal terkirim tidak mengaku lulus dan bisa dikirim lagi', async
   await expect(page.locator('#akar h1')).toContainText('Lulus! Modul 2 terbuka.');
 });
 
+test('Kunci kuis baru sampai setelah soalnya dijawab, dan cek yang gagal bisa diulang', async ({ page }) => {
+  await daftarSiswa(page);
+  await page.goto('/#/modul/1/kuis');
+  const berisiKunci = () => page.evaluate(() => Object.values(window.LOGIKAKU_DATA.kuis).flat().filter((q) => 'benar' in q || 'alasan' in q).length);
+  expect(await berisiKunci()).toBe(0);
+  const berkas = await page.evaluate(async () => (await fetch('/data/contoh.js', { cache: 'reload' })).text());
+  expect(berkas.slice(berkas.indexOf('kuis: {'))).not.toMatch(/\b(benar|alasan):/);
+
+  await page.locator('[data-opsi="0"]').click();
+  await expect(page.locator('.umpan')).toHaveCount(0);
+  const [jawab] = await Promise.all([page.waitForResponse('**/kuis/periksa'), page.locator('[data-aksi="cek"]').click()]);
+  const isi = await jawab.json();
+  expect(Object.keys(isi).sort()).toEqual(['alasan', 'benar', 'kunci']);
+  await expect(page.locator('.umpan')).toContainText(isi.alasan);
+  expect(await berisiKunci()).toBe(0);
+
+  /* Soal yang gagal diperiksa tidak dinilai dan bisa dicek lagi. */
+  await page.locator('[data-aksi="lanjut"]').click();
+  await page.locator('[data-opsi="1"]').click();
+  await page.route('**/kuis/periksa', (r) => r.abort());
+  await page.locator('[data-aksi="cek"]').click();
+  await expect(page.locator('#kuis')).toContainText('Jawabanmu belum diperiksa');
+  await expect(page.locator('.opsi.benar, .opsi.salah, .opsi.ditunjukkan')).toHaveCount(0);
+  await expect(page.locator('[data-aksi="cek"]')).toBeFocused();
+
+  await page.unroute('**/kuis/periksa');
+  await page.locator('[data-aksi="cek"]').click();
+  await expect(page.locator('#kuis')).toContainText(/Mantap, benar!|Belum tepat/);
+  await expect(page.locator('[data-aksi="lanjut"]')).toBeFocused();
+});
+
 test('Nilai palsu dari konsol browser tidak meluluskan modul', async ({ page }) => {
   await daftarSiswa(page);
-  const status = await page.evaluate(async () => {
+  const status = await page.evaluate(async (kunci) => {
     const skor = await window.LK.api.kirim('POST', '/progres/1/kuis', { benar: 10, total: 10, lulus: true });
-    const lompat = await window.LK.api.kirim('POST', '/progres/5/kuis', { jawaban: window.LOGIKAKU_DATA.kuis[5].map((q) => q.benar) });
+    const lompat = await window.LK.api.kirim('POST', '/progres/5/kuis', { jawaban: kunci });
     return [skor.status, lompat.status];
-  });
+  }, KUNCI[5]);
   expect(status).toEqual([422, 403]);
   const saya = await page.evaluate(async () => (await window.LK.api.kirim('GET', '/saya')).data);
   expect(Object.keys(saya.progres)).toEqual([]);
@@ -307,7 +343,12 @@ test('?demo tidak memberi sertifikat atau kelulusan palsu ke siswa', async ({ pa
 });
 
 test('Mode demo tanpa server: tinjauan tetap jalan, sertifikatnya bertanda contoh', async ({ page }) => {
-  /* Sama dengan pages.yml: baris "mode-server" dibuang dari halaman. */
+  /* Sama dengan pages.yml: baris "mode-server" dibuang dari halaman, dan kunci kuis ditempel ke contoh.js. */
+  const kunciDemo = execFileSync('php', ['tools/kunci_demo.php'], { encoding: 'utf8' });
+  await page.route('**/data/contoh.js', async (r) => {
+    const asli = await r.fetch();
+    await r.fulfill({ response: asli, body: (await asli.text()) + kunciDemo });
+  });
   await page.route('**/', async (r) => {
     const asli = await r.fetch();
     await r.fulfill({ response: asli, body: (await asli.text()).split('\n').filter((b) => !b.includes('mode-server')).join('\n') });

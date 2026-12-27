@@ -239,6 +239,14 @@ window.LK = window.LK || {};
       return { ok: true, lulus: d.lulus, benar: d.progres.terakhir, total: d.progres.total, salah: d.salah || [] };
     });
   };
+  /* Mode server: periksa satu soal yang sudah dijawab. `soal` dan `opsi` memakai indeks asli.
+   * Hasilnya { ok, kunci, alasan } atau { ok: false, pesan }. */
+  LK.periksaKuis = function (n, soal, opsi) {
+    return LK.api.kirim("POST", "/progres/" + n + "/kuis/periksa", { soal: soal, jawaban: opsi }).then(function (j) {
+      if (!j.ok || !j.data || typeof j.data.kunci !== "number") return { ok: false, pesan: pesanGagalKuis(j) };
+      return { ok: true, kunci: j.data.kunci, alasan: j.data.alasan };
+    });
+  };
   function pesanGagalKuis(j) {
     if (j.status === 0) return "Periksa koneksi internetmu, lalu kirim lagi. Jangan tutup halaman ini.";
     if (j.status === 401 || j.status === 419) return "Sesimu sudah berakhir. Muat ulang halaman, masuk, lalu kerjakan kuisnya lagi.";
