@@ -80,7 +80,7 @@ window.LK = window.LK || {};
   /* Di mode server, sesi baru terisi setelah LK.muatSesi() bertanya ke /saya. */
   LK.sesi = LK.server ? null : (simpan.baca(SESI, null) || sesiDimas());
   LK.simpanSesi = function () { if (!LK.server) simpan.tulis(SESI, LK.sesi); };
-  LK.masukSebagaiDimas = function () { LK.sesi = sesiDimas(); LK.simpanSesi(); };
+  LK.masukSebagaiDimas = function () { LK.sesi = sesiDimas(); LK.simpanSesi(); simpan.hapus(SALAH); salahMemori = {}; };
   LK.daftarBaru = function (nama, email, peran) {
     LK.sesi = { nama: nama || "Teman", email: email || "", peran: peran || "siswa", kelas: [], progres: {}, perluDiulang: [] };
     LK.simpanSesi();
@@ -176,6 +176,34 @@ window.LK = window.LK || {};
       /* Peristiwa "online" tidak selalu muncul, misalnya saat Wi-Fi tersambung tetapi internetnya mati. */
       tungguUlang = setTimeout(LK.kirimAntrean, JEDA_ULANG);
     });
+  };
+
+  /* ---------- Soal yang salah ----------
+   * Id soal yang jawaban terakhirnya salah, untuk latihan ulang. Disimpan di perangkat ini saja, dalam bentuk
+   * { akun: { modul: [id] } }. Akun ditulis sebagai sidik email, supaya di komputer lab email siswa lain tidak terbaca.
+   * Kunci jawaban tidak ikut disimpan. */
+  var SALAH = "logikaku-soal-salah", salahMemori = {};
+  function akunSalah() {
+    var h = 5381, e = LK.sesi.email || "";
+    for (var i = 0; i < e.length; i++) h = ((h * 33) ^ e.charCodeAt(i)) >>> 0;
+    return h.toString(36);
+  }
+  /* Soal tanpa `id` di contoh.js memakai "modul-nomor" menurut urutannya, misalnya "1-03". */
+  function idSoal(n, i) { return D.kuis[n][i].id || n + "-" + ("0" + (i + 1)).slice(-2); }
+  function bacaSalah() { return simpan.baca(SALAH, null) || salahMemori; }
+  function tulisSalah(a) { salahMemori = a; simpan.tulis(SALAH, a); }
+  /* Urutan soal (indeks di LK.data.kuis[n]) yang masih salah. Id yang soalnya sudah dihapus dilewati. */
+  LK.soalSalah = function (n) {
+    var id = (bacaSalah()[akunSalah()] || {})[n] || [];
+    return (D.kuis[n] || []).map(function (_, i) { return i; }).filter(function (i) { return id.indexOf(idSoal(n, i)) >= 0; });
+  };
+  LK.catatSoalSalah = function (n, i, salah) {
+    var a = bacaSalah(), akun = akunSalah(), milik = a[akun] || (a[akun] = {}), id = idSoal(n, i);
+    milik[n] = (milik[n] || []).filter(function (x) { return x !== id; });
+    if (salah) milik[n].push(id);
+    if (!milik[n].length) delete milik[n];
+    if (!Object.keys(milik).length) delete a[akun];
+    tulisSalah(a);
   };
 
   /* ---------- Modul ---------- */

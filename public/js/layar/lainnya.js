@@ -29,6 +29,11 @@
           '<div class="deret-tombol">' + K.tombol({ label: "Pelajari lagi", varian: "secondary", href: LK.tautanTopik(u.modul, u.topik) }) + K.tombol({ label: "Latihan lagi", varian: "ghost", href: "#/modul/" + u.modul + "/latihan" }) + "</div></li>";
       }).join("")
       : '<li class="r-ulang r-ulang-beres"><span class="petak-ikon sukses" aria-hidden="true">' + I("check-circle") + '</span><div><h3>Semua materi sudah kamu kuasai</h3><p class="redup">Coba ulangi kuis untuk skor sempurna.</p></div></li>';
+    var latih = LK.data.modul.map(function (m) {
+      var jumlah = LK.statusModul(m.no) === "terkunci" ? 0 : LK.soalSalah(m.no).length;
+      return jumlah ? '<li class="r-ulang r-latih baris-antara"><div><h3>' + esc(m.judul) + '</h3><p class="caption">Modul ' + m.no + ", " + jumlah + " soal</p></div>" +
+        K.tombol({ label: "Latih", varian: "secondary", href: "#/modul/" + m.no + "/ulang", attr: ' aria-label="Latih soal yang salah di Modul ' + m.no + '"' }) + "</li>" : "";
+    }).join("");
     var skor = LK.data.modul.map(function (m) {
       var p = LK.progres(m.no), ada = p.terbaik !== undefined, lulus = LK.lulus(m.no);
       var chip = lulus ? K.chip("success", "Lulus") : ada ? K.chip("error", "Perlu diulang") : LK.statusModul(m.no) === "terkunci" ? K.chip("muted", "Belum dimulai") : K.chip("muted", "Belum ada skor");
@@ -45,8 +50,10 @@
       '<section class="p-panel" aria-labelledby="judul-lencana">' + K.kepalaPanel("award", "judul-lencana", "Lencana", r.lencana + " dari " + total + " lencana terkumpul", r.selesai >= total ? K.tombol({ label: "Lihat Sertifikat", varian: "accent", href: "#/sertifikat" }) : "") +
       '<div class="p-kotak"><ul class="deret-lencana">' + lencana + "</ul></div></section>" +
       '<div class="r-bawah">' +
-      '<section class="p-panel" aria-labelledby="judul-ulang">' + K.kepalaPanel("alert-circle", "judul-ulang", "Perlu diulang", "Materi yang skornya masih di bawah 70") +
+      '<div class="r-kolom"><section class="p-panel" aria-labelledby="judul-ulang">' + K.kepalaPanel("alert-circle", "judul-ulang", "Perlu diulang", "Materi yang skornya masih di bawah 70") +
       '<ul class="daftar-polos tumpuk-sm">' + perlu + "</ul></section>" +
+      (latih ? '<section class="p-panel" aria-labelledby="judul-latih">' + K.kepalaPanel("x-circle", "judul-latih", "Soal yang salah", "Latih lagi tanpa mengubah nilai kuis") +
+        '<ul class="daftar-polos tumpuk-sm">' + latih + "</ul></section>" : "") + "</div>" +
       '<section class="p-panel" aria-labelledby="judul-skor">' + K.kepalaPanel("bar-chart", "judul-skor", "Skor per modul", "Skor kuis terakhir dan terbaik") +
       '<ul class="daftar-skor">' + skor + "</ul></section></div></div>";
     return {

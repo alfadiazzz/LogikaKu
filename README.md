@@ -118,6 +118,7 @@ Workflow `.github/workflows/pantau.yml` memeriksa <https://logikaku-zeta.vercel.
 - Jawaban kuis dikirim ke server dan dinilai satu per satu terhadap kunci jawaban di `config/kuis.php` (klien tidak bisa mengirim skor langsung). Lulus butuh 70% (7 dari 10).
 - Modul terbuka berurutan di server juga: progres dan kuis Modul 2 dan seterusnya ditolak (403) sebelum modul sebelumnya lulus.
 - Kunci dan penjelasan kuis tidak ada di `public/`. Server mengirimnya per soal lewat `/api/progres/{modul}/kuis/periksa` setelah siswa menjawab soal itu, dan hanya untuk modul yang sudah terbuka.
+- Latihan ulang (`#/modul/N/ulang`) hanya berisi soal yang jawaban terakhirnya salah. Soalnya diperiksa lewat `/kuis/periksa`, jadi nilai dan modul yang terbuka tidak berubah. Id soal yang salah disimpan di `localStorage` perangkat itu, terpisah per akun dan tanpa kunci, jadi tidak ikut pindah ke perangkat lain.
 - Batasnya: kuis boleh diulang dengan soal yang sama, jadi siswa bisa melihat kunci lewat satu percobaan lalu mengulang. Kunci juga tetap terbaca di versi demo GitHub Pages (tidak punya server) dan di `config/kuis.php` selama repo ini publik.
 
 ## API

@@ -607,3 +607,176 @@ test('Ubah profil punya judul utama yang mendapat fokus', async ({ page }) => {
   await expect(page.locator('#akar h1')).toHaveText('Ubah profil');
   await expect(page.locator('#akar h1')).toBeFocused();
 });
+
+/* ---------- Latihan ulang soal yang salah ---------- */
+/* Jawab satu soal yang sedang tampil, benar atau salah, lalu tekan Cek Jawaban. Mengembalikan teks soalnya. */
+async function jawabSoalTampil(page, modul, benar) {
+  const [soal, indeks] = await page.evaluate(([n, mauBenar, kunci]) => {
+    const teks = document.getElementById('soal-teks').textContent.trim();
+    const daftar = window.LOGIKAKU_DATA.kuis[n], no = daftar.findIndex((x) => x.soal === teks), q = daftar[no];
+    const label = [...document.querySelectorAll('[data-opsi] .opsi-label')].map((b) => b.textContent.replace(/^[A-D]\.\s*/, '').trim());
+    return [teks, label.findIndex((t) => (t === q.opsi[kunci[no]]) === mauBenar)];
+  }, [modul, benar, KUNCI[modul]]);
+  await page.locator(`[data-opsi="${indeks}"]`).click();
+  await page.locator('[data-aksi="cek"]').click();
+  await expect(page.locator('.umpan-judul')).toHaveText(benar ? 'Mantap, benar!' : 'Belum tepat');
+  return soal;
+}
+
+test('Soal yang salah: pembahasan di hasil, latihan ulang tanpa mengubah nilai', async ({ page }) => {
+  await daftarSiswa(page);
+  await page.goto('/#/modul/1/kuis');
+  await jawabKuis(page, 1, 7);
+  await page.locator('[data-aksi="lanjut"]').click();
+  await expect(page.locator('#akar h1')).toContainText('Lulus!');
+
+  /* Tiap soal salah punya pembahasan dan tautan ke bagian materi dengan judul yang sama. */
+  const kartu = page.locator('.daftar-salah > li');
+  await expect(kartu).toHaveCount(3);
+  const alasan = JSON.parse(execFileSync('php', ['-r', 'echo json_encode((require "config/kuis.php")["alasan"][1]);'], { encoding: 'utf8' }));
+  const salah = [];
+  for (const k of await kartu.all()) {
+    const teks = await k.locator('[data-soal]').innerText();
+    const no = await page.evaluate((t) => window.LOGIKAKU_DATA.kuis[1].findIndex((q) => t.endsWith(q.soal)), teks);
+    expect(no, teks).toBeGreaterThanOrEqual(0);
+    salah.push(await page.evaluate((i) => window.LOGIKAKU_DATA.kuis[1][i].soal, no));
+    await expect(k).toContainText(alasan[no]);
+    const [topik, bagian] = await page.evaluate((i) => {
+      const t = window.LOGIKAKU_DATA.kuis[1][i].topik;
+      return [t, window.LOGIKAKU_DATA.materi[1].findIndex((b) => b.judul === t) + 1];
+    }, no);
+    const tautan = k.getByRole('link', { name: `Baca lagi: ${topik}` });
+    await expect(tautan).toHaveAttribute('href', bagian > 1 ? `#/modul/1/materi?bagian=${bagian}` : '#/modul/1/materi');
+  }
+
+  const sebelum = await progresServer(page);
+  const terkirim = [];
+  page.on('request', (r) => { if (r.method() === 'POST') terkirim.push(new URL(r.url()).pathname); });
+  await page.getByRole('link', { name: 'Latih soal yang salah' }).click();
+  await expect(page).toHaveURL(/#\/modul\/1\/ulang/);
+  await expect(page.locator('#kuis')).toContainText('Soal 1 dari 3');
+  /* Kunci dari kuis tadi tidak ikut terbawa ke data soal. */
+  expect(await page.evaluate(() => window.LOGIKAKU_DATA.kuis[1].filter((q) => 'benar' in q || 'alasan' in q).length)).toBe(0);
+
+  const tampil = [];
+  for (let i = 0; i < 3; i++) {
+    tampil.push(await jawabSoalTampil(page, 1, i < 2));
+    await page.locator('[data-aksi="lanjut"]').click();
+  }
+  expect(tampil.slice().sort()).toEqual(salah.slice().sort());
+  await expect(page.locator('#akar h1')).toHaveText('2 dari 3 soal sudah benar');
+  await expect(page.locator('#akar h1')).toBeFocused();
+  expect(new Set(terkirim)).toEqual(new Set(['/api/progres/1/kuis/periksa']));
+  expect(await progresServer(page)).toEqual(sebelum);
+
+  /* Sisa satu soal bertahan setelah halaman dimuat ulang dan bisa dibuka dari Rekap. */
+  await page.goto('/#/rekap');
+  await page.reload({ waitUntil: 'networkidle' });
+  await expect(page.locator('.r-latih')).toHaveCount(1);
+  await expect(page.locator('.r-latih')).toContainText('1 soal');
+  await page.locator('.r-latih').getByRole('link').click();
+  await expect(page.locator('#kuis')).toContainText('Soal 1 dari 1');
+  expect(await jawabSoalTampil(page, 1, true)).toBe(tampil[2]);
+  await page.locator('[data-aksi="lanjut"]').click();
+  await expect(page.locator('#akar h1')).toHaveText('Semua soal sudah benar');
+
+  await page.goto('/#/rekap');
+  await expect(page.locator('.r-latih')).toHaveCount(0);
+  await page.goto('/#/modul/1/ulang');
+  await expect(page.locator('#akar h1')).toHaveText('Tidak ada soal yang perlu dilatih');
+  expect(await progresServer(page)).toEqual(sebelum);
+});
+
+test('Latihan ulang tidak membuka modul, dan soal salah tidak terbawa ke akun lain', async ({ page }) => {
+  await daftarSiswa(page);
+  await page.goto('/#/modul/1/kuis');
+  await jawabKuis(page, 1, 6);
+  await page.locator('[data-aksi="lanjut"]').click();
+  await expect(page.locator('.daftar-salah > li')).toHaveCount(4);
+  await page.getByRole('link', { name: 'Latih soal yang salah' }).click();
+  for (let i = 0; i < 4; i++) {
+    await jawabSoalTampil(page, 1, true);
+    await page.locator('[data-aksi="lanjut"]').click();
+  }
+  await expect(page.locator('#akar h1')).toHaveText('Semua soal sudah benar');
+  const p = (await progresServer(page))['1'];
+  expect([p.langkah, p.terakhir, p.terbaik]).toEqual([2, 6, 6]);
+  await page.goto('/#/modul/2/materi');
+  await expect(page.locator('#akar h1')).toHaveText('Modul 2 masih terkunci');
+  await page.goto('/#/modul/2/ulang');
+  await expect(page.locator('#akar h1')).toHaveText('Modul 2 masih terkunci');
+
+  /* Komputer lab dipakai bergantian: catatan soal salah milik akunnya masing-masing, tanpa email yang terbaca. */
+  const email = await page.evaluate(() => window.LK.sesi.email);
+  await page.goto('/#/modul/1/kuis');
+  await jawabKuis(page, 1, 9);
+  await page.locator('[data-aksi="lanjut"]').click();
+  await expect(page.locator('.daftar-salah > li')).toHaveCount(1);
+  expect(await page.evaluate(() => localStorage.getItem('logikaku-soal-salah'))).not.toContain(email);
+  /* Keluar lewat Profil tidak memuat ulang halaman, jadi hasil di memori juga harus ikut terpisah. */
+  await page.goto('/#/profil?keluar');
+  await page.locator('.modal [data-aksi="keluar"]').click();
+  await expect(page).toHaveURL(/#\/landing/);
+  await daftarSiswa(page);
+  await page.goto('/#/modul/1/ulang');
+  await expect(page.locator('#akar h1')).toHaveText('Tidak ada soal yang perlu dilatih');
+  await expect(page.getByRole('link', { name: 'Kembali ke hasil kuis' })).toHaveCount(0);
+  await page.goto('/#/modul/1/hasil');
+  await expect(page).toHaveURL(/#\/modul\/1\/kuis/);
+});
+
+test('Latihan ulang di HP dengan keyboard saja, dan soal yang gagal diperiksa bisa dicek lagi', async ({ page }) => {
+  await daftarSiswa(page);
+  await page.setViewportSize({ width: 390, height: 844 });
+  await page.goto('/#/modul/1/kuis');
+  await jawabKuis(page, 1, 8);
+  await page.locator('[data-aksi="lanjut"]').click();
+  await cekBebasGulirSamping(page, 'hasil kuis (390px)');
+
+  const mulai = page.getByRole('link', { name: 'Latih soal yang salah' });
+  for (let i = 0; i < 40 && !(await mulai.evaluate((e) => e === document.activeElement)); i++) await page.keyboard.press('Tab');
+  await expect(mulai).toBeFocused();
+  await page.keyboard.press('Enter');
+  await expect(page.locator('#akar h1')).toBeFocused();
+  await cekBebasGulirSamping(page, 'latihan ulang (390px)');
+
+  await page.route('**/kuis/periksa', (r) => r.abort());
+  await page.keyboard.press('b');
+  await expect(page.locator('[data-opsi="1"]')).toBeFocused();
+  await page.keyboard.press('Tab');
+  await page.keyboard.press('Enter');
+  await expect(page.locator('#kuis')).toContainText('Jawabanmu belum diperiksa');
+  await expect(page.locator('[data-aksi="cek"]')).toBeFocused();
+  await page.unroute('**/kuis/periksa');
+  for (let i = 0; i < 2; i++) {
+    if (i) { await page.keyboard.press('b'); await page.keyboard.press('Tab'); }
+    await page.keyboard.press('Enter');
+    await expect(page.locator('[data-aksi="lanjut"]')).toBeFocused();
+    await page.keyboard.press('Enter');
+  }
+  await expect(page.locator('#akar h1')).toHaveText(/dari 2 soal sudah benar|Semua soal sudah benar/);
+  await expect(page.locator('#akar h1')).toBeFocused();
+  await cekBebasGulirSamping(page, 'ringkasan latihan ulang (390px)');
+});
+
+test('Mode demo: latihan ulang jalan tanpa server dan tidak mengubah nilai', async ({ page }) => {
+  const kunciDemo = execFileSync('php', ['tools/kunci_demo.php'], { encoding: 'utf8' });
+  await page.route('**/data/contoh.js', async (r) => {
+    const asli = await r.fetch();
+    await r.fulfill({ response: asli, body: (await asli.text()) + kunciDemo });
+  });
+  await modeDemo(page);
+  await page.goto('/#/modul/4/hasil?demo=belum');
+  await expect(page.locator('.daftar-salah > li')).toHaveCount(4);
+  const sebelum = await page.evaluate(() => JSON.stringify(window.LK.sesi.progres));
+  const api = [];
+  page.on('request', (r) => { if (r.url().includes('/api/')) api.push(r.url()); });
+  await page.getByRole('link', { name: 'Latih soal yang salah' }).click();
+  for (let i = 0; i < 4; i++) {
+    await jawabSoalTampil(page, 4, true);
+    await page.locator('[data-aksi="lanjut"]').click();
+  }
+  await expect(page.locator('#akar h1')).toHaveText('Semua soal sudah benar');
+  expect(await page.evaluate(() => JSON.stringify(window.LK.sesi.progres))).toBe(sebelum);
+  expect(api).toEqual([]);
+});
