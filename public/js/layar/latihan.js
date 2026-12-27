@@ -293,11 +293,16 @@
   /* ---------- 17 Cocokkan pasangan setara ---------- */
   latihan.ekuivalensi = function (n) {
     var pas = L.ekuivalensi, kanan = LK.acak(pas.map(function (p, i) { return i; }), 11);
-    var s = { kiri: null, cocok: [], pesan: null };
+    var s = { kiri: null, cocok: [], pesan: null, kanan: kanan.slice() };
+    /* Pindahkan pasangan yang cocok ke baris ekspresinya, supaya yang sebaris selalu setara. */
+    function sejajarkan(i) {
+      var dari = s.kanan.indexOf(i);
+      s.kanan[dari] = s.kanan[i]; s.kanan[i] = i;
+    }
     function gambar() {
       var selesai = s.cocok.length === pas.length;
       var kol = function (sisi) {
-        var urut = sisi === "kiri" ? pas.map(function (p, i) { return i; }) : kanan;
+        var urut = sisi === "kiri" ? pas.map(function (p, i) { return i; }) : s.kanan;
         return '<ul class="daftar-ekspresi">' + urut.map(function (i) {
           var ok = s.cocok.indexOf(i) >= 0, pilih = sisi === "kiri" && s.kiri === i;
           return '<li><button type="button" class="ekspresi-tombol mono' + (ok ? " benar" : pilih ? " dipilih" : "") + '" data-' + sisi + '="' + i + '" data-f="' + sisi + "-" + i + '"' + (ok ? " disabled" : "") + (sisi === "kiri" ? ' aria-pressed="' + pilih + '"' : "") + ">" +
@@ -321,12 +326,12 @@
         on(w, "[data-kanan]", "click", function (t) {
           var i = +t.getAttribute("data-kanan");
           if (s.kiri === null) { s.pesan = ["info", "Pilih ekspresi di kiri dulu."]; g(); return; }
-          if (i === s.kiri) { s.cocok.push(i); s.pesan = ["benar", "Cocok!", pas[i].kiri + " ≡ " + pas[i].kanan]; s.kiri = null; }
+          if (i === s.kiri) { s.cocok.push(i); sejajarkan(i); s.pesan = ["benar", "Cocok!", pas[i].kiri + " ≡ " + pas[i].kanan]; s.kiri = null; }
           else s.pesan = ["salah", "Belum cocok", pas[s.kiri].kiri + " tidak selalu sama dengan " + pas[i].kanan + ". Coba pasangan lain."];
           g();
           var sisa = w.querySelector("[data-kiri]:not([disabled])"); if (sisa) sisa.focus(); else { var k = w.querySelector('[data-f="kuis"]'); if (k) k.focus(); }
         });
-        on(w, '[data-aksi="ulang"]', "click", function () { s.cocok = []; s.kiri = null; s.pesan = null; g(); w.querySelector("[data-kiri]").focus(); });
+        on(w, '[data-aksi="ulang"]', "click", function () { s.cocok = []; s.kiri = null; s.pesan = null; s.kanan = kanan.slice(); g(); w.querySelector("[data-kiri]").focus(); });
         on(w, '[data-aksi="kuis"]', "click", function () { lanjutKuis(n); });
         w.addEventListener("keydown", function (e) { if (e.key === "Escape" && s.kiri !== null) { s.kiri = null; g(); LK.umumkan("Pilihan dibatalkan."); } });
       }

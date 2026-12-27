@@ -85,12 +85,13 @@ window.LK = window.LK || {};
     LK.sesi = { nama: nama || "Teman", email: email || "", peran: peran || "siswa", kelas: [], progres: {}, perluDiulang: [] };
     LK.simpanSesi();
   };
-  /* Materi yang skor kuis terakhirnya di bawah 70, untuk bagian "Perlu diulang" di Rekap. */
+  /* Modul yang sudah dikuiskan tapi belum lulus, untuk bagian "Perlu diulang" di Rekap. Modul yang sudah
+   * lulus tidak ikut walau kuis ulangnya jelek, karena yang dihitung nilai terbaik. */
   function hitungPerluDiulang(progres) {
     var hasil = [];
     D.modul.forEach(function (m) {
       var p = progres[m.no];
-      if (p && p.terakhir !== undefined && p.terakhir !== null && p.terakhir / p.total < 0.7) {
+      if (p && (p.langkah || 0) < 3 && p.terakhir !== undefined && p.terakhir !== null && p.terakhir / p.total < 0.7) {
         hasil.push({ modul: m.no, topik: m.judul, benar: p.terakhir, total: p.total });
       }
     });

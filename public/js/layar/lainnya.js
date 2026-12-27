@@ -287,24 +287,25 @@
     ["22-sertifikat", "Sertifikat selesai (Gaya A)", "#/sertifikat?demo=lulus"],
     ["23-dasbor-guru", "Dasbor Guru (Gaya A)", "#/guru?demo=kelas"]
   ];
+  /* Halaman tinjauan hanya untuk mode demo. Di situs sungguhan (mode server) alamatnya 404. */
   LK.rute("/layar", function () {
+    if (LK.server) return null;
     return {
       shell: "polos", judul: "Daftar layar prototype",
       html: '<main id="utama" class="indeks tumpuk" tabindex="-1">' + K.logo("#/landing") + "<h1>Daftar layar prototype</h1>" +
         '<p class="redup lebar-baca">Semua ' + DAFTAR.length + " layar desain LogikaKu tahap 1. Nama di kiri sama dengan nama PNG dan frame Figma. Layar yang terkunci untuk Dimas dibuka dengan tanda <code>paksa</code>.</p>" +
-        '<div class="deret-tombol">' + (LK.server ? "" : K.tombol({ label: "Pakai data Dimas lagi", varian: "secondary", aksi: "reset" })) + K.tombol({ label: "Mulai dari Landing", href: "#/landing" }) + "</div>" +
+        '<div class="deret-tombol">' + K.tombol({ label: "Pakai data Dimas lagi", varian: "secondary", aksi: "reset" }) + K.tombol({ label: "Mulai dari Landing", href: "#/landing" }) + "</div>" +
         '<ol class="daftar-layar">' + DAFTAR.map(function (d) { return '<li><a href="' + d[2] + '"><span class="mono">' + d[0] + "</span><span>" + esc(d[1]) + "</span></a></li>"; }).join("") + "</ol></main>",
       pasang: function (el) {
         var reset = el.querySelector('[data-aksi="reset"]');
-        if (reset) reset.addEventListener("click", function () { LK.masukSebagaiDimas(); LK.umumkan("Data contoh Dimas dipulihkan."); });
+        reset.addEventListener("click", function () { LK.masukSebagaiDimas(); LK.umumkan("Data contoh Dimas dipulihkan."); });
       }
     };
   });
   /* Beranda pengguna baru dan beranda naik untuk ditinjau langsung. */
-  /* Di mode server keduanya tidak mengubah akun sungguhan. */
-  LK.rute("/layar/baru", function () { if (!LK.server) LK.daftarBaru("Dimas", "dimas@gmail.com"); return { alih: "#/beranda" }; });
+  LK.rute("/layar/baru", function () { if (LK.server) return null; LK.daftarBaru("Dimas", "dimas@gmail.com"); return { alih: "#/beranda" }; });
   LK.rute("/layar/naik", function () {
-    if (LK.server) return { alih: "#/beranda" };
+    if (LK.server) return null;
     LK.masukSebagaiDimas();
     LK.catatKuis(4, 8, 10);
     return { alih: "#/beranda?naik=5" };
