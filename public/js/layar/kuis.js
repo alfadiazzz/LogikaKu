@@ -41,13 +41,15 @@
     var n = parseInt(ctx.p[0], 10), m = LK.modul(n);
     if (!m) return null;
     if (LK.statusModul(n) === "terkunci" && !ctx.q.paksa) return LK.layarTerkunci(n);
-    var soal = susunSoal(soalModul(n), !ctx.q.demo), s = { i: 0, pilih: null, dicek: false, jawab: [], mengirim: false, galat: null };
-    if (ctx.q.demo) {
+    /* ?demo hanya untuk tinjauan desain tanpa server. Akun sungguhan selalu mengerjakan kuis biasa. */
+    var demo = !LK.server && ctx.q.demo;
+    var soal = susunSoal(soalModul(n), !demo), s = { i: 0, pilih: null, dicek: false, jawab: [], mengirim: false, galat: null };
+    if (demo) {
       s.i = Math.min(2, soal.length - 1);
       for (var d = 0; d < s.i; d++) s.jawab.push(soal[d].benar);
-      if (ctx.q.demo === "benar") { s.pilih = soal[s.i].benar; s.dicek = true; }
-      if (ctx.q.demo === "salah") { s.pilih = (soal[s.i].benar + 3) % 4; s.dicek = true; }
-      if (ctx.q.demo === "dipilih") { s.pilih = soal[s.i].benar; }
+      if (demo === "benar") { s.pilih = soal[s.i].benar; s.dicek = true; }
+      if (demo === "salah") { s.pilih = (soal[s.i].benar + 3) % 4; s.dicek = true; }
+      if (demo === "dipilih") { s.pilih = soal[s.i].benar; }
     }
 
     function gambar() {
@@ -124,11 +126,10 @@
         function selesai() {
           var jawabanAsli = new Array(soal.length);
           soal.forEach(function (item, i) { jawabanAsli[item.asli] = item.opsiUrut[s.jawab[i]]; });
-          /* Layar tinjauan (?demo=...) di mode server tidak ikut disimpan ke akun. */
-          if (!LK.server || ctx.q.demo) {
+          if (!LK.server) {
             var asliSalah = soal.filter(function (item, i) { return s.jawab[i] !== item.benar; }).map(function (item) { return item.asli; });
             var benar = soal.length - asliSalah.length;
-            var lulus = LK.server ? benar / soal.length >= 0.7 : LK.catatKuis(n, benar, soal.length).lulus;
+            var lulus = LK.catatKuis(n, benar, soal.length).lulus;
             tampilkanHasil({ benar: benar, total: soal.length, salah: asliSalah, lulus: lulus });
             return;
           }
@@ -169,13 +170,13 @@
   LK.rute("/modul/(\\d+)/hasil", function (ctx) {
     var n = parseInt(ctx.p[0], 10), m = LK.modul(n), soal = soalModul(n);
     if (!m) return null;
-    if (ctx.q.demo) {
+    /* Contoh tampilan untuk tinjauan desain. Di mode server hasil hanya berasal dari kuis yang dinilai server. */
+    if (!LK.server && ctx.q.demo) {
       var lulusDemo = ctx.q.demo !== "belum", total = soal.length;
       var salahIdx = lulusDemo ? [2, 6] : [0, 2, 5, 6];
       salahIdx = salahIdx.filter(function (i) { return i < total; }).slice(0, lulusDemo ? Math.floor(total * 0.2) || 0 : Math.ceil(total * 0.4));
       var salah = salahIdx.map(function (i) { return { no: i + 1, q: soal[i], jawab: (soal[i].benar + 3) % 4 }; });
-      /* Contoh tampilan untuk tinjauan desain. Di mode server tidak ikut disimpan ke akun. */
-      var r = LK.server ? { lulus: (total - salah.length) / total >= 0.7 } : LK.catatKuis(n, total - salah.length, total);
+      var r = LK.catatKuis(n, total - salah.length, total);
       hasilTerakhir[n] = { benar: total - salah.length, total: total, salah: salah, lulus: r.lulus };
       LK.gantiHashDiam("#/modul/" + n + "/hasil" + (ctx.q.lencana ? "?lencana" : ""));
     }
