@@ -13,8 +13,15 @@
     }
     return a;
   }
+  /* Tempelkan kunci (indeks opsi asli) ke satu soal. Salinan, supaya LK.data tetap tanpa kunci. */
+  function pasangKunci(item, kunci, alasan) {
+    item.q = Object.assign({}, item.q, { benar: kunci, alasan: alasan });
+    item.benar = item.opsiUrut.indexOf(kunci);
+    item.alasan = alasan;
+  }
   /* Susun daftar soal kuis. Selain mode demo (?demo=...), urutan soal dan opsi diacak
-   * sambil menyimpan indeks asli agar penilaian di server tetap cocok dengan config/kuis.php. */
+   * sambil menyimpan indeks asli agar penilaian di server tetap cocok dengan config/kuis.php.
+   * Di mode server `benar` dan `alasan` kosong sampai soalnya diperiksa (LK.periksaKuis). */
   function susunSoal(daftar, acak) {
     var urutSoal = daftar.map(function (_, i) { return i; });
     if (acak) urutSoal = acakBebas(urutSoal);
@@ -41,13 +48,15 @@
     var n = parseInt(ctx.p[0], 10), m = LK.modul(n);
     if (!m) return null;
     if (LK.statusModul(n) === "terkunci" && !ctx.q.paksa) return LK.layarTerkunci(n);
-    var soal = susunSoal(soalModul(n), !ctx.q.demo), s = { i: 0, pilih: null, dicek: false, jawab: [], mengirim: false, galat: null };
-    if (ctx.q.demo) {
+    /* ?demo hanya untuk tinjauan desain tanpa server. Akun sungguhan selalu mengerjakan kuis biasa. */
+    var demo = !LK.server && ctx.q.demo;
+    var soal = susunSoal(soalModul(n), !demo), s = { i: 0, pilih: null, dicek: false, jawab: [], memeriksa: false, mengirim: false, galat: null };
+    if (demo) {
       s.i = Math.min(2, soal.length - 1);
       for (var d = 0; d < s.i; d++) s.jawab.push(soal[d].benar);
-      if (ctx.q.demo === "benar") { s.pilih = soal[s.i].benar; s.dicek = true; }
-      if (ctx.q.demo === "salah") { s.pilih = (soal[s.i].benar + 3) % 4; s.dicek = true; }
-      if (ctx.q.demo === "dipilih") { s.pilih = soal[s.i].benar; }
+      if (demo === "benar") { s.pilih = soal[s.i].benar; s.dicek = true; }
+      if (demo === "salah") { s.pilih = (soal[s.i].benar + 3) % 4; s.dicek = true; }
+      if (demo === "dipilih") { s.pilih = soal[s.i].benar; }
     }
 
     function gambar() {
@@ -55,7 +64,7 @@
       var opsi = q.opsi.map(function (o, k) {
         var kelas = s.dicek ? (k === q.benar ? (k === s.pilih ? "benar" : "ditunjukkan") : k === s.pilih ? "salah" : "") : k === s.pilih ? "dipilih" : "";
         var status = kelas === "benar" ? I("check-circle", "ikon-sm") + "Benar" : kelas === "salah" ? I("x-circle", "ikon-sm") + "Belum tepat" : kelas === "ditunjukkan" ? I("check-circle", "ikon-sm") + "Jawaban benar" : "";
-        return '<button type="button" class="opsi ' + kelas + '" role="radio" aria-checked="' + (k === s.pilih) + '" data-opsi="' + k + '" data-f="opsi-' + k + '"' + K.tabOpsi(k, s.pilih) + (s.dicek ? " disabled" : "") + ">" +
+        return '<button type="button" class="opsi ' + kelas + '" role="radio" aria-checked="' + (k === s.pilih) + '" data-opsi="' + k + '" data-f="opsi-' + k + '"' + K.tabOpsi(k, s.pilih) + (s.dicek || s.memeriksa ? " disabled" : "") + ">" +
           '<span class="tuts" aria-hidden="true">' + HURUF[k] + '</span><span class="opsi-label"><span class="sr-only">' + HURUF[k] + ". </span>" + esc(o) + '</span><span class="opsi-status">' + status + "</span></button>";
       }).join("");
       var panel = "";
@@ -65,7 +74,7 @@
           : '<div class="umpan salah"><p class="umpan-judul">' + I("x-circle") + "Belum tepat</p><p>Jawaban yang benar adalah " + esc(q.opsi[q.benar]) + ". " + esc(q.alasan) + "</p>" +
             '<p><a class="tautan" href="' + tautanTopik(n, q.topik) + '">Baca lagi: ' + esc(q.topik) + "</a></p></div>";
       }
-      if (s.galat) panel += '<div class="umpan info"><p class="umpan-judul">Jawabanmu belum terkirim</p><p>' + esc(s.galat) + "</p></div>";
+      if (s.galat) panel += '<div class="umpan info"><p class="umpan-judul">' + (s.dicek ? "Jawabanmu belum terkirim" : "Jawabanmu belum diperiksa") + "</p><p>" + esc(s.galat) + "</p></div>";
       var labelLanjut = s.mengirim ? "Memeriksa jawaban..." : s.galat ? "Kirim lagi" : s.i === total - 1 ? "Lihat hasil" : "Lanjut";
       return '<div class="kartu kartu-xl kartu-kuis tumpuk">' +
         '<div class="hanya-desktop-blok">' + K.progresBar(((s.i + (s.dicek ? 1 : 0)) / total) * 100, "Soal " + (s.i + 1) + " dari " + total, "Progres kuis") + "</div>" +
@@ -76,7 +85,7 @@
         '<div aria-live="polite">' + panel + "</div>" +
         '<div class="aksi-kuis">' + (s.dicek
           ? K.tombol({ label: labelLanjut, aksi: "lanjut", penuh: true, nonaktif: s.mengirim, attr: ' data-f="lanjut"' })
-          : K.tombol({ label: "Cek Jawaban", aksi: "cek", penuh: true, nonaktif: s.pilih === null, syaratId: "syarat-kuis", attr: ' data-f="cek"' }) +
+          : K.tombol({ label: s.memeriksa ? "Memeriksa jawaban..." : s.galat ? "Cek lagi" : "Cek Jawaban", aksi: "cek", penuh: true, nonaktif: s.pilih === null || s.memeriksa, syaratId: "syarat-kuis", attr: ' data-f="cek"' }) +
             (s.pilih === null ? '<p class="syarat" id="syarat-kuis">Aktif setelah kamu memilih jawaban.</p>' : "")) + "</div></div>";
     }
 
@@ -90,11 +99,12 @@
           if (kunci) { var b = w.querySelector('[data-f="' + kunci + '"]'); if (b && !b.disabled) b.focus(); }
         }
         g();
-        function pilih(k) { if (s.dicek) return; s.pilih = k; g(); }
+        function pilih(k) { if (s.dicek || s.memeriksa) return; s.pilih = k; s.galat = null; g(); }
+        function fokus(f) { var b = w.querySelector('[data-f="' + f + '"]'); if (b) b.focus(); }
         w.addEventListener("click", function (e) {
           var o = e.target.closest("[data-opsi]"); if (o) { pilih(+o.getAttribute("data-opsi")); return; }
           var c = e.target.closest('[data-aksi="cek"]');
-          if (c) { s.dicek = true; g(); w.querySelector('[data-f="lanjut"]').focus(); return; }
+          if (c) { cek(); return; }
           var l = e.target.closest('[data-aksi="lanjut"]');
           if (l) {
             s.jawab[s.i] = s.pilih;
@@ -107,7 +117,7 @@
           if (e.target.matches("input, textarea") || e.ctrlKey || e.metaKey || e.altKey) return;
           var k = HURUF.indexOf(e.key.toUpperCase());
           if (k < 0) k = K.panahOpsi(e, soal[s.i].opsi.length);
-          if (k >= 0 && k < soal[s.i].opsi.length && !s.dicek) { pilih(k); var b = w.querySelector('[data-opsi="' + k + '"]'); if (b) b.focus(); }
+          if (k >= 0 && k < soal[s.i].opsi.length && !s.dicek && !s.memeriksa) { pilih(k); var b = w.querySelector('[data-opsi="' + k + '"]'); if (b) b.focus(); }
         });
         var x = document.querySelector('[data-aksi="tutup-kuis"]');
         if (x) x.addEventListener("click", function () {
@@ -121,14 +131,26 @@
             }
           });
         });
+        /* Mode demo memeriksa di browser. Mode server mengirim jawaban dulu, baru menerima kuncinya. */
+        function cek() {
+          if (!LK.server) { s.dicek = true; g(); fokus("lanjut"); return; }
+          var item = soal[s.i];
+          s.memeriksa = true; s.galat = null; g();
+          LK.periksaKuis(n, item.asli, item.opsiUrut[s.pilih]).then(function (r) {
+            if (!w.isConnected) return;
+            s.memeriksa = false;
+            if (!r.ok) { s.galat = r.pesan; g(); fokus("cek"); return; }
+            pasangKunci(item, r.kunci, r.alasan);
+            s.dicek = true; g(); fokus("lanjut");
+          });
+        }
         function selesai() {
           var jawabanAsli = new Array(soal.length);
           soal.forEach(function (item, i) { jawabanAsli[item.asli] = item.opsiUrut[s.jawab[i]]; });
-          /* Layar tinjauan (?demo=...) di mode server tidak ikut disimpan ke akun. */
-          if (!LK.server || ctx.q.demo) {
+          if (!LK.server) {
             var asliSalah = soal.filter(function (item, i) { return s.jawab[i] !== item.benar; }).map(function (item) { return item.asli; });
             var benar = soal.length - asliSalah.length;
-            var lulus = LK.server ? benar / soal.length >= 0.7 : LK.catatKuis(n, benar, soal.length).lulus;
+            var lulus = LK.catatKuis(n, benar, soal.length).lulus;
             tampilkanHasil({ benar: benar, total: soal.length, salah: asliSalah, lulus: lulus });
             return;
           }
@@ -140,13 +162,14 @@
             w.querySelector('[data-f="lanjut"]').focus();
           });
         }
+        function urutAsli() { return soal.slice().sort(function (a, b) { return a.asli - b.asli; }).map(function (item) { return item.q; }); }
         /* r.salah berisi indeks soal asli. Nomor yang ditampilkan mengikuti urutan soal yang dikerjakan siswa. */
         function tampilkanHasil(r) {
           var salah = [];
           soal.forEach(function (item, i) {
             if (r.salah.indexOf(item.asli) >= 0) salah.push({ no: i + 1, q: item.q, jawab: item.opsiUrut[s.jawab[i]] });
           });
-          hasilTerakhir[n] = { benar: r.benar, total: r.total, salah: salah, lulus: r.lulus };
+          hasilTerakhir[n] = { benar: r.benar, total: r.total, salah: salah, lulus: r.lulus, bahas: urutAsli() };
           LK.buka("#/modul/" + n + "/hasil");
         }
       }
@@ -169,14 +192,14 @@
   LK.rute("/modul/(\\d+)/hasil", function (ctx) {
     var n = parseInt(ctx.p[0], 10), m = LK.modul(n), soal = soalModul(n);
     if (!m) return null;
-    if (ctx.q.demo) {
+    /* Contoh tampilan untuk tinjauan desain. Di mode server hasil hanya berasal dari kuis yang dinilai server. */
+    if (!LK.server && ctx.q.demo) {
       var lulusDemo = ctx.q.demo !== "belum", total = soal.length;
       var salahIdx = lulusDemo ? [2, 6] : [0, 2, 5, 6];
       salahIdx = salahIdx.filter(function (i) { return i < total; }).slice(0, lulusDemo ? Math.floor(total * 0.2) || 0 : Math.ceil(total * 0.4));
       var salah = salahIdx.map(function (i) { return { no: i + 1, q: soal[i], jawab: (soal[i].benar + 3) % 4 }; });
-      /* Contoh tampilan untuk tinjauan desain. Di mode server tidak ikut disimpan ke akun. */
-      var r = LK.server ? { lulus: (total - salah.length) / total >= 0.7 } : LK.catatKuis(n, total - salah.length, total);
-      hasilTerakhir[n] = { benar: total - salah.length, total: total, salah: salah, lulus: r.lulus };
+      var r = LK.catatKuis(n, total - salah.length, total);
+      hasilTerakhir[n] = { benar: total - salah.length, total: total, salah: salah, lulus: r.lulus, bahas: soal };
       LK.gantiHashDiam("#/modul/" + n + "/hasil" + (ctx.q.lencana ? "?lencana" : ""));
     }
     var h = hasilTerakhir[n];
@@ -196,7 +219,7 @@
         }).join("") + "</ul>" : "<p>Sempurna, semua soal benar!</p>") +
         K.tombol({ label: "Ambil Lencana", varian: "accent", penuh: true, aksi: "lencana" }) +
         '<p class="tengah"><button type="button" class="tautan" data-aksi="bahas" aria-expanded="false" aria-controls="pembahasan">Lihat pembahasan semua soal</button></p>' +
-        '<div id="pembahasan" hidden><ol class="daftar-bahas">' + soal.map(function (q) { return "<li><p class=\"label\">" + esc(q.soal) + "</p><p>Jawaban: " + esc(q.opsi[q.benar]) + ". " + esc(q.alasan) + "</p></li>"; }).join("") + "</ol></div>";
+        '<div id="pembahasan" hidden><ol class="daftar-bahas">' + h.bahas.map(function (q) { return "<li><p class=\"label\">" + esc(q.soal) + "</p><p>Jawaban: " + esc(q.opsi[q.benar]) + ". " + esc(q.alasan) + "</p></li>"; }).join("") + "</ol></div>";
     } else {
       var kurang = batas - h.benar, topik = {};
       h.salah.forEach(function (x) { (topik[x.q.topik] = topik[x.q.topik] || []).push(x); });

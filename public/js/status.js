@@ -106,6 +106,13 @@ window.LK = window.LK || {};
       if (p.terakhir !== null && p.terakhir !== undefined) { o.terakhir = p.terakhir; o.terbaik = p.terbaik; o.total = p.total; }
       progres[k] = o;
     });
+    /* Progres yang masih menunggu dikirim tetap terlihat, jadi tidak tampak mundur setelah dimuat ulang. */
+    var menunggu = tertunda(d.email);
+    Object.keys(menunggu).forEach(function (k) {
+      var o = progres[k] || (progres[k] = { langkah: 0 });
+      /* Paling tinggi 2: lulus (3) hanya datang dari kuis yang dinilai server. */
+      o.langkah = Math.max(o.langkah, Math.min(menunggu[k], 2));
+    });
     LK.sesi = { nama: d.nama, email: d.email, peran: d.peran || "siswa", kelas: d.kelas || [], progres: progres, perluDiulang: hitungPerluDiulang(progres) };
   };
   LK.muatSesi = function () {
@@ -117,13 +124,59 @@ window.LK = window.LK || {};
     });
   };
   LK.masuk = function () { return !!LK.sesi; };
-  /* Kirim perubahan progres ke server. Tampilan sudah berubah duluan, jadi gagal simpan cukup diumumkan. */
-  function kirimProgres(jalur, isi) {
-    if (!LK.server) return;
-    LK.api.kirim("POST", jalur, isi).then(function (j) {
-      if (!j.ok && LK.umumkan) LK.umumkan("Progres belum tersimpan. Periksa koneksi lalu coba lagi.");
-    });
+
+  /* ---------- Antrean progres (mode server) ----------
+   * Langkah yang belum diterima server disimpan di localStorage, lalu dikirim lagi saat online, saat pindah
+   * layar, atau saat halaman dibuka lagi. Bentuknya { email: { modul: langkah } }: dipisah per akun karena satu
+   * komputer lab bisa dipakai beberapa siswa. */
+  var ANTREAN = "logikaku-antrean", JEDA_ULANG = 30000;
+  var antreanMemori = {}, sedangKirim = false, tungguUlang = null, sudahDikabari = false;
+  /* antreanMemori dipakai kalau localStorage diblokir browser. */
+  function bacaAntrean() { return simpan.baca(ANTREAN, null) || antreanMemori; }
+  function tulisAntrean(a) { antreanMemori = a; simpan.tulis(ANTREAN, a); }
+  function tertunda(email) { return bacaAntrean()[email] || {}; }
+  function masukAntrean(email, n, langkah) {
+    var a = bacaAntrean(), milik = a[email] || (a[email] = {});
+    milik[n] = Math.max(milik[n] || 0, langkah);
+    tulisAntrean(a);
   }
+  function hapusAntrean(email, n, langkah) {
+    var a = bacaAntrean(), milik = a[email];
+    /* Langkah yang lebih tinggi bisa masuk selagi yang lama dikirim. Yang itu tetap menunggu. */
+    if (!milik || milik[n] > langkah) return;
+    delete milik[n];
+    if (!Object.keys(milik).length) delete a[email];
+    tulisAntrean(a);
+  }
+  /* Satu kabar per gangguan, supaya pembaca layar tidak mengulangnya setiap percobaan. */
+  function kabariTertunda(teks) { if (!sudahDikabari) LK.umumkan(teks); sudahDikabari = true; }
+  /* Penolakan yang tidak akan berubah kalau dikirim lagi: modul terkunci, tidak ada, atau isi tidak sah. */
+  function ditolakTetap(status) { return status === 403 || status === 404 || status === 422; }
+  LK.kirimAntrean = function () {
+    if (!LK.server || !LK.sesi || sedangKirim) return;
+    var email = LK.sesi.email, milik = tertunda(email), n = Object.keys(milik)[0];
+    if (!n) return;
+    var langkah = milik[n];
+    clearTimeout(tungguUlang);
+    sedangKirim = true;
+    LK.api.kirim("POST", "/progres/" + n + "/langkah", { langkah: langkah }).then(function (j) {
+      sedangKirim = false;
+      if (j.ok || ditolakTetap(j.status)) {
+        hapusAntrean(email, n, langkah);
+        sudahDikabari = false;
+        if (!j.ok) LK.umumkan("Progres Modul " + n + " ditolak server. Muat ulang halaman untuk melihat progres terakhirmu.");
+        LK.kirimAntrean();
+        return;
+      }
+      if (j.status === 401 || j.status === 419) {
+        kabariTertunda("Sesimu sudah berakhir. Progresmu aman di perangkat ini dan dikirim setelah halaman dimuat ulang.");
+        return;
+      }
+      kabariTertunda("Progresmu disimpan di perangkat ini dan dikirim saat online lagi.");
+      /* Peristiwa "online" tidak selalu muncul, misalnya saat Wi-Fi tersambung tetapi internetnya mati. */
+      tungguUlang = setTimeout(LK.kirimAntrean, JEDA_ULANG);
+    });
+  };
 
   /* ---------- Modul ---------- */
   LK.modul = function (n) { return D.modul[n - 1]; };
@@ -145,7 +198,10 @@ window.LK = window.LK || {};
     /* Modul terkunci yang dibuka lewat ?paksa hanya untuk ditinjau. Server menolak progresnya. */
     if (LK.server && LK.statusModul(n) === "terkunci") return;
     var p = LK.sesi.progres[n] || (LK.sesi.progres[n] = { langkah: 0 });
-    if ((p.langkah || 0) < l) { p.langkah = l; kirimProgres("/progres/" + n + "/langkah", { langkah: l }); }
+    if ((p.langkah || 0) < l) {
+      p.langkah = l;
+      if (LK.server) { masukAntrean(LK.sesi.email, n, l); LK.kirimAntrean(); }
+    }
     LK.simpanSesi();
   };
   LK.penggunaBaru = function () {
@@ -182,6 +238,14 @@ window.LK = window.LK || {};
         LK.sesi.perluDiulang = hitungPerluDiulang(LK.sesi.progres);
       }
       return { ok: true, lulus: d.lulus, benar: d.progres.terakhir, total: d.progres.total, salah: d.salah || [] };
+    });
+  };
+  /* Mode server: periksa satu soal yang sudah dijawab. `soal` dan `opsi` memakai indeks asli.
+   * Hasilnya { ok, kunci, alasan } atau { ok: false, pesan }. */
+  LK.periksaKuis = function (n, soal, opsi) {
+    return LK.api.kirim("POST", "/progres/" + n + "/kuis/periksa", { soal: soal, jawaban: opsi }).then(function (j) {
+      if (!j.ok || !j.data || typeof j.data.kunci !== "number") return { ok: false, pesan: pesanGagalKuis(j) };
+      return { ok: true, kunci: j.data.kunci, alasan: j.data.alasan };
     });
   };
   function pesanGagalKuis(j) {

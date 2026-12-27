@@ -195,6 +195,7 @@ window.LK = window.LK || {};
 
   var pertama = true;
   function arahkan() {
+    if (navigator.onLine !== false) LK.kirimAntrean();
     var r = bacaHash();
     if (r.jalur === "/" || r.jalur === "") { location.replace(LK.server && LK.masuk() ? "#/beranda" : "#/landing"); return; }
     if (LK.server && !LK.masuk() && !TERBUKA.test(r.jalur)) { location.replace("#/masuk"); return; }
@@ -304,7 +305,7 @@ window.LK = window.LK || {};
       }
     });
     window.addEventListener("hashchange", arahkan);
-    window.addEventListener("online", function () { if (/beranda/.test(location.hash)) arahkan(); });
+    window.addEventListener("online", function () { LK.kirimAntrean(); if (/beranda/.test(location.hash)) arahkan(); });
     window.addEventListener("offline", function () { if (/beranda/.test(location.hash)) arahkan(); });
     LK.muatSesi().then(function () {
       if (LK.sesiGagal) LK.umumkan("Server LogikaKu belum bisa dihubungi. Coba muat ulang halaman.");

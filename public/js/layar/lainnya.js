@@ -407,7 +407,8 @@
 
   LK.rute("/sertifikat", function (ctx) {
     var r = LK.ringkasan(), total = LK.data.modul.length;
-    var demo = ctx.q.demo === "lulus";
+    /* Pratinjau ?demo=lulus hanya ada tanpa server. Akun sungguhan harus benar-benar lulus 10 modul. */
+    var demo = !LK.server && ctx.q.demo === "lulus";
     var selesaiSemua = r.selesai >= total;
     var tb = { judul: "Sertifikat Selesai", kembali: "#/rekap" };
     if (!selesaiSemua && !demo) {
@@ -423,14 +424,11 @@
           K.tombol({ label: "Lihat Rekap", varian: "secondary", href: "#/rekap" }) + "</div></div></div>"
       };
     }
-    var nama = (LK.sesi && LK.sesi.nama) ? LK.sesi.nama : "Dimas Pratama";
-    var email = (LK.sesi && LK.sesi.email) ? LK.sesi.email : "";
-    var info = {
-      nama: demo && !selesaiSemua ? (LK.sesi && LK.sesi.nama ? LK.sesi.nama : "Dimas Pratama") : nama,
-      rata: demo && !selesaiSemua ? 91 : (r.rata === null ? 100 : r.rata),
-      tanggal: tanggalIndonesia(new Date()),
-      kode: kodeSertifikat(nama, email)
-    };
+    /* Pratinjau memakai siswa contoh, bukan nama pengguna, supaya tidak bisa dipakai sebagai bukti lulus. */
+    var info = selesaiSemua
+      ? { nama: LK.sesi.nama, rata: r.rata === null ? 100 : r.rata, kode: kodeSertifikat(LK.sesi.nama, LK.sesi.email) }
+      : { nama: LK.data.siswa.nama, rata: 91, kode: "CONTOH" };
+    info.tanggal = tanggalIndonesia(new Date());
     var leds = LK.data.modul.map(function (m) {
       return '<span class="sertifikat-led" aria-hidden="true">' + m.no + "</span>";
     }).join("");
