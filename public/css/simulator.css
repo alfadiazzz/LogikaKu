@@ -1,0 +1,125 @@
+/* Simulator pseudocode "Jalur arus" (js/layar/simulator.js). Warna hanya dari tokens.css. */
+.sim { display: flex; flex-direction: column; gap: var(--space-4); min-width: 0; }
+.sim-tautan { margin-top: var(--space-4); }
+.sim-kepala { display: flex; align-items: center; justify-content: space-between; gap: var(--space-3) var(--space-5); flex-wrap: wrap; }
+.sim-kepala h1 { font-size: var(--fs-h2); }
+.sim-kembali { font-size: var(--fs-label); padding: 0; }
+.sim-atur, .sim-masukan { display: flex; flex-wrap: wrap; align-items: center; gap: var(--space-3) var(--space-4); min-width: 0; }
+.sim-masukan:empty { display: none; }
+.sim-atur label { display: flex; align-items: center; gap: var(--space-2); min-width: 0; }
+.sim-atur select, .sim-atur input {
+  min-height: var(--size-touch-min); min-width: 0; max-width: 100%; border: var(--border-wire) solid var(--color-border-strong); border-radius: var(--radius-md);
+  background: var(--color-surface); color: var(--color-text); padding: 0 var(--space-3); font-weight: var(--weight-bold);
+}
+.sim-atur input { width: 88px; }
+.sim h2 { font-size: var(--fs-h3); }
+.sim .p-panel.sim-panel { display: grid; gap: var(--space-3); }
+.sim-kiri { display: flex; flex-direction: column; gap: var(--space-4); min-width: 0; }
+
+/* Kode: baris berwarna di bawah, textarea tembus pandang tepat di atasnya. Huruf keduanya harus persis sama. */
+.sim-kode { --sim-pinggir: 3.5ch; font-family: var(--font-mono); font-size: 1rem; background: var(--color-background); border-radius: 18px; padding: var(--space-2) 0; overflow-x: auto; }
+.sim-kode:focus-within { outline: 3px solid var(--color-focus); outline-offset: 2px; }
+.sim-isi { position: relative; width: max-content; min-width: 100%; }
+.sim-isi ol { list-style: none; margin: 0; padding: 0; }
+.sim-isi li { display: grid; grid-template-columns: var(--sim-pinggir) minmax(calc(var(--sim-n) * 1ch), 1fr) auto; align-items: center; height: var(--sim-t); padding: 0 var(--space-4) 0 var(--sim-rel); white-space: pre; }
+.sim-isi li.aktif { background: var(--color-accent-subtle); }
+.sim-isi li.galat { background: var(--color-error-subtle); }
+.sim-isi li.belum .sim-baris { color: var(--color-text-muted); }
+.sim-no { color: var(--color-text-muted); width: 2ch; text-align: right; }
+.sim-kk { font-weight: var(--weight-bold); }
+.sim-str { color: var(--color-success-strong); }
+.sim-nilai { font-size: var(--fs-caption); color: var(--color-text-muted); padding-left: var(--space-3); max-width: 26ch; overflow: hidden; text-overflow: ellipsis; }
+.sim-isi li.aktif .sim-nilai { font-size: var(--fs-label); font-weight: var(--weight-bold); color: var(--color-text); }
+.sim-tf { display: inline-grid; place-items: center; width: 26px; height: 26px; border-radius: 50%; font-size: 14px; font-weight: var(--weight-bold); background: var(--color-surface); border: var(--border-wire) solid var(--color-border-strong); color: var(--color-text); }
+.sim-tf.t { background: var(--color-led-on); border-color: var(--color-led-on); color: var(--color-accent-on); }
+.sim-kode textarea {
+  position: absolute; top: 0; left: calc(var(--sim-rel) + var(--sim-pinggir)); width: calc(100% - var(--sim-rel) - var(--sim-pinggir)); height: 100%;
+  margin: 0; padding: 0; border: 0; border-radius: 0; background: transparent; resize: none; overflow: hidden; white-space: pre;
+  font: inherit; line-height: var(--sim-t); letter-spacing: inherit; tab-size: 4; color: transparent; caret-color: var(--color-text); transition: none;
+}
+.sim-kode textarea:focus-visible { outline: none; }
+.sim-kode textarea::selection { background: color-mix(in srgb, var(--color-primary-base) 30%, transparent); color: transparent; }
+
+/* Kabel */
+.sim-rel { position: absolute; left: 0; top: 0; z-index: 1; max-width: none; overflow: visible; pointer-events: none; }
+.sim-kabel, .sim-arus, .sim-panah { fill: none; stroke-width: 4; stroke-linecap: round; stroke-linejoin: round; stroke: var(--color-wire-dead); }
+.sim-kabel.hidup, .sim-panah.hidup { stroke: var(--color-wire-live); }
+.sim-kabel.putus { stroke: var(--color-error-base); stroke-dasharray: 10 12; }
+.sim-panah { stroke-width: 3; }
+.sim-arus { stroke: var(--color-led-on); stroke-dasharray: 2 12; animation: sim-alir 500ms linear infinite; }
+@keyframes sim-alir { to { stroke-dashoffset: -14; } }
+.sim-simpul { fill: var(--color-surface); stroke: var(--color-border-strong); stroke-width: 2; }
+.sim-simpul.pernah { fill: var(--color-wire-live); stroke: var(--color-wire-live); }
+.sim-simpul.aktif { fill: var(--color-led-on); stroke: var(--color-accent-strong); }
+.sim-simpul.galat { fill: var(--color-error-base); stroke: var(--color-error-base); }
+.sim-pijar { fill: var(--color-led-on); opacity: .35; }
+
+.sim-sisip { display: none; flex-wrap: wrap; gap: var(--space-2); }
+.mengubah .sim-sisip { display: flex; }
+.sim-sisip button {
+  min-width: var(--size-touch-min); min-height: var(--size-touch-min); padding: 0 var(--space-3); border: var(--border-wire) solid var(--color-border-strong); border-radius: var(--radius-md);
+  background: var(--color-surface); color: var(--color-text); font-family: var(--font-mono); font-weight: var(--weight-bold); box-shadow: var(--shadow-raised);
+}
+.sim-sisip button:hover { background: var(--color-primary-subtle); }
+.sim-jelas p { overflow-wrap: anywhere; }
+.sim-galat { display: grid; grid-template-columns: auto minmax(0, 1fr); gap: var(--space-3); padding: var(--space-4); border-radius: var(--radius-lg); background: var(--color-error-subtle); }
+.sim-galat > .ikon, .sim-galat strong { color: var(--color-error-strong); }
+.sim-galat .tombol { margin-top: var(--space-3); }
+
+.sim-kendali { flex-wrap: wrap; display: flex; align-items: center; gap: var(--space-2); }
+.sim-kendali .tombol { white-space: nowrap; }
+.sim-hitung { white-space: nowrap; font-size: var(--fs-label); color: var(--color-text-muted); }
+.sim-hitung b { color: var(--color-text); }
+
+.sim-samping { display: flex; flex-direction: column; gap: var(--space-3); min-width: 0; }
+.sim-var dl { margin: 0; }
+.sim-var dl > div { display: flex; justify-content: space-between; align-items: baseline; gap: var(--space-3); padding: var(--space-3) 0; border-top: var(--border-thin) solid var(--color-border); font-family: var(--font-mono); }
+.sim-var dl > div:first-child { border-top: 0; }
+.sim-var dd { margin: 0; text-align: right; min-width: 0; overflow-wrap: anywhere; }
+.sim-var b { font-size: var(--fs-h3); padding: 0 var(--space-2); }
+.sim-var .ubah b { background: var(--color-led-on); color: var(--color-accent-on); border-radius: var(--radius-sm); }
+.sim-var s { margin-right: var(--space-2); color: var(--color-text-muted); }
+.sim-lcd { min-height: 76px; max-height: 240px; overflow: auto; white-space: pre-wrap; overflow-wrap: anywhere; }
+.sim-lcd-ket { opacity: .75; }
+
+@media (min-width: 1024px) {
+  .sim .p-panel.sim-panel { grid-template-columns: minmax(0, 1fr) 300px; gap: var(--space-6); padding: var(--space-5) var(--space-6); align-items: start; }
+  .sim-jelas { font-size: var(--fs-body-lg); min-height: 3em; }
+  .sim-samping { position: sticky; top: var(--space-5); }
+  .sim-kendali { position: sticky; bottom: 0; z-index: 3; background: var(--color-surface); padding: var(--space-2) 0; }
+}
+@media (max-width: 1023.98px) {
+  .sim { padding-bottom: 72px; }
+  /* Judul layar sudah ada di top bar. h1 tetap ada untuk pembaca layar dan fokus saat pindah halaman. */
+  .sim-kepala > div:first-child { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); }
+  .sim-kembali { display: none; }
+  .sim-atur { width: 100%; gap: var(--space-3); }
+  .sim-pilih { flex: 1 1 180px; } .sim-pilih select { width: 100%; } .sim-pilih .label { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); }
+  .sim-atur input { width: 72px; }
+  .sim .p-panel.sim-panel { background: none; border: 0; padding: 0; display: flex; }
+  .sim-kiri, .sim-samping { display: contents; }
+  .sim-kode { order: 1; background: var(--color-surface); border: var(--border-thin) solid var(--color-border); }
+  .sim-sisip { order: 2; } .sim-var { order: 4; } .sim-jelas { order: 5; } .sim-judul-keluar { order: 6; } .sim-lcd { order: 7; } .sim-pulih { order: 8; }
+  .sim-jelas:has(.sim-galat) { order: 3; }
+  .sim-judul-var { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); }
+  .sim-var dl { display: flex; flex-wrap: wrap; gap: var(--space-2); }
+  .sim-var dl > div, .sim-var dl > div:first-child { flex: 1 1 auto; border: var(--border-thin) solid var(--color-border); border-radius: var(--radius-md); background: var(--color-surface); padding: var(--space-2) var(--space-2) var(--space-2) var(--space-3); gap: var(--space-2); }
+  .sim-isi li { padding-right: var(--space-3); }
+  .sim-nilai { max-width: 12ch; }
+  .sim-kendali { position: fixed; left: 0; right: 0; bottom: 0; z-index: 15; flex-wrap: nowrap; justify-content: center; background: var(--color-surface); border-top: var(--border-thin) solid var(--color-border); padding: var(--space-3) var(--gutter-mobile); }
+  .sim-kendali .tombol { padding-left: 11px; padding-right: 11px; }
+  .sim-kendali .sim-lebar { flex: 1; max-width: 260px; }
+  .sim-kendali .sim-ikon span { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); }
+  .sim-hitung { display: none; }
+}
+/* Laptop kecil: sidebar sudah memakan tempat, jadi kolom kanan dan tombol dirapatkan supaya baris kode tetap utuh. */
+@media (min-width: 1024px) and (max-width: 1279.98px) {
+  .sim .p-panel.sim-panel { grid-template-columns: minmax(0, 1fr) 190px; gap: var(--space-4); padding: var(--space-4); }
+  .sim-kendali .sim-ikon span { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); }
+  .sim-kendali .sim-ikon { padding-left: 13px; padding-right: 13px; }
+}
+/* HP sempit, terutama dengan ukuran teks besar: dua tombol utama cukup tulisannya saja. */
+@media (max-width: 379.98px) {
+  .sim-kendali .sim-lebar .ikon { display: none; }
+  .sim-kendali .sim-lebar { min-width: 0; }
+}

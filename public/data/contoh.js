@@ -382,6 +382,20 @@ window.LOGIKAKU_DATA = {
   },
 
   /* ---------- Latihan ---------- */
+  /* Program contoh simulator pseudocode. modul = modul paling awal yang boleh menampilkannya, bawaan = yang
+   * dibuka pertama di modul itu. masukan = isi awal kotak Masukan untuk setiap BACA. */
+  simulator: [
+    { id: "sapa", modul: 8, nama: "Sapa nama", masukan: { nama: "Sari" }, kode: "BACA nama\nTULIS \"Halo, \" + nama" },
+    { id: "telusur", modul: 8, bawaan: true, nama: "Telusuri a dan b", masukan: {}, kode: "a ← 3\nb ← a + 2\na ← b × 2\nTULIS a" },
+    { id: "luas", modul: 8, nama: "Luas persegi panjang", masukan: { panjang: "6", lebar: "4" }, kode: "BACA panjang\nBACA lebar\nluas ← panjang × lebar\nTULIS \"Luas: \" + luas" },
+    { id: "lulus", modul: 9, nama: "Lulus atau belum", masukan: { nilai: "65" }, kode: "BACA nilai\nJIKA nilai ≥ 70 MAKA\n    TULIS \"Lulus\"\nSELAIN ITU\n    TULIS \"Belum lulus\"\nSELESAI JIKA" },
+    { id: "predikat", modul: 9, bawaan: true, nama: "Predikat nilai", masukan: { nilai: "85" }, kode: "BACA nilai\nJIKA nilai ≥ 90 MAKA\n    predikat ← \"A\"\nSELAIN JIKA nilai ≥ 80 MAKA\n    predikat ← \"B\"\nSELAIN JIKA nilai ≥ 70 MAKA\n    predikat ← \"C\"\nSELAIN ITU\n    predikat ← \"D\"\nSELESAI JIKA\nTULIS predikat" },
+    { id: "genap", modul: 10, bawaan: true, nama: "Hitung angka genap", masukan: { n: "5" }, kode: "BACA n\ngenap ← 0\nUNTUK i ← 1 SAMPAI n\n    JIKA i mod 2 = 0 MAKA\n        genap ← genap + 1\n        TULIS i\n    SELESAI JIKA\nSELESAI UNTUK\nTULIS \"Genap: \" + genap" },
+    { id: "jumlah", modul: 10, nama: "Jumlah 1 sampai n", masukan: { n: "4" }, kode: "BACA n\ntotal ← 0\nUNTUK i ← 1 SAMPAI n\n    total ← total + i\nSELESAI UNTUK\nTULIS total" },
+    { id: "selama", modul: 10, nama: "Tulis 1 sampai 3", masukan: {}, kode: "n ← 1\nSELAMA n ≤ 3 LAKUKAN\n    TULIS n\n    n ← n + 1\nSELESAI SELAMA" },
+    { id: "kosong", modul: 8, nama: "Tulis sendiri", masukan: {}, kode: "" }
+  ],
+
   latihan: {
     proposisi: [
       { teks: "Jakarta adalah ibu kota Indonesia.", jawaban: "ya", alasan: "Bisa dinilai, dan nilainya benar." },

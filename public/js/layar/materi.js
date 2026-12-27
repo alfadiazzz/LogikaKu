@@ -74,6 +74,7 @@
       (isi.contoh ? K.callout("contoh", "Contoh", "<p>" + esc(isi.contoh) + "</p>") : "") +
       (isi.kode ? K.kode(isi.kode, "Contoh tabel atau kode") : "") +
       (isi.ingat ? K.callout("ingat", "Ingat", "<p>" + esc(isi.ingat) + "</p>") : "") +
+      (akhir ? LK.tautanSimulator(n) : "") +
       '<nav class="nav-bawah" aria-label="Navigasi materi">' +
       (b > 1 ? K.tombol({ label: "Sebelumnya", varian: "ghost", ikon: "arrow-left", href: "#/modul/" + n + "/materi?bagian=" + (b - 1) })
         : K.tombol({ label: "Beranda", varian: "ghost", ikon: "arrow-left", href: "#/beranda" })) +

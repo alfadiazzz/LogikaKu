@@ -626,7 +626,7 @@
     if (LK.statusModul(n) === "terkunci" && !ctx.q.paksa) return LK.layarTerkunci(n);
     var l = latihan[m.latihan](n, ctx);
     var jml = (LK.data.materi[n] || []).length;
-    var kerangka = LK.kerangkaModul(n, 2, l.judul, l.html, { pasang: l.pasang, kembali: "#/modul/" + n + "/materi?bagian=" + jml });
+    var kerangka = LK.kerangkaModul(n, 2, l.judul, l.html + LK.tautanSimulator(n), { pasang: l.pasang, kembali: "#/modul/" + n + "/materi?bagian=" + jml });
     if (l.kelasIsi) kerangka.kelasIsi = l.kelasIsi;
     return kerangka;
   });

@@ -43,6 +43,7 @@
   <link rel="stylesheet" href="css/dasar.css">
   <link rel="stylesheet" href="css/komponen.css">
   <link rel="stylesheet" href="css/layar.css">
+  <link rel="stylesheet" href="css/simulator.css">
   <link rel="stylesheet" href="css/gerak.css">
 </head>
 <body>
@@ -71,6 +72,8 @@
   <script src="js/layar/auth.js"></script>
   <script src="js/layar/materi.js"></script>
   <script src="js/layar/latihan.js"></script>
+  <script src="js/pseudocode.js"></script>
+  <script src="js/layar/simulator.js"></script>
   <script src="js/layar/kuis.js"></script>
   <script src="js/layar/lainnya.js"></script>
   <script src="js/layar/guru.js"></script>
