@@ -48,21 +48,15 @@
     var n = parseInt(ctx.p[0], 10), m = LK.modul(n);
     if (!m) return null;
     if (LK.statusModul(n) === "terkunci" && !ctx.q.paksa) return LK.layarTerkunci(n);
-    var soal = susunSoal(soalModul(n), !ctx.q.demo), s = { i: 0, pilih: null, dicek: false, jawab: [], memeriksa: false, mengirim: false, galat: null };
-    if (ctx.q.demo) {
+    /* ?demo hanya untuk tinjauan desain tanpa server. Akun sungguhan selalu mengerjakan kuis biasa. */
+    var demo = !LK.server && ctx.q.demo;
+    var soal = susunSoal(soalModul(n), !demo), s = { i: 0, pilih: null, dicek: false, jawab: [], memeriksa: false, mengirim: false, galat: null };
+    if (demo) {
       s.i = Math.min(2, soal.length - 1);
-      for (var d = 0; d < s.i; d++) {
-        /* Di mode server soal sebelumnya hanya dianggap benar, tanpa meminta kuncinya. */
-        if (LK.server) soal[d].benar = 0;
-        s.jawab.push(soal[d].benar);
-      }
-      if (LK.server) s.pilih = 0; else setelDemo();
-    }
-    /* Layar tinjauan: ?demo=benar, ?demo=salah, ?demo=dipilih. */
-    function setelDemo() {
-      var kunci = soal[s.i].benar;
-      s.dicek = ctx.q.demo !== "dipilih";
-      s.pilih = ctx.q.demo === "salah" ? (kunci + 3) % 4 : kunci;
+      for (var d = 0; d < s.i; d++) s.jawab.push(soal[d].benar);
+      if (demo === "benar") { s.pilih = soal[s.i].benar; s.dicek = true; }
+      if (demo === "salah") { s.pilih = (soal[s.i].benar + 3) % 4; s.dicek = true; }
+      if (demo === "dipilih") { s.pilih = soal[s.i].benar; }
     }
 
     function gambar() {
@@ -140,9 +134,6 @@
         /* Mode demo memeriksa di browser. Mode server mengirim jawaban dulu, baru menerima kuncinya. */
         function cek() {
           if (!LK.server) { s.dicek = true; g(); fokus("lanjut"); return; }
-          periksa(function () { s.dicek = true; g(); fokus("lanjut"); });
-        }
-        function periksa(berhasil) {
           var item = soal[s.i];
           s.memeriksa = true; s.galat = null; g();
           LK.periksaKuis(n, item.asli, item.opsiUrut[s.pilih]).then(function (r) {
@@ -150,18 +141,16 @@
             s.memeriksa = false;
             if (!r.ok) { s.galat = r.pesan; g(); fokus("cek"); return; }
             pasangKunci(item, r.kunci, r.alasan);
-            berhasil();
+            s.dicek = true; g(); fokus("lanjut");
           });
         }
-        if (LK.server && ["benar", "salah"].indexOf(ctx.q.demo) >= 0) periksa(function () { setelDemo(); g(); });
         function selesai() {
           var jawabanAsli = new Array(soal.length);
           soal.forEach(function (item, i) { jawabanAsli[item.asli] = item.opsiUrut[s.jawab[i]]; });
-          /* Layar tinjauan (?demo=...) di mode server tidak ikut disimpan ke akun. */
-          if (!LK.server || ctx.q.demo) {
+          if (!LK.server) {
             var asliSalah = soal.filter(function (item, i) { return s.jawab[i] !== item.benar; }).map(function (item) { return item.asli; });
             var benar = soal.length - asliSalah.length;
-            var lulus = LK.server ? benar / soal.length >= 0.7 : LK.catatKuis(n, benar, soal.length).lulus;
+            var lulus = LK.catatKuis(n, benar, soal.length).lulus;
             tampilkanHasil({ benar: benar, total: soal.length, salah: asliSalah, lulus: lulus });
             return;
           }
@@ -191,7 +180,6 @@
   });
 
   /* ---------- Hasil ---------- */
-  function punyaKunci(q) { return typeof q.benar === "number"; }
   function deretLed(benar, total) {
     var batas = Math.ceil(total * 0.7), h = '<div class="deret-hasil" role="img" aria-label="' + benar + " dari " + total + " LED menyala. Batas lulus " + batas + ' soal benar.">';
     for (var i = 0; i < total; i++) {
@@ -204,22 +192,19 @@
   LK.rute("/modul/(\\d+)/hasil", function (ctx) {
     var n = parseInt(ctx.p[0], 10), m = LK.modul(n), soal = soalModul(n);
     if (!m) return null;
-    if (ctx.q.demo) {
-      /* Contoh tampilan memakai data tanpa kunci di mode server (lihat punyaKunci). */
+    /* Contoh tampilan untuk tinjauan desain. Di mode server hasil hanya berasal dari kuis yang dinilai server. */
+    if (!LK.server && ctx.q.demo) {
       var lulusDemo = ctx.q.demo !== "belum", total = soal.length;
       var salahIdx = lulusDemo ? [2, 6] : [0, 2, 5, 6];
       salahIdx = salahIdx.filter(function (i) { return i < total; }).slice(0, lulusDemo ? Math.floor(total * 0.2) || 0 : Math.ceil(total * 0.4));
-      var salah = salahIdx.map(function (i) { return { no: i + 1, q: soal[i], jawab: LK.server ? null : (soal[i].benar + 3) % 4 }; });
-      /* Contoh tampilan untuk tinjauan desain. Di mode server tidak ikut disimpan ke akun. */
-      var r = LK.server ? { lulus: (total - salah.length) / total >= 0.7 } : LK.catatKuis(n, total - salah.length, total);
+      var salah = salahIdx.map(function (i) { return { no: i + 1, q: soal[i], jawab: (soal[i].benar + 3) % 4 }; });
+      var r = LK.catatKuis(n, total - salah.length, total);
       hasilTerakhir[n] = { benar: total - salah.length, total: total, salah: salah, lulus: r.lulus, bahas: soal };
       LK.gantiHashDiam("#/modul/" + n + "/hasil" + (ctx.q.lencana ? "?lencana" : ""));
     }
     var h = hasilTerakhir[n];
     if (!h) return { alih: "#/modul/" + n + "/kuis" };
     var nilai = Math.round((h.benar / h.total) * 100), batas = Math.ceil(h.total * 0.7), next = n < 10 ? LK.modul(n + 1) : null;
-    /* Hasil contoh (?demo=...) di mode server tidak punya kunci, jadi pembahasannya tidak ditampilkan. */
-    var bahas = h.bahas.filter(punyaKunci);
     var offline = !LK.server && navigator.onLine === false;
     var buka = LK.bungkusModul(n, 3, "@@ISI@@").split("@@ISI@@");
     var html = buka[0] + '<div class="tengah-720 tumpuk"><div class="kartu kartu-xl tumpuk hasil">';
@@ -230,11 +215,11 @@
         (next ? '<div class="sambungan hidup"><span class="led selesai" aria-hidden="true">' + I("check", "ikon-sm") + '</span><span class="kabel-pendek hidup" aria-hidden="true"></span><span class="led nyala" aria-hidden="true">' + (n + 1) + "</span><p>Kabel ke Modul " + (n + 1) + ": " + esc(next.judul) + " sudah tersambung.</p></div>" : "") +
         (offline ? '<p class="chip chip-accent">Tersimpan di HP ini</p>' : "") +
         (h.salah.length ? "<h2>Soal yang perlu dicek lagi (" + h.salah.length + ')</h2><ul class="daftar-cek">' + h.salah.map(function (x) {
-          return '<li class="kartu">' + I("x-circle", "ikon-galat") + '<div><p class="label">Soal ' + x.no + ": " + esc(x.q.soal) + "</p>" + (punyaKunci(x.q) ? '<p class="caption">Jawabanmu ' + esc(x.jawab === null || x.jawab === undefined ? "kosong" : x.q.opsi[x.jawab]) + ", yang benar " + esc(x.q.opsi[x.q.benar]) + ".</p>" : "") + "</div></li>";
+          return '<li class="kartu">' + I("x-circle", "ikon-galat") + '<div><p class="label">Soal ' + x.no + ": " + esc(x.q.soal) + '</p><p class="caption">Jawabanmu ' + esc(x.jawab === null || x.jawab === undefined ? "kosong" : x.q.opsi[x.jawab]) + ", yang benar " + esc(x.q.opsi[x.q.benar]) + ".</p></div></li>";
         }).join("") + "</ul>" : "<p>Sempurna, semua soal benar!</p>") +
         K.tombol({ label: "Ambil Lencana", varian: "accent", penuh: true, aksi: "lencana" }) +
-        (bahas.length ? '<p class="tengah"><button type="button" class="tautan" data-aksi="bahas" aria-expanded="false" aria-controls="pembahasan">Lihat pembahasan semua soal</button></p>' +
-        '<div id="pembahasan" hidden><ol class="daftar-bahas">' + bahas.map(function (q) { return "<li><p class=\"label\">" + esc(q.soal) + "</p><p>Jawaban: " + esc(q.opsi[q.benar]) + ". " + esc(q.alasan) + "</p></li>"; }).join("") + "</ol></div>" : "");
+        '<p class="tengah"><button type="button" class="tautan" data-aksi="bahas" aria-expanded="false" aria-controls="pembahasan">Lihat pembahasan semua soal</button></p>' +
+        '<div id="pembahasan" hidden><ol class="daftar-bahas">' + h.bahas.map(function (q) { return "<li><p class=\"label\">" + esc(q.soal) + "</p><p>Jawaban: " + esc(q.opsi[q.benar]) + ". " + esc(q.alasan) + "</p></li>"; }).join("") + "</ol></div>";
     } else {
       var kurang = batas - h.benar, topik = {};
       h.salah.forEach(function (x) { (topik[x.q.topik] = topik[x.q.topik] || []).push(x); });

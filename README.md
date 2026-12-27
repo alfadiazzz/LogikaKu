@@ -145,7 +145,7 @@ Versi Laravel siap dideploy ke **Vercel** menggunakan `vercel.json` dan `api/ind
 
 ## Daftar semua layar
 
-Buka `#/layar`. Halaman ini berisi tautan ke 39 layar dari desain, termasuk state khusus seperti `?gagal`, `?kosong`, `?offline`, `?memuat`, dan `?demo=...`. Di mode server, layar contoh tidak mengubah akun sungguhan, dan layar selain Landing, Masuk, Daftar, dan lupa kata sandi meminta masuk dulu.
+Buka `#/layar`. Halaman ini berisi tautan ke 39 layar dari desain, termasuk state khusus seperti `?gagal`, `?kosong`, `?offline`, `?memuat`, dan `?demo=...`. Di mode server, `?demo` pada kuis, hasil, dan sertifikat diabaikan, layar contoh tidak mengubah akun sungguhan, dan layar selain Landing, Masuk, Daftar, dan lupa kata sandi meminta masuk dulu.
 
 ## Struktur
 
@@ -173,7 +173,7 @@ Buka `#/layar`. Halaman ini berisi tautan ke 39 layar dari desain, termasuk stat
 
 ## Yang disimpan di browser
 
-`localStorage` hanya menyimpan `logikaku-pengaturan` (tema, ukuran teks, kurangi animasi). Di mode demo ada juga `logikaku-sesi` (progres contoh). Kata sandi tidak pernah disimpan di browser.
+`localStorage` hanya menyimpan `logikaku-pengaturan` (tema, ukuran teks, kurangi animasi). Di mode server ada juga `logikaku-antrean` (langkah belajar yang belum terkirim, dikelompokkan per email akun dan dihapus setelah terkirim). Di mode demo ada juga `logikaku-sesi` (progres contoh). Kata sandi tidak pernah disimpan di browser.
 
 ## Aksesibilitas
 
