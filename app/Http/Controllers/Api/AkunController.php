@@ -50,6 +50,10 @@ class AkunController extends Controller
             'sandi.max' => 'Kata sandi maksimal 72 karakter.',
         ]);
 
+        if (($data['peran'] ?? 'siswa') === 'guru') {
+            $this->periksaKodeGuru($request);
+        }
+
         $user = User::create([
             'name' => trim($data['nama']),
             'email' => $data['email'],
@@ -61,6 +65,24 @@ class AkunController extends Controller
         $request->session()->regenerate();
 
         return $this->jawabanAkun($user, 201);
+    }
+
+    /** Akun guru bisa melihat email dan nilai siswa, jadi pendaftarannya butuh kode dari pengelola. */
+    private function periksaKodeGuru(Request $request): void
+    {
+        $kode = trim((string) config('guru.kode_undangan'));
+        $isian = $request->input('kode_guru');
+        $isian = is_string($isian) ? trim($isian) : '';
+
+        $galat = match (true) {
+            $kode === '' => 'Pendaftaran guru sedang ditutup. Hubungi pengelola LogikaKu.',
+            $isian === '' => 'Kode undangan guru belum diisi.',
+            ! hash_equals($kode, $isian) => 'Kode undangan guru belum cocok. Periksa lagi atau minta ke pengelola LogikaKu.',
+            default => null,
+        };
+        if ($galat) {
+            throw ValidationException::withMessages(['kode_guru' => $galat]);
+        }
     }
 
     public function masuk(Request $request): JsonResponse

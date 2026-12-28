@@ -60,6 +60,7 @@
   function pesanServer(j) {
     return j.status === 429 ? "Terlalu sering mencoba. Tunggu sebentar lalu coba lagi."
       : j.status === 0 ? "Belum tersambung ke server. Periksa koneksi lalu coba lagi."
+      : j.status === 401 ? "Sesimu sudah berakhir. Muat ulang halaman, lalu masuk lagi."
       : j.status === 419 ? "Halaman sudah terlalu lama terbuka. Muat ulang halaman lalu coba lagi."
       : (j.data && j.data.message) || "Ada yang salah di server. Coba lagi sebentar lagi.";
   }
@@ -77,6 +78,34 @@
     }
     a.ringkas(o.judul, galat);
   };
+
+  /* Modal konfirmasi untuk satu permintaan ke server. Kalau gagal, modal tetap terbuka dengan pesan galat.
+   * o: { judul, isi (HTML), label, varian, judulGalat, kirim() -> Promise jawaban LK.api, sukses(jawaban) }. */
+  LK.konfirmasi = function (o) {
+    LK.modal({
+      labelId: "konfirmasi-judul", deskId: "konfirmasi-isi",
+      html: '<h2 id="konfirmasi-judul">' + esc(o.judul) + '</h2><div id="konfirmasi-isi" class="tumpuk-sm">' + o.isi + "</div>" +
+        '<div data-galat></div><div class="deret-tombol">' + K.tombol({ label: "Batal", varian: "secondary", aksi: "batal" }) +
+        K.tombol({ label: o.label, varian: o.varian, aksi: "lanjut" }) + "</div>",
+      fokus: '[data-aksi="batal"]',
+      pasang: function (md, tutup) {
+        var lanjut = md.querySelector('[data-aksi="lanjut"]'), galat = md.querySelector("[data-galat]");
+        md.querySelector('[data-aksi="batal"]').addEventListener("click", function () { tutup(); });
+        lanjut.addEventListener("click", function () {
+          if (lanjut.getAttribute("aria-busy")) return;
+          lanjut.setAttribute("aria-busy", "true");
+          galat.innerHTML = "";
+          o.kirim().then(function (j) {
+            if (j.ok) { tutup(function () { o.sukses(j); }); return; }
+            lanjut.removeAttribute("aria-busy");
+            galat.innerHTML = '<div class="ringkasan-galat" role="alert" tabindex="-1"><h2>' + I("alert-circle") + esc(o.judulGalat) + "</h2><p>" + esc(pesanServer(j)) + "</p></div>";
+            galat.firstChild.focus();
+          });
+        });
+      }
+    });
+  };
+
   function tombolGoogle(label) {
     /* Masuk dengan Google belum tersambung ke server, jadi hanya muncul di mode demo. */
     return LK.server ? "" : K.tombol({ label: label, varian: "secondary", penuh: true, aksi: "google" }) +
@@ -164,6 +193,7 @@
     var html = "<h1>Daftar</h1><p class=\"redup\">Gratis. Progresmu tersimpan di akun.</p>" + tombolGoogle("Daftar dengan Google") +
       '<form class="tumpuk" novalidate>' +
       '<div class="kolom"><label>Daftar sebagai</label>' + K.segmen("peran", "Pilih peran akun", [{ nilai: "siswa", label: "Siswa" }, { nilai: "guru", label: "Guru" }], "siswa") + "</div>" +
+      '<div class="kode-undangan" hidden>' + K.kolom({ id: "kode-guru", label: "Kode undangan guru", autocomplete: "off", bantuan: "Minta ke pengelola LogikaKu. Tanpa kode ini akun guru tidak bisa dibuat." }) + "</div>" +
       K.kolom({ id: "nama", label: "Nama panggilan", autocomplete: "nickname", placeholder: "Misalnya Dimas", maxlength: 20, bantuan: "Muncul di sapaan Beranda. Maksimal 20 karakter." }) +
       K.kolom({ id: "email", label: "Email", type: "email", autocomplete: "email", placeholder: "nama@email.com" }) +
       K.kolom({ id: "sandi", label: "Kata sandi", type: "password", autocomplete: "new-password", bantuan: "Minimal 8 karakter." }) +
@@ -173,18 +203,25 @@
     return layarAkun({
       judul: "Daftar", kembali: "#/landing", html: html,
       pasang: function (el) {
-        K.pasangSegmen(el, "peran", function (v) { peranDipilih = v; });
+        K.pasangSegmen(el, "peran", function (v) {
+          peranDipilih = v;
+          /* Mode demo tidak punya server yang memeriksa kode. */
+          el.querySelector(".kode-undangan").hidden = !(LK.server && v === "guru");
+        });
         LK.form(el.querySelector("form"), {
           aturan: {
+            "kode-guru": function (v) { return LK.server && peranDipilih === "guru" && !v.trim() ? "Kode undangan guru belum diisi." : null; },
             nama: function (v) { return !v.trim() ? "Nama panggilan belum diisi." : v.trim().length > 20 ? "Nama panggilan maksimal 20 karakter." : null; },
             email: aturanEmail, sandi: aturanSandiBaru
           },
           kirim: function (v, a) {
             var tujuan = peranDipilih === "guru" ? "#/guru" : "#/beranda";
             if (!LK.server) { LK.daftarBaru(v.nama.trim(), v.email.trim(), peranDipilih); LK.buka(tujuan); return; }
-            LK.api.kirim("POST", "/daftar", { nama: v.nama.trim(), email: v.email.trim(), sandi: v.sandi, peran: peranDipilih }).then(function (j) {
+            var isi = { nama: v.nama.trim(), email: v.email.trim(), sandi: v.sandi, peran: peranDipilih };
+            if (peranDipilih === "guru") isi.kode_guru = v["kode-guru"].trim();
+            LK.api.kirim("POST", "/daftar", isi).then(function (j) {
               if (j.ok) { LK.terimaSesi(j.data.akun); LK.buka(tujuan); return; }
-              LK.galatServer(j, a, { label: "Daftar dan Mulai Belajar", judul: "Ada yang perlu diperbaiki", fokus: "email", petaKolom: { nama: "nama", email: "email", sandi: "sandi" } });
+              LK.galatServer(j, a, { label: "Daftar dan Mulai Belajar", judul: "Ada yang perlu diperbaiki", fokus: "email", petaKolom: { kode_guru: "kode-guru", nama: "nama", email: "email", sandi: "sandi" } });
             });
           }
         });

@@ -53,10 +53,10 @@ Sebelum membuka Pull Request, pastikan pengujian yang relevan berjalan lancar:
 - **Tes End-to-End (Playwright):**
   ```bash
   npm install
-  CACHE_STORE=array php artisan serve --port=8010   # di terminal lain
+  CACHE_STORE=array GURU_KODE_UNDANGAN=kode-uji-lokal php artisan serve --port=8010   # di terminal lain
   npm run test:e2e
   ```
-  `CACHE_STORE=array` mematikan batas 10 pendaftaran per menit, yang terlampaui karena tiap tes mendaftarkan siswa baru.
+  `CACHE_STORE=array` mematikan batas 10 pendaftaran per menit, yang terlampaui karena tiap tes mendaftarkan siswa baru. `GURU_KODE_UNDANGAN` harus `kode-uji-lokal`, karena nilai itu yang diisi tes saat mendaftar sebagai guru.
 
 ## Alur Pull Request
 
