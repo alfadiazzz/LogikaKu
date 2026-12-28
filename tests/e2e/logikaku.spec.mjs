@@ -4,6 +4,9 @@ import { test, expect } from '@playwright/test';
 /* Kunci kuis tidak dikirim ke browser, jadi tes membacanya langsung dari config server. */
 const KUNCI = JSON.parse(execFileSync('php', ['-r', 'echo json_encode((require "config/kuis.php")["kunci"]);'], { encoding: 'utf8' }));
 
+/* Sama dengan GURU_KODE_UNDANGAN saat menyalakan server uji (lihat CONTRIBUTING.md). */
+const KODE_GURU = 'kode-uji-lokal';
+
 const LEBAR = [1440, 390];
 const TEMA = ['terang', 'gelap'];
 
@@ -446,6 +449,12 @@ test('Alur Guru: daftar guru, buat kelas, dan tampilkan kode gabung', async ({ p
   await page.fill('#nama', 'Bu Sari');
   await page.fill('#email', `guru.${Date.now()}@siswa.logikaku.test`);
   await page.fill('#sandi', 'sandiguru123');
+
+  /* Tanpa kode undangan yang benar, akun guru tidak dibuat. */
+  await page.fill('#kode-guru', 'kode-salah');
+  await page.locator('button[type="submit"]').click();
+  await expect(page.locator('.ringkasan-galat')).toContainText('Kode undangan guru belum cocok');
+  await page.fill('#kode-guru', KODE_GURU);
   await page.locator('button[type="submit"]').click();
 
   await expect(page).toHaveURL(/#\/guru/);
@@ -455,6 +464,94 @@ test('Alur Guru: daftar guru, buat kelas, dan tampilkan kode gabung', async ({ p
 
   await expect(page.locator('#judul-kelas')).toContainText('X TKJ 1');
   await expect(page.locator('.g-kode')).toContainText('Kode: LK-');
+});
+
+test('Alur kelas: siswa menyetujui data yang terlihat, guru mengelola kelas, siswa keluar', async ({ browser }) => {
+  test.setTimeout(90000);
+  const cap = Date.now();
+  const daftar = async (lebar, peran, nama) => {
+    const page = await (await browser.newContext({ viewport: { width: lebar, height: 844 } })).newPage();
+    await setelTema(page, 'terang');
+    await page.goto('/#/daftar', { waitUntil: 'networkidle' });
+    await page.locator(`[data-segmen="peran"] button[data-nilai="${peran}"]`).click();
+    if (peran === 'guru') await page.fill('#kode-guru', KODE_GURU);
+    await page.fill('#nama', nama);
+    await page.fill('#email', `${nama.replace(/\W/g, '').toLowerCase()}.${cap}@siswa.logikaku.test`);
+    await page.fill('#sandi', 'sandiuji12345');
+    await page.locator('button[type="submit"]').click();
+    await expect(page).toHaveURL(peran === 'guru' ? /#\/guru/ : /#\/beranda/);
+    return page;
+  };
+  const buatKelas = async (page, nama) => {
+    await page.locator('[data-aksi="buat-kelas"]').click();
+    await page.fill('#nama-kelas', nama);
+    await page.locator('.modal button[type="submit"]').click();
+    await expect(page.locator('#judul-kelas')).toHaveText(nama);
+  };
+
+  /* Guru di HP: nama kelas panjang tidak melebarkan halaman. */
+  const guru = await daftar(390, 'guru', 'Bu Sari');
+  await buatKelas(guru, 'XRekayasaPerangkatLunakTanpaSpasiSamaSekaliGanjil2026');
+  await buatKelas(guru, 'X Rekayasa Perangkat Lunak 1 Ganjil 2026/2027');
+  await expect(guru.locator('#pilih-kelas')).toBeVisible();
+  await cekBebasGulirSamping(guru, 'Dasbor Guru dengan nama kelas panjang (390px)');
+  const kode = (await guru.locator('.g-kode').textContent()).replace('Kode: ', '');
+
+  const siswa = await daftar(1440, 'siswa', 'Alya');
+  const isiKode = async (k) => {
+    await siswa.goto('/#/profil');
+    await siswa.fill('#kode-kelas', k);
+    await siswa.locator('#form-gabung-kelas button[type="submit"]').click();
+  };
+
+  /* Batal di jendela persetujuan berarti tidak bergabung. */
+  await isiKode(kode);
+  await expect(siswa.locator('.modal')).toContainText('Bu Sari');
+  await expect(siswa.locator('.modal')).toContainText('alamat emailmu');
+  await siswa.locator('.modal [data-aksi="batal"]').click();
+  await expect(siswa.locator('.modal')).toHaveCount(0);
+  await expect(siswa.locator('.g-kelas-siswa')).toHaveCount(0);
+
+  await isiKode(kode);
+  await siswa.locator('.modal [data-aksi="lanjut"]').click();
+  await expect(siswa.locator('.g-kelas-siswa')).toContainText('Guru: Bu Sari');
+
+  await isiKode(kode);
+  await expect(siswa.locator('.ringkasan-galat')).toContainText('Kamu sudah bergabung');
+
+  /* Guru melihat siswa yang belum mulai, lalu mengganti nama dan kode. */
+  await guru.reload({ waitUntil: 'networkidle' });
+  await expect(guru.locator('.g-tabel tbody')).toContainText('Belum mulai');
+  await expect(guru.locator('.g-ringkasan')).toContainText('0/1');
+  await guru.locator('[data-aksi="kelola"]').click();
+  await guru.fill('#nama-kelas', 'X RPL 1');
+  await guru.locator('.modal button[type="submit"]').click();
+  await expect(guru.locator('#judul-kelas')).toHaveText('X RPL 1');
+  await guru.locator('[data-aksi="kelola"]').click();
+  await guru.locator('.modal [data-aksi="ganti-kode"]').click();
+  await guru.locator('.modal [data-aksi="lanjut"]').click();
+  await expect(guru.locator('.g-kabar')).toContainText('Kode kelas diganti');
+  const kodeBaru = (await guru.locator('.g-kode').textContent()).replace('Kode: ', '');
+  expect(kodeBaru).not.toBe(kode);
+
+  /* Siswa keluar, kode lama ditolak, kode baru diterima. */
+  await siswa.reload({ waitUntil: 'networkidle' });
+  await siswa.locator('[data-aksi="keluar-kelas"]').click();
+  await siswa.locator('.modal [data-aksi="lanjut"]').click();
+  await expect(siswa.locator('.g-kelas-siswa')).toHaveCount(0);
+  await isiKode(kode);
+  await expect(siswa.locator('.ringkasan-galat')).toContainText('Kode kelas tidak ditemukan');
+  await isiKode(kodeBaru);
+  await siswa.locator('.modal [data-aksi="lanjut"]').click();
+  await expect(siswa.locator('.g-kelas-siswa')).toHaveCount(1);
+
+  await guru.reload({ waitUntil: 'networkidle' });
+  await guru.locator('[data-aksi="keluarkan"]').click();
+  await guru.locator('.modal [data-aksi="lanjut"]').click();
+  await expect(guru.locator('.g-kabar')).toContainText('Alya dikeluarkan');
+  await expect(guru.locator('.g-tabel tbody')).toContainText('Belum ada siswa');
+  await siswa.reload({ waitUntil: 'networkidle' });
+  await expect(siswa.locator('.g-kelas-siswa')).toHaveCount(0);
 });
 
 test('Tautan Modul, Cara Belajar, dan Tentang di navbar Landing menggulir ke bagiannya', async ({ page }) => {
@@ -593,39 +690,44 @@ test('Daftar layar prototype tetap ada di mode demo', async ({ page }) => {
   await expect(page.locator('#akar h1')).toHaveText('Daftar layar prototype');
 });
 
-test('Cek email: tanpa alamat tidak mengaku mengirim, dan kirim ulang menunggu jawaban server', async ({ page }) => {
-  await setelTema(page, 'terang');
-  await page.clock.install();
-  await page.goto('/#/cek-email', { waitUntil: 'networkidle' });
-  await expect(page.locator('#kirim-ulang')).toHaveCount(0);
-  await expect(page.locator('#utama')).not.toContainText('sudah mengirim');
-  await page.getByRole('link', { name: 'Minta tautan baru' }).click();
+test.describe('Tanpa service worker', () => {
+  /* Permintaan yang lewat service worker tidak tertangkap page.route, sehingga tes ini kadang gagal. */
+  test.use({ serviceWorkers: 'block' });
 
-  let status = 200;
-  let jumlah = 0;
-  await page.route('**/api/lupa-sandi', (r) => { jumlah++; return r.fulfill({ status, json: status === 200 ? { ok: true } : {} }); });
-  await page.fill('#email', 'dimas@contoh.id');
-  await page.locator('button[type="submit"]').click();
-  await page.clock.runFor(1000);
-  await expect(page).toHaveURL(/#\/cek-email/);
-  expect(jumlah).toBe(1);
+  test('Cek email: tanpa alamat tidak mengaku mengirim, dan kirim ulang menunggu jawaban server', async ({ page }) => {
+    await setelTema(page, 'terang');
+    await page.clock.install();
+    await page.goto('/#/cek-email', { waitUntil: 'networkidle' });
+    await expect(page.locator('#kirim-ulang')).toHaveCount(0);
+    await expect(page.locator('#utama')).not.toContainText('sudah mengirim');
+    await page.getByRole('link', { name: 'Minta tautan baru' }).click();
 
-  /* Server menahan email kedua selama 60 detik (config/auth.php), jadi tombol tidak boleh aktif lebih cepat. */
-  const tombol = page.locator('#kirim-ulang');
-  await page.clock.runFor(50000);
-  await expect(tombol).toBeDisabled();
-  await page.clock.runFor(12000);
-  await expect(tombol).toBeEnabled();
+    let status = 200;
+    let jumlah = 0;
+    await page.route('**/api/lupa-sandi', (r) => { jumlah++; return r.fulfill({ status, json: status === 200 ? { ok: true } : {} }); });
+    await page.fill('#email', 'dimas@contoh.id');
+    await page.locator('button[type="submit"]').click();
+    await page.clock.runFor(1000);
+    await expect(page).toHaveURL(/#\/cek-email/);
+    expect(jumlah).toBe(1);
 
-  status = 500;
-  await tombol.click();
-  await expect(page.locator('#status-ulang')).toContainText('Belum terkirim');
-  await expect(tombol).toBeEnabled();
-  status = 200;
-  await tombol.click();
-  await expect(page.locator('#status-ulang')).toContainText('tautan baru sudah dikirim');
-  await expect(tombol).toBeDisabled();
-  expect(jumlah).toBe(3);
+    /* Server menahan email kedua selama 60 detik (config/auth.php), jadi tombol tidak boleh aktif lebih cepat. */
+    const tombol = page.locator('#kirim-ulang');
+    await page.clock.runFor(50000);
+    await expect(tombol).toBeDisabled();
+    await page.clock.runFor(12000);
+    await expect(tombol).toBeEnabled();
+
+    status = 500;
+    await tombol.click();
+    await expect(page.locator('#status-ulang')).toContainText('Belum terkirim');
+    await expect(tombol).toBeEnabled();
+    status = 200;
+    await tombol.click();
+    await expect(page.locator('#status-ulang')).toContainText('tautan baru sudah dikirim');
+    await expect(tombol).toBeDisabled();
+    expect(jumlah).toBe(3);
+  });
 });
 
 test('Nomor modul yang tidak ada menampilkan halaman 404', async ({ page }) => {

@@ -18,9 +18,12 @@ class Kelas extends Model
         return $this->belongsTo(User::class, 'guru_id');
     }
 
+    /** Akun guru yang terlanjur menjadi anggota (sebelum server menolaknya) tidak dihitung. */
     public function siswa(): BelongsToMany
     {
-        return $this->belongsToMany(User::class, 'anggota_kelas', 'kelas_id', 'user_id')->withTimestamps();
+        return $this->belongsToMany(User::class, 'anggota_kelas', 'kelas_id', 'user_id')
+            ->where('users.peran', '!=', 'guru')
+            ->withTimestamps();
     }
 
     /** Membuat kode kelas pendek yang mudah dibaca siswa (tanpa huruf ambigu O/0/I/1). */
