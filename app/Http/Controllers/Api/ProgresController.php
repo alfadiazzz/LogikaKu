@@ -6,6 +6,9 @@ use App\Http\Controllers\Controller;
 use App\Models\Progres;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
+use Illuminate\Support\Arr;
+use Illuminate\Support\Facades\Cache;
+use Illuminate\Validation\Rule;
 
 /*
  * Menyimpan progres per modul. Aturannya sama dengan LK.setLangkah dan LK.catatKuis
@@ -18,6 +21,10 @@ class ProgresController extends Controller
 
     public const BATAS_LULUS = 0.7;
 
+    /* Tampilan versi lama (dari cache browser) mengirim indeks soal, bukan id. Untuk status 419 tampilan itu
+     * menyuruh siswa memuat ulang halaman, yang sekaligus mengambil versi baru. */
+    private const TAMPILAN_LAMA = 'Halaman ini versi lama. Muat ulang halaman, lalu kerjakan kuisnya lagi.';
+
     private function baris(Request $request, int $modul): Progres
     {
         abort_if($modul < 1 || $modul > self::JUMLAH_MODUL, 404);
@@ -26,6 +33,35 @@ class ProgresController extends Controller
         abort_unless($p->langkah >= 3 || $this->terbuka($request, $modul), 403, 'Modul ini masih terkunci. Selesaikan modul sebelumnya.');
 
         return $p;
+    }
+
+    /** @return array<string, int> */
+    private function kunci(int $modul): array
+    {
+        $kunci = config('kuis.kunci.'.$modul);
+        abort_if(! is_array($kunci) || $kunci === [], 404);
+
+        return $kunci;
+    }
+
+    /* Percobaan disimpan di tabel cache, bukan sesi: permintaan lain yang selesai bersamaan (misalnya kirim
+     * langkah) menulis ulang seluruh isi sesi dan bisa menghapusnya. Store-nya selalu "database", karena
+     * store "array" tidak bertahan sampai permintaan berikutnya. */
+    private function kunciPercobaan(Request $request, int $modul): string
+    {
+        return 'kuis-percobaan|'.$request->user()->id.'|'.$modul;
+    }
+
+    /** @return array{soal: list<string>, hasil: array<string, mixed>|null}|null */
+    private function percobaan(Request $request, int $modul): ?array
+    {
+        return Cache::store('database')->get($this->kunciPercobaan($request, $modul));
+    }
+
+    /** @param  array{soal: list<string>, hasil: array<string, mixed>|null}  $isi */
+    private function simpanPercobaan(Request $request, int $modul, array $isi): void
+    {
+        Cache::store('database')->put($this->kunciPercobaan($request, $modul), $isi, now()->addDay());
     }
 
     private function terbuka(Request $request, int $modul): bool
@@ -47,18 +83,29 @@ class ProgresController extends Controller
         return response()->json(['progres' => $p->only(['modul', 'langkah', 'terakhir', 'terbaik', 'total'])]);
     }
 
-    /* Periksa satu soal yang sudah dijawab. Kunci dan penjelasannya baru dikirim di sini, dan progres tidak berubah. */
+    /* Mulai percobaan baru: pilih soal acak dari bank modul. Percobaan sebelumnya di modul ini langsung tidak berlaku. */
+    public function mulai(Request $request, int $modul): JsonResponse
+    {
+        $this->baris($request, $modul);
+        $soal = array_slice(Arr::shuffle(array_keys($this->kunci($modul))), 0, (int) config('kuis.soal_per_percobaan'));
+        $this->simpanPercobaan($request, $modul, ['soal' => $soal, 'hasil' => null]);
+
+        return response()->json(['soal' => $soal]);
+    }
+
+    /* Periksa satu soal yang sudah dijawab. Kunci dan penjelasannya baru dikirim di sini, dan progres tidak berubah.
+     * Tidak terikat percobaan yang sedang berjalan, supaya soal lama juga bisa dilatih lagi. */
     public function periksa(Request $request, int $modul): JsonResponse
     {
         $this->baris($request, $modul);
-        $kunci = config('kuis.kunci.'.$modul);
-        abort_if(! is_array($kunci) || $kunci === [], 404);
+        $kunci = $this->kunci($modul);
+        abort_if(is_int($request->input('soal')), 419, self::TAMPILAN_LAMA);
 
         $data = $request->validate([
-            'soal' => ['required', 'integer', 'between:0,'.(count($kunci) - 1)],
-            'jawaban' => ['required', 'integer', 'between:0,'.((int) config('kuis.jumlah_opsi', 4) - 1)],
+            'soal' => ['required', 'string', Rule::in(array_keys($kunci))],
+            'jawaban' => ['required', 'integer', 'between:0,'.((int) config('kuis.jumlah_opsi') - 1)],
         ]);
-        $soal = (int) $data['soal'];
+        $soal = $data['soal'];
 
         return response()->json([
             'benar' => (int) $data['jawaban'] === $kunci[$soal],
@@ -67,25 +114,32 @@ class ProgresController extends Controller
         ]);
     }
 
+    /* Nilai satu percobaan. Jawabannya { id soal: indeks opsi } dan harus tepat berisi soal yang dipilih mulai(). */
     public function kuis(Request $request, int $modul): JsonResponse
     {
         $p = $this->baris($request, $modul);
-        $kunci = config('kuis.kunci.'.$modul);
-        abort_if(! is_array($kunci) || $kunci === [], 404);
+        $kunci = $this->kunci($modul);
+        $total = (int) config('kuis.soal_per_percobaan');
+        $jawaban = $request->input('jawaban');
+        abort_if(is_array($jawaban) && $jawaban !== [] && array_is_list($jawaban), 419, self::TAMPILAN_LAMA);
 
-        $total = count($kunci);
-        $maksOpsi = (int) config('kuis.jumlah_opsi', 4) - 1;
         $data = $request->validate([
-            'jawaban' => ['required', 'list', 'size:'.$total],
-            'jawaban.*' => ['required', 'integer', 'between:0,'.$maksOpsi],
+            'jawaban' => ['required', 'array', 'size:'.$total],
+            'jawaban.*' => ['required', 'integer', 'between:0,'.((int) config('kuis.jumlah_opsi') - 1)],
         ]);
 
-        $salah = [];
-        foreach ($kunci as $i => $jawabanBenar) {
-            if ((int) $data['jawaban'][$i] !== $jawabanBenar) {
-                $salah[] = $i;
-            }
+        $percobaan = $this->percobaan($request, $modul);
+        abort_if(
+            $percobaan === null || array_diff($percobaan['soal'], array_keys($data['jawaban'])) !== [],
+            409,
+            'Percobaan kuis ini sudah tidak berlaku. Mulai kuisnya lagi.',
+        );
+        /* Kiriman ulang mendapat hasil yang sama. Kuncinya sudah terlihat, jadi tidak dinilai lagi. */
+        if ($percobaan['hasil'] !== null) {
+            return response()->json($percobaan['hasil']);
         }
+
+        $salah = array_values(array_filter($percobaan['soal'], fn (string $id) => (int) $data['jawaban'][$id] !== $kunci[$id]));
         $benar = $total - count($salah);
 
         $lulusSebelumnya = $p->langkah >= 3;
@@ -103,11 +157,14 @@ class ProgresController extends Controller
         }
         $p->save();
 
-        return response()->json([
+        $hasil = [
             'lulus' => $lulus,
             'baruLulus' => $lulus && ! $lulusSebelumnya,
             'salah' => $salah,
             'progres' => $p->only(['modul', 'langkah', 'terakhir', 'terbaik', 'total']),
-        ]);
+        ];
+        $this->simpanPercobaan($request, $modul, ['soal' => $percobaan['soal'], 'hasil' => $hasil]);
+
+        return response()->json($hasil);
     }
 }

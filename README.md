@@ -23,7 +23,7 @@ Media belajar **logika dan algoritma** interaktif untuk siswa SMK kelas X TKJ da
 
 - **10 Modul Terstruktur:** Materi logika dan algoritma yang disusun khusus untuk siswa SMK kelas X TKJ & RPL.
 - **Latihan Interaktif:** Tabel kebenaran, gerbang logika, proposisi, flowchart, dan penelusur pseudocode (mendukung ketuk dan pintasan keyboard penuh).
-- **Kuis & Rekap Progres:** Penilaian kuis dilakukan di server (`config/kuis.php`), lengkap dengan syarat kelulusan dan penyimpanan nilai terbaik per modul.
+- **Kuis & Rekap Progres:** Bank 20 soal per modul, 10 soal acak tiap percobaan. Penilaian dilakukan di server (`config/kuis.php`), lengkap dengan syarat kelulusan dan penyimpanan nilai terbaik per modul.
 - **Autentikasi & Keamanan:** Daftar, masuk, lupa/ganti kata sandi (Laravel 13 + Supabase Postgres dengan RLS aktif).
 - **Zero Build Step Frontend:** HTML, CSS, dan JavaScript murni di `public/` yang ringan, plus dukungan mode terang/gelap dan *reduced motion*.
 - **Dua Mode Jalan:** Bisa dijalankan sebagai **mode demo statis** (GitHub Pages + `localStorage`) atau **mode server penuh** (Laravel + Supabase/SQLite, siap deploy ke Vercel).
@@ -118,7 +118,9 @@ Workflow `.github/workflows/pantau.yml` memeriksa <https://logikaku-zeta.vercel.
 - Jawaban kuis dikirim ke server dan dinilai satu per satu terhadap kunci jawaban di `config/kuis.php` (klien tidak bisa mengirim skor langsung). Lulus butuh 70% (7 dari 10).
 - Modul terbuka berurutan di server juga: progres dan kuis Modul 2 dan seterusnya ditolak (403) sebelum modul sebelumnya lulus.
 - Kunci dan penjelasan kuis tidak ada di `public/`. Server mengirimnya per soal lewat `/api/progres/{modul}/kuis/periksa` setelah siswa menjawab soal itu, dan hanya untuk modul yang sudah terbuka.
-- Batasnya: kuis boleh diulang dengan soal yang sama, jadi siswa bisa melihat kunci lewat satu percobaan lalu mengulang. Kunci juga tetap terbaca di versi demo GitHub Pages (tidak punya server) dan di `config/kuis.php` selama repo ini publik.
+- Setiap percobaan memakai 10 soal yang dipilih acak oleh server dari bank 20 soal. Pilihannya disimpan di tabel `cache` selama 24 jam, dan hanya soal itu yang dinilai. Membuka kuis lagi membatalkan percobaan sebelumnya, dan percobaan yang sudah dinilai tidak bisa dinilai ulang.
+- Latihan ulang (`#/modul/N/ulang`) hanya berisi soal yang jawaban terakhirnya salah. Soalnya diperiksa lewat `/kuis/periksa`, jadi nilai dan modul yang terbuka tidak berubah. Id soal yang salah disimpan di `localStorage` perangkat itu, terpisah per akun dan tanpa kunci, jadi tidak ikut pindah ke perangkat lain.
+- Batasnya: dua percobaan rata-rata berbagi 5 soal, jadi siswa yang mengulang berkali-kali tetap bisa menghafal banknya. Siswa yang memanggil API langsung juga bisa memeriksa soal dulu sebelum mengirim jawaban. Kunci juga tetap terbaca di versi demo GitHub Pages (tidak punya server) dan di `config/kuis.php` selama repo ini publik.
 
 ## API
 
@@ -134,8 +136,9 @@ Semua rute di grup `web` (sesi cookie dan token CSRF dari `<meta name="csrf-toke
 | `GET /api/saya` | Nama, email, dan progres per modul. Butuh masuk. |
 | `PUT /api/sandi` | `lama`, `baru`. Butuh masuk. |
 | `POST /api/progres/{modul}/langkah` | `langkah` 1 (materi) atau 2 (latihan). Tidak pernah turun. 403 kalau modul masih terkunci. |
-| `POST /api/progres/{modul}/kuis/periksa` | `soal` (indeks 0–9) dan `jawaban` (indeks opsi 0–3). Menjawab `benar`, `kunci`, dan `alasan` untuk soal itu saja, tanpa mengubah progres. Paling banyak 60 kali per menit. 403 kalau modul masih terkunci. |
-| `POST /api/progres/{modul}/kuis` | `jawaban` (array 10 indeks opsi 0–3). Server menghitung skor; nilai 70 ke atas meluluskan modul dan nilai terbaik disimpan. Jawabannya berisi `lulus`, `baruLulus`, `salah` (indeks soal yang salah), dan `progres`. 403 kalau modul masih terkunci. |
+| `POST /api/progres/{modul}/kuis/mulai` | Memulai percobaan baru. Menjawab `soal`, yaitu 10 id soal acak seperti `"4-07"`. Paling banyak 20 kali per menit. 403 kalau modul masih terkunci. |
+| `POST /api/progres/{modul}/kuis/periksa` | `soal` (id soal) dan `jawaban` (indeks opsi 0–3). Menjawab `benar`, `kunci`, dan `alasan` untuk soal itu saja, tanpa mengubah progres. Paling banyak 60 kali per menit. 403 kalau modul masih terkunci. |
+| `POST /api/progres/{modul}/kuis` | `jawaban` (objek `{ id soal: indeks opsi 0–3 }`, tepat 10 soal dari percobaan yang berjalan). Server menghitung skor; nilai 70 ke atas meluluskan modul dan nilai terbaik disimpan. Jawabannya berisi `lulus`, `baruLulus`, `salah` (id soal yang salah), dan `progres`. 409 kalau soalnya bukan dari percobaan yang berjalan. 403 kalau modul masih terkunci. |
 
 ## Mode demo dan GitHub Pages
 
@@ -160,7 +163,7 @@ Buka `#/layar`. Halaman ini berisi tautan ke 39 layar dari desain, termasuk stat
 | `public/css/tokens.css` | Variabel warna, ukuran, jarak, dan gerak. **Dibuat otomatis**, jangan diedit langsung. |
 | `public/css/dasar.css`, `komponen.css`, `layar.css` | Tata letak dasar, komponen, dan gaya per layar. Semua nilai memakai token, tanpa kode HEX. |
 | `public/css/gerak.css` | Animasi tambahan, termasuk gerak Landing (judul muncul dari blur, kartu menyebar, isi muncul saat digulir, panel Cara belajar, kabel kaki halaman; diatur `LK.gerakLanding` di `js/layar/auth.js`). Mati otomatis dengan "Kurangi animasi". |
-| `config/kuis.php` | Kunci jawaban dan penjelasan kuis. Urutannya sama dengan soal di `public/data/contoh.js`. |
+| `config/kuis.php` | Kunci jawaban dan penjelasan kuis, dihubungkan ke soal di `public/data/contoh.js` lewat id soal. Id tidak boleh diubah atau dipakai ulang. |
 | `tools/kunci_demo.php` | Mencetak kunci kuis sebagai JavaScript, hanya untuk versi demo. |
 | `public/data/contoh.js` | Isi belajar: 10 modul, materi, latihan, soal kuis (tanpa kunci), dan data contoh Dimas untuk mode demo. |
 | `public/js/status.js` | Pengaturan tampilan, sesi, progres, dan `LK.api` untuk bicara dengan Laravel. |
