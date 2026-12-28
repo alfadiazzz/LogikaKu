@@ -551,6 +551,7 @@ code { font-family: var(--font-mono); font-size: 0.9em; }
 .daftar-cek { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: var(--space-3); }
 .daftar-cek li.kartu { display: flex; gap: var(--space-3); align-items: flex-start; }
 .daftar-cek li.kartu.baris-antara { align-items: center; }
+.daftar-salah li > div { min-width: 0; overflow-wrap: anywhere; }
 .ikon-galat { color: var(--color-error-strong); margin-top: 2px; }
 .daftar-bahas { display: flex; flex-direction: column; gap: var(--space-3); padding-left: var(--space-5); }
 .modal-lencana { overflow: hidden; }
@@ -708,6 +709,8 @@ code { font-family: var(--font-mono); font-size: 0.9em; }
 .r-bawah { display: flex; flex-direction: column; gap: var(--space-4); }
 .r-ulang { background: var(--color-background); border-radius: 18px; padding: var(--space-4); display: flex; flex-direction: column; gap: var(--space-2); }
 .r-ulang h3 { font-size: var(--fs-body); }
+.r-ulang.r-latih { flex-direction: row; }
+.r-kolom { display: flex; flex-direction: column; gap: inherit; min-width: 0; }
 .r-ulang-beres { flex-direction: row; align-items: center; gap: var(--space-3); }
 .rekap .daftar-skor { background: var(--color-background); border: 0; border-radius: 18px; }
 .rekap .baris-skor { display: grid; grid-template-columns: auto minmax(0, 1fr) auto; gap: var(--space-3); padding: var(--space-3) var(--space-4); }

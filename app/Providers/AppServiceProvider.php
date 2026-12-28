@@ -44,6 +44,7 @@ class AppServiceProvider extends ServiceProvider
         RateLimiter::for('gabung-kelas', fn (Request $r) => Limit::perMinute(20)->by('gabung|'.$r->user()?->id));
         RateLimiter::for('kelola-kelas', fn (Request $r) => Limit::perMinute(60)->by('kelola|'.$r->user()?->id));
         RateLimiter::for('kuis', fn (Request $r) => Limit::perMinute(10)->by('kuis|'.$r->user()?->id));
+        RateLimiter::for('mulai-kuis', fn (Request $r) => Limit::perMinute(20)->by('mulai|'.$r->user()?->id));
         RateLimiter::for('periksa-kuis', fn (Request $r) => Limit::perMinute(60)->by('periksa|'.$r->user()?->id));
 
         /* Email lupa kata sandi. Tautannya membuka layar #/sandi-baru di tampilan, bukan halaman Laravel. */

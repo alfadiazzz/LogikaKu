@@ -80,7 +80,7 @@ window.LK = window.LK || {};
   /* Di mode server, sesi baru terisi setelah LK.muatSesi() bertanya ke /saya. */
   LK.sesi = LK.server ? null : (simpan.baca(SESI, null) || sesiDimas());
   LK.simpanSesi = function () { if (!LK.server) simpan.tulis(SESI, LK.sesi); };
-  LK.masukSebagaiDimas = function () { LK.sesi = sesiDimas(); LK.simpanSesi(); };
+  LK.masukSebagaiDimas = function () { LK.sesi = sesiDimas(); LK.simpanSesi(); simpan.hapus(SALAH); salahMemori = {}; };
   LK.daftarBaru = function (nama, email, peran) {
     LK.sesi = { nama: nama || "Teman", email: email || "", peran: peran || "siswa", kelas: [], progres: {}, perluDiulang: [] };
     LK.simpanSesi();
@@ -178,6 +178,32 @@ window.LK = window.LK || {};
     });
   };
 
+  /* ---------- Soal yang salah ----------
+   * Id soal yang jawaban terakhirnya salah, untuk latihan ulang. Disimpan di perangkat ini saja, dalam bentuk
+   * { akun: { modul: [id] } }. Akun ditulis sebagai sidik email, supaya di komputer lab email siswa lain tidak terbaca.
+   * Kunci jawaban tidak ikut disimpan. */
+  var SALAH = "logikaku-soal-salah", salahMemori = {};
+  function akunSalah() {
+    var h = 5381, e = LK.sesi.email || "";
+    for (var i = 0; i < e.length; i++) h = ((h * 33) ^ e.charCodeAt(i)) >>> 0;
+    return h.toString(36);
+  }
+  function bacaSalah() { return simpan.baca(SALAH, null) || salahMemori; }
+  function tulisSalah(a) { salahMemori = a; simpan.tulis(SALAH, a); }
+  /* Id soal yang masih salah. Id yang soalnya sudah tidak ada di bank dilewati. */
+  LK.soalSalah = function (n) {
+    var bank = (D.kuis[n] || []).map(function (q) { return q.id; });
+    return ((bacaSalah()[akunSalah()] || {})[n] || []).filter(function (id) { return bank.indexOf(id) >= 0; });
+  };
+  LK.catatSoalSalah = function (n, id, salah) {
+    var a = bacaSalah(), akun = akunSalah(), milik = a[akun] || (a[akun] = {});
+    milik[n] = (milik[n] || []).filter(function (x) { return x !== id; });
+    if (salah) milik[n].push(id);
+    if (!milik[n].length) delete milik[n];
+    if (!Object.keys(milik).length) delete a[akun];
+    tulisSalah(a);
+  };
+
   /* ---------- Modul ---------- */
   LK.modul = function (n) { return D.modul[n - 1]; };
   LK.semuaModul = function () { return D.modul; };
@@ -227,8 +253,17 @@ window.LK = window.LK || {};
     LK.simpanSesi();
     return { lulus: lulus, baruLulus: lulus && !lulusSebelumnya };
   };
-  /* Mode server: kirim jawaban (indeks opsi asli, urut soal asli) untuk dinilai Laravel. Progres di layar
-   * baru berubah setelah server menjawab. Hasilnya { ok, lulus, benar, total, salah } atau { ok: false, pesan }. */
+  /* Mode server: mulai percobaan kuis baru. Server memilih soalnya. Hasilnya { ok, soal: [id, ...] } atau { ok: false, pesan }. */
+  LK.mulaiKuis = function (n) {
+    return LK.api.kirim("POST", "/progres/" + n + "/kuis/mulai").then(function (j) {
+      if (j.ok && j.data && Array.isArray(j.data.soal)) return { ok: true, soal: j.data.soal };
+      if (j.status === 0) return { ok: false, pesan: "Soal kuis dipilih oleh server. Periksa koneksi internetmu, lalu coba lagi." };
+      if (j.status === 429) return { ok: false, pesan: "Kamu terlalu sering memulai kuis. Tunggu satu menit, lalu coba lagi." };
+      return { ok: false, pesan: pesanGagalKuis(j) };
+    });
+  };
+  /* Mode server: kirim jawaban { id soal: indeks opsi asli } untuk dinilai Laravel. Progres di layar baru berubah
+   * setelah server menjawab. Hasilnya { ok, lulus, benar, total, salah: [id, ...] } atau { ok: false, pesan }. */
   LK.kirimKuis = function (n, jawaban) {
     return LK.api.kirim("POST", "/progres/" + n + "/kuis", { jawaban: jawaban }).then(function (j) {
       var d = j.data;
@@ -240,10 +275,10 @@ window.LK = window.LK || {};
       return { ok: true, lulus: d.lulus, benar: d.progres.terakhir, total: d.progres.total, salah: d.salah || [] };
     });
   };
-  /* Mode server: periksa satu soal yang sudah dijawab. `soal` dan `opsi` memakai indeks asli.
+  /* Mode server: periksa satu soal yang sudah dijawab. `id` adalah id soal, `opsi` indeks opsi asli.
    * Hasilnya { ok, kunci, alasan } atau { ok: false, pesan }. */
-  LK.periksaKuis = function (n, soal, opsi) {
-    return LK.api.kirim("POST", "/progres/" + n + "/kuis/periksa", { soal: soal, jawaban: opsi }).then(function (j) {
+  LK.periksaKuis = function (n, id, opsi) {
+    return LK.api.kirim("POST", "/progres/" + n + "/kuis/periksa", { soal: id, jawaban: opsi }).then(function (j) {
       if (!j.ok || !j.data || typeof j.data.kunci !== "number") return { ok: false, pesan: pesanGagalKuis(j) };
       return { ok: true, kunci: j.data.kunci, alasan: j.data.alasan };
     });
@@ -252,6 +287,7 @@ window.LK = window.LK || {};
     if (j.status === 0) return "Periksa koneksi internetmu, lalu kirim lagi. Jangan tutup halaman ini.";
     if (j.status === 401 || j.status === 419) return "Sesimu sudah berakhir. Muat ulang halaman, masuk, lalu kerjakan kuisnya lagi.";
     if (j.status === 403) return "Modul ini masih terkunci. Selesaikan modul sebelumnya dulu.";
+    if (j.status === 409) return "Percobaan ini sudah tidak berlaku, misalnya karena kuisnya dibuka lagi di tab lain. Muat ulang halaman untuk mulai dengan soal baru.";
     if (j.status === 429) return "Kamu terlalu sering mengirim. Tunggu satu menit, lalu kirim lagi.";
     return "Server sedang bermasalah. Tunggu sebentar, lalu kirim lagi.";
   }
