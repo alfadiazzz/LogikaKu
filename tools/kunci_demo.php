@@ -12,11 +12,9 @@ $kuis = require __DIR__.'/../config/kuis.php';
 
 $data = [];
 foreach ($kuis['kunci'] as $modul => $kunci) {
-    $data[$modul] = array_map(
-        fn (int $benar, string $alasan) => ['benar' => $benar, 'alasan' => $alasan],
-        $kunci,
-        $kuis['alasan'][$modul],
-    );
+    foreach ($kunci as $id => $benar) {
+        $data[$modul][$id] = ['benar' => $benar, 'alasan' => $kuis['alasan'][$modul][$id]];
+    }
 }
 $json = json_encode($data, JSON_UNESCAPED_UNICODE | JSON_THROW_ON_ERROR);
 
@@ -26,7 +24,7 @@ echo <<<JS
 (function () {
 var KUNCI = {$json};
 Object.keys(KUNCI).forEach(function (n) {
-  KUNCI[n].forEach(function (k, i) { Object.assign(window.LOGIKAKU_DATA.kuis[n][i], k); });
+  window.LOGIKAKU_DATA.kuis[n].forEach(function (q) { Object.assign(q, KUNCI[n][q.id]); });
 });
 })();
 
