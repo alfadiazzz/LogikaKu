@@ -973,3 +973,108 @@ test('Soal salah dari percobaan sebelumnya tetap ikut dilatih walau percobaan ba
     await expect(page.locator('#kuis')).toContainText(`Soal 1 dari ${harus.size}`);
   }
 });
+
+test('Simulator pseudocode: langkah, mundur, dan jalankan mengikuti programnya', async ({ page }) => {
+  await modeDemo(page);
+  await page.goto('/#/modul/10/simulator?paksa=1');
+  await expect(page.locator('#sim-hitung')).toHaveText('Belum dijalankan');
+
+  for (let i = 0; i < 13; i++) await page.click('[data-sim="maju"]');
+  await expect(page.locator('#sim-hitung')).toHaveText('Langkah 13 dari 18');
+  await expect(page.locator('#sim-kode li.aktif .sim-no')).toHaveText('5');
+  await expect(page.locator('#sim-var .ubah')).toContainText('genap');
+
+  /* Fokus tetap di tombol, lalu panah kiri dan kanan memindahkan langkah. */
+  await page.keyboard.press('ArrowLeft');
+  await expect(page.locator('#sim-hitung')).toHaveText('Langkah 12 dari 18');
+
+  /* Tes berjalan dengan gerak dikurangi, jadi Jalankan langsung ke langkah terakhir. */
+  await page.click('[data-sim="main"]');
+  await expect(page.locator('#sim-keluar')).toHaveText('2\n4\nGenap: 2');
+  await page.click('[data-sim="ulang"]');
+  await expect(page.locator('#sim-hitung')).toHaveText('Belum dijalankan');
+
+  await page.fill('[data-masukan="n"]', '6');
+  await page.click('[data-sim="main"]');
+  await expect(page.locator('#sim-keluar')).toHaveText('2\n4\n6\nGenap: 3');
+});
+
+test('Simulator pseudocode: kode diketik sendiri, simbol diganti, dan tersimpan', async ({ page }) => {
+  await modeDemo(page);
+  await page.goto('/#/modul/10/simulator?paksa=1&program=kosong');
+  const teks = page.locator('#sim-teks');
+  await teks.fill('');
+  await teks.pressSequentially('x <- 2\nSELAMA x <= 8 LAKUKAN\nx <- x * 2\nTULIS "<= " + x');
+  await page.keyboard.press('Enter');
+  await page.keyboard.press('Shift+Home');
+  await page.keyboard.type('SELESAI SELAMA');
+  await expect(teks).toHaveValue('x ← 2\nSELAMA x ≤ 8 LAKUKAN\n    x ← x × 2\n    TULIS "<= " + x\nSELESAI SELAMA');
+  await page.keyboard.press('Control+Enter');
+  await expect(page.locator('#sim-keluar')).toHaveText('<= 4\n<= 8\n<= 16');
+
+  /* Pindah layar lalu kembali: kode dibaca lagi dari penyimpanan browser. */
+  await page.goto('/#/modul/10/latihan?paksa=1');
+  await expect(teks).toHaveCount(0);
+  await page.goto('/#/modul/10/simulator?paksa=1&program=kosong');
+  await expect(teks).toHaveValue(/x ← x × 2/);
+
+  /* Program lain tidak tertimpa, dan yang diubah bisa dikembalikan. */
+  await page.selectOption('#sim-program', 'genap');
+  await expect(page.locator('#sim-pulih')).toBeHidden();
+  const awal = await teks.inputValue();
+  await teks.fill('TULIS 1');
+  await page.click('[data-sim="pulih"]');
+  await expect(teks).toHaveValue(awal);
+});
+
+test('Simulator pseudocode: kesalahan menunjuk barisnya dan perulangan tanpa henti diputus', async ({ page }) => {
+  await modeDemo(page);
+  await page.setViewportSize({ width: 390, height: 844 });
+  await page.goto('/#/modul/10/simulator?paksa=1');
+  const teks = page.locator('#sim-teks');
+  await teks.fill((await teks.inputValue()).replace('genap ← genap + 1', 'genap = genap + 1'));
+  await page.click('[data-sim="maju"]');
+  await expect(page.locator('#sim-kode li.galat .sim-no')).toHaveText('5');
+  await page.click('[data-sim="perbaiki"]');
+  await expect(page.locator('.sim-galat')).toHaveCount(0);
+  await page.click('[data-sim="main"]');
+  await expect(page.locator('#sim-keluar')).toHaveText('2\n4\nGenap: 2');
+
+  await teks.fill('n ← 1\nSELAMA n ≤ 3 LAKUKAN\n  TULIS n\nSELESAI SELAMA');
+  await page.click('[data-sim="main"]');
+  await expect(page.locator('.sim-galat')).toContainText('Sekring putus di langkah 1.000');
+
+  /* Isi kode tidak pernah dibaca sebagai HTML. */
+  await teks.fill('TULIS "<img src=x onerror=window.bocor=1>"');
+  await page.click('[data-sim="main"]');
+  await expect(page.locator('#sim-keluar')).toHaveText('<img src=x onerror=window.bocor=1>');
+  expect(await page.evaluate(() => window.bocor)).toBeUndefined();
+  await cekBebasGulirSamping(page, 'simulator 390px');
+});
+
+test('Simulator pseudocode: hanya Modul 8 sampai 10, dan huruf di kotak ketik sejajar dengan barisnya', async ({ page }) => {
+  await modeDemo(page);
+  await page.goto('/#/modul/7/simulator?paksa=1');
+  await expect(page.locator('#sim-teks')).toHaveCount(0);
+  await page.goto('/#/modul/8/latihan?paksa=1');
+  await expect(page.locator('a[href="#/modul/8/simulator"]')).toBeVisible();
+
+  for (const lebar of LEBAR) {
+    await page.setViewportSize({ width: lebar, height: 900 });
+    await page.goto('/#/modul/9/simulator?paksa=1');
+    const beda = await page.evaluate(() => {
+      const t = document.querySelector('#sim-teks'), b = document.querySelector('.sim-baris'), o = document.querySelector('.sim-isi ol');
+      const g = (e) => getComputedStyle(e);
+      return {
+        kiri: t.getBoundingClientRect().left - b.getBoundingClientRect().left,
+        tinggi: t.scrollHeight - o.offsetHeight,
+        luber: t.scrollWidth - t.clientWidth,
+        huruf: g(t).fontFamily === g(b).fontFamily && g(t).fontSize === g(b).fontSize && g(t).letterSpacing === g(b).letterSpacing,
+      };
+    });
+    expect(Math.abs(beda.kiri)).toBeLessThan(1);
+    expect(Math.abs(beda.tinggi)).toBeLessThan(2);
+    expect(beda.luber).toBeLessThanOrEqual(0);
+    expect(beda.huruf).toBe(true);
+  }
+});

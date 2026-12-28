@@ -23,6 +23,7 @@ Media belajar **logika dan algoritma** interaktif untuk siswa SMK kelas X TKJ da
 
 - **10 Modul Terstruktur:** Materi logika dan algoritma yang disusun khusus untuk siswa SMK kelas X TKJ & RPL.
 - **Latihan Interaktif:** Tabel kebenaran, gerbang logika, proposisi, flowchart, dan penelusur pseudocode (mendukung ketuk dan pintasan keyboard penuh).
+- **Simulator Pseudocode (Modul 8 sampai 10):** Ubah kodenya lalu jalankan baris demi baris. Kabel alur, isi variabel, dan keluaran bergerak mengikuti programnya. Semuanya berjalan di browser, dan perulangan tanpa henti diputus di langkah 1.000.
 - **Kuis & Rekap Progres:** Bank 20 soal per modul, 10 soal acak tiap percobaan. Penilaian dilakukan di server (`config/kuis.php`), lengkap dengan syarat kelulusan dan penyimpanan nilai terbaik per modul.
 - **Autentikasi & Keamanan:** Daftar, masuk, lupa/ganti kata sandi (Laravel 13 + Supabase Postgres dengan RLS aktif).
 - **Zero Build Step Frontend:** HTML, CSS, dan JavaScript murni di `public/` yang ringan, plus dukungan mode terang/gelap dan *reduced motion*.
@@ -98,6 +99,7 @@ Buka <http://localhost:8080>. Workflow `.github/workflows/container.yml` membang
 
 ```bash
 php artisan test
+npm run test:js   # penerjemah pseudocode, tanpa npm install
 ```
 
 Tes memakai SQLite di memori, jadi tidak menyentuh Supabase. Workflow `.github/workflows/tes.yml` menjalankannya di setiap PR.
