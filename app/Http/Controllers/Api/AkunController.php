@@ -3,6 +3,7 @@
 namespace App\Http\Controllers\Api;
 
 use App\Http\Controllers\Controller;
+use App\Http\Controllers\GoogleController;
 use App\Models\User;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
@@ -99,7 +100,9 @@ class AkunController extends Controller
 
         if (! Auth::attempt(['email' => $data['email'], 'password' => $data['sandi']], remember: true)) {
             throw ValidationException::withMessages([
-                'sandi' => 'Email atau kata sandi belum cocok. Huruf besar dan kecil dibedakan.',
+                'sandi' => 'Email atau kata sandi belum cocok. '.(GoogleController::aktif()
+                    ? 'Kalau kamu pernah masuk dengan Google, pakai tombol Google.'
+                    : 'Huruf besar dan kecil dibedakan.'),
             ]);
         }
 
@@ -139,7 +142,11 @@ class AkunController extends Controller
             'sandi.current_password' => 'Kata sandi belum cocok.',
         ]);
 
-        $user->forceFill(['name' => trim($data['nama']), 'email' => $data['email']])->save();
+        $user->forceFill(['name' => trim($data['nama']), 'email' => $data['email']]);
+        if ($gantiEmail) {
+            $user->email_verified_at = null;
+        }
+        $user->save();
 
         return response()->json(['akun' => $user->untukTampilan()]);
     }

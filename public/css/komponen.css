@@ -306,6 +306,7 @@ button.sel:active:not(:disabled) { transform: scale(0.98); }
 }
 .kolom input::placeholder { color: var(--color-text-muted); opacity: 1; }
 .kolom input:focus { border-color: var(--color-primary-base); }
+.kolom input[readonly] { background: var(--color-bg); color: var(--color-text-muted); }
 .kolom input:-webkit-autofill,
 .kolom input:-webkit-autofill:hover,
 .kolom input:-webkit-autofill:focus {

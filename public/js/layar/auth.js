@@ -106,11 +106,30 @@
     });
   };
 
-  function tombolGoogle(label) {
-    /* Masuk dengan Google belum tersambung ke server, jadi hanya muncul di mode demo. */
-    return LK.server ? "" : K.tombol({ label: label, varian: "secondary", penuh: true, aksi: "google" }) +
-      '<div class="pemisah" role="separator"><span>atau</span></div>';
+  /* ---------- Google ----------
+   * Mode server: tombol hanya ada kalau kunci Google terisi, dan membuka /auth/google di server.
+   * Mode demo: tombol selalu ada dan langsung masuk sebagai siswa contoh. */
+  /* Logo "G" empat warna, sesuai pedoman merek Google. Jangan diubah warnanya. */
+  var LOGO_GOOGLE = '<svg class="ikon" viewBox="0 0 48 48" aria-hidden="true" focusable="false">' +
+    '<path fill="#EA4335" d="M24 9.5c3.54 0 6.71 1.22 9.21 3.6l6.85-6.85C35.9 2.38 30.47 0 24 0 14.62 0 6.51 5.38 2.56 13.22l7.98 6.19C12.43 13.72 17.74 9.5 24 9.5z"/>' +
+    '<path fill="#4285F4" d="M46.98 24.55c0-1.57-.15-3.09-.38-4.55H24v9.02h12.94c-.58 2.96-2.26 5.48-4.78 7.18l7.73 6c4.51-4.18 7.09-10.36 7.09-17.65z"/>' +
+    '<path fill="#FBBC05" d="M10.53 28.59c-.48-1.45-.76-2.99-.76-4.59s.27-3.14.76-4.59l-7.98-6.19C.92 16.46 0 20.12 0 24c0 3.88.92 7.54 2.56 10.78l7.97-6.19z"/>' +
+    '<path fill="#34A853" d="M24 48c6.48 0 11.93-2.13 15.89-5.81l-7.73-6c-2.15 1.45-4.92 2.3-8.16 2.3-6.26 0-11.57-4.22-13.47-9.91l-7.98 6.19C6.51 42.62 14.62 48 24 48z"/></svg>';
+  var PEMISAH = '<div class="pemisah" role="separator"><span>atau</span></div>';
+  function adaGoogle() { return !LK.server || LK.google; }
+  function tombolGoogle(label, syaratId) {
+    return K.tombol({ label: label, varian: "secondary", penuh: true, aksi: "google", gambar: LOGO_GOOGLE, syaratId: syaratId });
   }
+  function pasangGoogle(el, demo) {
+    var g = el.querySelector('[data-aksi="google"]');
+    if (g) g.addEventListener("click", function () { if (LK.server) location.assign("auth/google"); else demo(); });
+  }
+  var PESAN_GOOGLE = {
+    batal: ["Masuk dengan Google dibatalkan", "Coba lagi, atau masuk dengan email dan kata sandi."],
+    gagal: ["Belum bisa masuk dengan Google", "Coba sekali lagi. Kalau masih gagal, masuk dengan email dan kata sandi."],
+    email: ["Email Google-mu belum terverifikasi", "Verifikasi emailnya di akun Google dulu, atau masuk dengan email dan kata sandi."],
+    lain: ["Email ini tersambung ke akun Google lain", "Masuk dengan email dan kata sandi. Kalau lupa, pakai Lupa kata sandi."]
+  };
 
   /* ---------- Kerangka layar akun ---------- */
   function rangkaianMini() {
@@ -141,15 +160,16 @@
   /* ---------- 12a / 12c Masuk ---------- */
   LK.rute("/masuk", function (ctx) {
     var gagal = !!ctx.q.gagal;
+    var google = Object.prototype.hasOwnProperty.call(PESAN_GOOGLE, ctx.q.google) ? PESAN_GOOGLE[ctx.q.google] : null;
     var html = "<h1>Masuk</h1><p class=\"redup\">Lanjutkan belajar dari langkah terakhirmu.</p>" +
       '<form class="tumpuk" novalidate>' +
+      (google ? '<div class="ringkasan-galat" role="alert" tabindex="-1"><h2>' + I("alert-circle") + google[0] + "</h2><p>" + google[1] + "</p></div>" : "") +
       (gagal ? '<div class="ringkasan-galat" role="alert" tabindex="-1"><h2>' + I("alert-circle") + 'Belum bisa masuk</h2><p>Email atau kata sandi belum cocok.</p><p><a href="#sandi" data-ke="sandi">Ke kolom kata sandi</a></p></div>' : "") +
       K.kolom({ id: "email", label: "Email", type: "email", autocomplete: "email", placeholder: "nama@email.com", nilai: gagal ? LK.data.siswa.email : "" }) +
       K.kolom({ id: "sandi", label: "Kata sandi", type: "password", autocomplete: "current-password", placeholder: "Kata sandimu", galat: gagal ? "Kata sandi belum cocok. Huruf besar dan kecil dibedakan." : "" }) +
       '<p class="kanan"><a class="tautan" href="#/lupa-sandi">Lupa kata sandi?</a></p>' +
       K.tombol({ label: "Masuk", type: "submit", penuh: true }) + "</form>" +
-      (LK.server ? "" : '<div class="pemisah" role="separator"><span>atau</span></div>' +
-        K.tombol({ label: "Lanjut dengan Google", varian: "secondary", penuh: true, aksi: "google" })) +
+      (adaGoogle() ? PEMISAH + tombolGoogle("Lanjut dengan Google") : "") +
       '<p class="tengah">Belum punya akun? <a class="tautan" href="#/daftar">Daftar</a></p>';
     return layarAkun({
       judul: gagal ? "Masuk gagal" : "Masuk", kembali: "#/landing", html: html,
@@ -179,9 +199,8 @@
           }
         });
         form.querySelectorAll("[data-ke]").forEach(function (a) { a.addEventListener("click", function (e) { e.preventDefault(); el.querySelector("#sandi").focus(); }); });
-        if (gagal) form.querySelector(".ringkasan-galat").focus();
-        var g = el.querySelector('[data-aksi="google"]');
-        if (g) g.addEventListener("click", function () { LK.masukSebagaiDimas(); LK.buka("#/beranda"); });
+        if (gagal || google) form.querySelector(".ringkasan-galat").focus();
+        pasangGoogle(el, function () { LK.masukSebagaiDimas(); LK.buka("#/beranda"); });
         void f;
       }
     });
@@ -190,7 +209,9 @@
   /* ---------- 12b Daftar ---------- */
   LK.rute("/daftar", function () {
     var peranDipilih = "siswa";
-    var html = "<h1>Daftar</h1><p class=\"redup\">Gratis. Progresmu tersimpan di akun.</p>" + tombolGoogle("Daftar dengan Google") +
+    var html = "<h1>Daftar</h1><p class=\"redup\">Gratis. Progresmu tersimpan di akun.</p>" +
+      (adaGoogle() ? tombolGoogle("Daftar dengan Google", "syarat-google") +
+        '<p class="syarat" id="syarat-google">Khusus siswa. Guru mendaftar lewat formulir karena butuh kode undangan.</p>' + PEMISAH : "") +
       '<form class="tumpuk" novalidate>' +
       '<div class="kolom"><label>Daftar sebagai</label>' + K.segmen("peran", "Pilih peran akun", [{ nilai: "siswa", label: "Siswa" }, { nilai: "guru", label: "Guru" }], "siswa") + "</div>" +
       '<div class="kode-undangan" hidden>' + K.kolom({ id: "kode-guru", label: "Kode undangan guru", autocomplete: "off", bantuan: "Minta ke pengelola LogikaKu. Tanpa kode ini akun guru tidak bisa dibuat." }) + "</div>" +
@@ -207,6 +228,8 @@
           peranDipilih = v;
           /* Mode demo tidak punya server yang memeriksa kode. */
           el.querySelector(".kode-undangan").hidden = !(LK.server && v === "guru");
+          var g = el.querySelector('[data-aksi="google"]');
+          if (g) g.disabled = v === "guru";
         });
         LK.form(el.querySelector("form"), {
           aturan: {
@@ -225,11 +248,21 @@
             });
           }
         });
-        var g = el.querySelector('[data-aksi="google"]');
-        if (g) g.addEventListener("click", function () { LK.daftarBaru("Teman", ""); LK.buka("#/beranda"); });
+        pasangGoogle(el, function () { LK.daftarBaru("Teman", ""); LK.buka("#/beranda"); });
         el.querySelector("#email").focus();
       }
     });
+  });
+
+  /* ---------- Akun lama yang baru tersambung dengan Google ---------- */
+  LK.rute("/google-tersambung", function () {
+    return {
+      judul: "Tersambung dengan Google", aktif: "profil", topbar: { judul: "Akun Google", kembali: "#/profil" },
+      html: '<div class="tengah-720"><div class="keadaan kartu kartu-xl"><span class="petak-ikon sukses" aria-hidden="true">' + I("check-circle", "ikon-lg") + "</span>" +
+        "<h1>Akunmu tersambung dengan Google</h1><p>Progres dan kelasmu tetap ada. Mulai sekarang, masuk dengan tombol Google.</p>" +
+        '<p class="redup">Demi keamanan, kata sandi lamamu tidak berlaku lagi. Kamu bisa membuat yang baru di Profil.</p>' +
+        K.tombol({ label: "Lanjut", href: LK.sesi.peran === "guru" ? "#/guru" : "#/beranda" }) + "</div></div>"
+    };
   });
 
   /* ---------- 13a Lupa kata sandi ---------- */

@@ -162,7 +162,7 @@
           K.tombol({ label: "Gabung Kelas", type: "submit" }) + "</form></section>") +
       '<section class="p-panel" aria-labelledby="judul-akun">' + K.kepalaPanel("lock", "judul-akun", "Akun", "Keamanan dan sesi masuk") +
       '<div class="daftar-setel">' +
-      '<a class="setel" href="#/profil/ganti-sandi"><span><span class="label">Ganti kata sandi</span><span class="caption" style="display:block">Perbarui kata sandi untuk masuk.</span></span>' + I("chevron-right") + "</a>" +
+      '<a class="setel" href="#/profil/ganti-sandi"><span><span class="label">' + (LK.sesi.punyaSandi === false ? "Buat kata sandi" : "Ganti kata sandi") + '</span><span class="caption" style="display:block">' + (LK.sesi.punyaSandi === false ? "Supaya bisa masuk tanpa Google juga." : "Perbarui kata sandi untuk masuk.") + '</span></span>' + I("chevron-right") + "</a>" +
       '<a class="setel" href="#/pengaturan"><span><span class="label">Pengaturan tampilan</span><span class="caption" style="display:block">Mode warna, ukuran teks, dan animasi.</span></span>' + I("chevron-right") + "</a>" +
       '<button type="button" class="setel" data-aksi="keluar"><span><span class="label bahaya">Keluar</span><span class="caption" style="display:block">Progresmu tetap tersimpan di akun.</span></span><span class="bahaya">' + I("log-out") + "</span></button>" +
       "</div></section></div>";
@@ -235,13 +235,15 @@
 
   /* ---------- 14d Ubah profil: nama dan email ---------- */
   LK.rute("/profil/ubah", function () {
-    var awalEmail = LK.sesi.email || "";
+    /* Ganti email butuh kata sandi, jadi terkunci untuk akun Google yang belum punya. */
+    var tanpaSandi = LK.sesi.punyaSandi === false, awalEmail = LK.sesi.email || "";
     var html = '<div class="halaman-panel ubah-profil">' +
       '<section class="p-panel" aria-labelledby="judul-ubah">' +
       K.kepalaPanel("user", "judul-ubah", "Ubah profil", "Nama panggilan dan email untuk masuk", "", "h1") +
       '<form class="tumpuk form-panel" novalidate>' +
       K.kolom({ id: "nama", label: "Nama panggilan", autocomplete: "nickname", nilai: LK.sesi.nama, maxlength: 20, bantuan: "Maksimal 20 karakter. Tampil di Beranda dan Profil." }) +
-      K.kolom({ id: "email", label: "Email", type: "email", autocomplete: "email", inputmode: "email", nilai: awalEmail }) +
+      K.kolom({ id: "email", label: "Email", type: "email", autocomplete: "email", inputmode: "email", nilai: awalEmail, hanyaBaca: tanpaSandi,
+        bantuan: tanpaSandi ? "Dari akun Google-mu. Untuk menggantinya, buat kata sandi dulu di Profil." : "" }) +
       '<div class="konfirmasi-sandi" hidden>' +
       K.kolom({ id: "sandi", label: "Kata sandi saat ini", type: "password", autocomplete: "current-password", bantuan: "Dibutuhkan karena kamu mengganti email." }) + "</div>" +
       '<div class="deret-tombol">' + K.tombol({ label: "Simpan profil", type: "submit" }) + K.tombol({ label: "Batal", varian: "ghost", href: "#/profil" }) + "</div>" +
@@ -276,6 +278,27 @@
     };
   });
 
+  /* Akun Google tanpa kata sandi: tautannya dikirim ke email, sama seperti lupa kata sandi. */
+  function buatSandi() {
+    return {
+      judul: "Buat kata sandi", aktif: "profil", topbar: { judul: "Buat kata sandi", kembali: "#/profil" },
+      html: '<div class="tengah-720 tumpuk akun-form-sempit"><h1>Buat kata sandi</h1>' +
+        "<p>Akunmu masuk dengan Google dan belum punya kata sandi. Kami kirim tautan untuk membuatnya ke <strong>" + esc(LK.sesi.email) + "</strong>.</p>" +
+        K.tombol({ label: "Kirim tautan", penuh: true, aksi: "kirim-tautan" }) + '<p role="status" data-status></p></div>',
+      pasang: function (el) {
+        var btn = el.querySelector('[data-aksi="kirim-tautan"]'), status = el.querySelector("[data-status]");
+        btn.addEventListener("click", function () {
+          btn.disabled = true; status.textContent = "Mengirim...";
+          LK.api.kirim("POST", "/lupa-sandi", { email: LK.sesi.email }).then(function (j) {
+            btn.disabled = j.ok;
+            status.textContent = j.ok ? "Tautan sudah dikirim dan berlaku 30 menit. Tidak ada di kotak masuk? Cek folder Spam."
+              : j.status === 429 ? "Terlalu sering mencoba. Tunggu sebentar lalu coba lagi." : "Belum terkirim. Periksa koneksi lalu coba lagi.";
+          });
+        });
+      }
+    };
+  }
+
   /* ---------- 21 / 21c / 21b Ganti kata sandi ---------- */
   LK.rute("/profil/ganti-sandi", function (ctx) {
     var tb = { judul: "Ganti kata sandi", kembali: "#/profil" };
@@ -286,6 +309,7 @@
           '<h1>Kata sandi sudah diganti</h1><p class="redup">Pakai kata sandi baru saat masuk berikutnya.</p>' + K.tombol({ label: "Kembali ke Profil", href: "#/profil" }) + "</div></div>"
       };
     }
+    if (LK.sesi.punyaSandi === false) return buatSandi();
     var gagal = !!ctx.q.gagal;
     var html = '<div class="tengah-720 tumpuk akun-form-sempit"><h1>Ganti kata sandi</h1><p class="redup">Akun: ' + esc(LK.sesi.email || LK.sesi.nama) + "</p>" +
       '<form class="tumpuk" novalidate>' +

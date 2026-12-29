@@ -49,7 +49,11 @@ class SandiController extends Controller
         $status = Password::reset(
             ['email' => $data['email'], 'password' => $data['sandi'], 'token' => $data['token']],
             function (User $user, string $sandi) {
-                $user->forceFill(['password' => $sandi, 'remember_token' => Str::random(60)])->save();
+                $user->forceFill(['password' => $sandi, 'remember_token' => Str::random(60)]);
+                if ($user->punya_sandi === false) {
+                    $user->punya_sandi = true;
+                }
+                $user->save();
             }
         );
 

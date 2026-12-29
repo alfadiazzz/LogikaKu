@@ -14,6 +14,13 @@ return [
     |
     */
 
+    /* Tombol Google hanya tampil kalau kedua kunci terisi. Alamat kembali harus sama persis
+     * dengan "Authorized redirect URIs" di Google Cloud, jadi disusun dari APP_URL. */
+    'google' => [
+        'client_id' => env('GOOGLE_CLIENT_ID'),
+        'client_secret' => env('GOOGLE_CLIENT_SECRET'),
+    ],
+
     'postmark' => [
         'key' => env('POSTMARK_API_KEY'),
     ],
