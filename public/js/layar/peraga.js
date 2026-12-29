@@ -10,7 +10,7 @@
     not: ["Coba sendiri: gerbang NOT", "Geser saklar p dan lihat nilainya dibalik."],
     "de-morgan": ["Coba sendiri: dua rangkaian kembar", "Satu pasang saklar mengatur kedua rangkaian. Adakah baris yang membuat lampunya berbeda?"],
     luas: ["Coba sendiri: ikuti alurnya", "Ubah panjang dan lebar, lalu putar atau jalankan selangkah demi selangkah."],
-    genap: ["Coba sendiri: jalan mana yang diambil?", "Ubah n, lalu lihat titik arus memilih Ya atau Tidak."]
+    lulus: ["Coba sendiri: jalan mana yang diambil?", "Ubah nilai, lalu lihat titik arus memilih Ya atau Tidak."]
   };
 
   LK.peraga = function (id) {
@@ -166,7 +166,7 @@
   }
   function htmlAlur(D) {
     return '<div class="prg-masukan">' + D.masuk.map(function (x) {
-      return '<label for="prg-' + x.id + '"><span class="mono">' + x.id + '</span><input type="text" inputmode="' + (D.min < 0 ? "text" : "numeric") + '" autocomplete="off" maxlength="7" class="mono" id="prg-' + x.id + '" value="' + x.awal + '" aria-describedby="prg-ket"></label>';
+      return '<label for="prg-' + x.id + '"><span class="mono">' + x.id + '</span><input type="text" inputmode="numeric" autocomplete="off" maxlength="7" class="mono" id="prg-' + x.id + '" value="' + x.awal + '" aria-describedby="prg-ket"></label>';
     }).join("") + "</div>" + svgAlur(D) +
       '<p class="prg-ket" id="prg-ket" aria-live="polite"></p>' +
       '<div class="prg-kendali">' + tb("ulang", "rotate-ccw", "Ulang", "secondary", "prg-ikon") + tb("mundur", "chevron-left", "Mundur", "secondary", "prg-ikon") + tb("maju", "chevron-right", "Langkah", "secondary", "prg-maju") + tb("main", "play", "Putar", "primary") + "</div>" +
@@ -212,10 +212,10 @@
       if (langkah) return true;
       var v = {}, salah = null;
       D.masuk.forEach(function (x) {
-        var el = w.querySelector("#prg-" + x.id); v[x.id] = A.bulat(el.value, D.min);
+        var el = w.querySelector("#prg-" + x.id); v[x.id] = A.bulat(el.value, D.min, D.maks);
         if (v[x.id] === null) { el.setAttribute("aria-invalid", "true"); salah = salah || el; }
       });
-      if (salah) { gambar("Isi " + salah.id.slice(4) + " dengan " + D.syarat + ", paling banyak 6 angka."); salah.focus(); return false; }
+      if (salah) { gambar("Isi " + salah.id.slice(4) + " dengan " + D.syarat + "."); salah.focus(); return false; }
       langkah = D.jalan(v); return true;
     }
     function tiba() {

@@ -82,13 +82,13 @@ window.LK = window.LK || {};
 
   /* ---------- Flowchart ----------
    * jalur: dari, ke, dan garisnya. jalan(masukan) mengembalikan simbol yang dilewati berurutan. */
-  function bulat(teks, min) {
+  function bulat(teks, min, maks) {
     var t = String(teks).trim().replace(/^[−–]/, "-");
-    return /^-?\d{1,6}$/.test(t) && +t >= min ? +t : null;
+    return /^-?\d{1,6}$/.test(t) && +t >= min && !(+t > maks) ? +t : null;
   }
   var ALUR = {
     luas: {
-      tinggi: 316, masuk: [{ id: "panjang", awal: "5" }, { id: "lebar", awal: "3" }], min: 1, syarat: "bilangan bulat mulai dari 1",
+      tinggi: 316, masuk: [{ id: "panjang", awal: "5" }, { id: "lebar", awal: "3" }], min: 1, syarat: "bilangan bulat mulai dari 1, paling banyak 6 angka",
       alt: "Flowchart dari atas ke bawah: Mulai, input panjang dan lebar, proses luas ← panjang × lebar, output luas, Selesai.",
       simpul: [
         { id: "mulai", bentuk: "terminal", label: "Mulai", x: 160, y: 22, l: 112, t: 36 },
@@ -112,32 +112,31 @@ window.LK = window.LK || {};
         ];
       }
     },
-    genap: {
-      tinggi: 384, masuk: [{ id: "n", awal: "7" }], min: -999999, syarat: "bilangan bulat",
-      alt: "Flowchart: Mulai, input n, lalu keputusan n mod 2 = 0. Jalan Ya menampilkan Genap, jalan Tidak menampilkan Ganjil. Kedua jalan bergabung lagi sebelum Selesai.",
+    lulus: {
+      tinggi: 384, masuk: [{ id: "nilai", awal: "65" }], min: 0, maks: 100, syarat: "bilangan bulat dari 0 sampai 100",
+      alt: "Flowchart: Mulai, input nilai, lalu keputusan nilai ≥ 70. Jalan Ya menampilkan Lulus, jalan Tidak menampilkan Belum lulus. Kedua jalan bergabung lagi sebelum Selesai.",
       simpul: [
         { id: "mulai", bentuk: "terminal", label: "Mulai", x: 160, y: 22, l: 112, t: 36 },
-        { id: "input", bentuk: "io", label: "Input n", x: 160, y: 88, l: 124, t: 40 },
-        { id: "cek", bentuk: "keputusan", label: "n mod 2 = 0?", x: 160, y: 178, l: 156, t: 84 },
-        { id: "genap", bentuk: "io", label: ["Tampilkan", "\"Genap\""], x: 72, y: 268, l: 128, t: 50 },
-        { id: "ganjil", bentuk: "io", label: ["Tampilkan", "\"Ganjil\""], x: 248, y: 268, l: 128, t: 50 },
+        { id: "input", bentuk: "io", label: "Input nilai", x: 160, y: 88, l: 124, t: 40 },
+        { id: "cek", bentuk: "keputusan", label: "nilai ≥ 70?", x: 160, y: 178, l: 156, t: 84 },
+        { id: "lulus", bentuk: "io", label: ["Tampilkan", "\"Lulus\""], x: 72, y: 268, l: 128, t: 50 },
+        { id: "belum", bentuk: "io", label: ["Tampilkan", "\"Belum lulus\""], x: 248, y: 268, l: 128, t: 50 },
         { id: "selesai", bentuk: "terminal", label: "Selesai", x: 160, y: 362, l: 112, t: 36 }
       ],
       jalur: [
         { dari: "mulai", ke: "input", d: "M160 40V68" }, { dari: "input", ke: "cek", d: "M160 108V136" },
-        { dari: "cek", ke: "genap", d: "M82 178H80Q72 178 72 186V243", label: "Ya", lx: 62, ly: 215, rata: "end" },
-        { dari: "cek", ke: "ganjil", d: "M238 178H240Q248 178 248 186V243", label: "Tidak", lx: 258, ly: 215, rata: "start" },
-        { dari: "genap", ke: "selesai", d: "M72 293V310Q72 318 80 318H152Q160 318 160 326V344" },
-        { dari: "ganjil", ke: "selesai", d: "M248 293V310Q248 318 240 318H168Q160 318 160 326V344" }
+        { dari: "cek", ke: "lulus", d: "M82 178H80Q72 178 72 186V243", label: "Ya", lx: 62, ly: 215, rata: "end" },
+        { dari: "cek", ke: "belum", d: "M238 178H240Q248 178 248 186V243", label: "Tidak", lx: 258, ly: 215, rata: "start" },
+        { dari: "lulus", ke: "selesai", d: "M72 293V310Q72 318 80 318H152Q160 318 160 326V344" },
+        { dari: "belum", ke: "selesai", d: "M248 293V310Q248 318 240 318H168Q160 318 160 326V344" }
       ],
       jalan: function (v) {
-        /* Sisa pembagian selalu 0 atau 1, juga untuk n negatif. */
-        var sisa = ((v.n % 2) + 2) % 2, ya = sisa === 0;
+        var ya = v.nilai >= 70, tampil = ya ? "Lulus" : "Belum lulus";
         return [
           { s: "mulai", ket: "Alur dimulai dari Mulai." },
-          { s: "input", ket: "Input: n diisi " + v.n + "." },
-          { s: "cek", ket: "Keputusan: " + v.n + " mod 2 = " + sisa + ", jadi jawabannya " + (ya ? "Ya. Alur mengambil jalan kiri." : "Tidak. Alur mengambil jalan kanan.") },
-          { s: ya ? "genap" : "ganjil", ket: "Output: " + (ya ? "\"Genap\"" : "\"Ganjil\"") + " ditampilkan. Jalan " + (ya ? "Tidak" : "Ya") + " tidak dilewati.", keluar: ya ? "Genap" : "Ganjil" },
+          { s: "input", ket: "Input: nilai diisi " + v.nilai + "." },
+          { s: "cek", ket: "Keputusan: apakah " + v.nilai + " ≥ 70? Jawabannya " + (ya ? "Ya. Alur mengambil jalan kiri." : "Tidak. Alur mengambil jalan kanan.") },
+          { s: ya ? "lulus" : "belum", ket: "Output: \"" + tampil + "\" ditampilkan. Jalan " + (ya ? "Tidak" : "Ya") + " tidak dilewati.", keluar: tampil },
           { s: "selesai", ket: "Kedua jalan bergabung lagi, lalu alur berakhir di Selesai." }
         ];
       }
