@@ -32,7 +32,6 @@
   LK.gerakModul = function (el) {
     var H = el && el.querySelector(".hal-modul");
     if (!H || LK.kurangiGerak()) return;
-    H.querySelectorAll(".deret-hasil .led").forEach(function (x, i) { x.style.setProperty("--i", i); });
     H.querySelectorAll(".teks-materi > *, .materi-baca > .callout, .materi-baca > .blok-kode").forEach(function (x, i) { x.style.setProperty("--i", i); });
     H.classList.add("gerak-modul");
     setTimeout(function () { H.classList.remove("gerak-modul"); }, 2600);

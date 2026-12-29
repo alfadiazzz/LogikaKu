@@ -542,6 +542,7 @@ code { font-family: var(--font-mono); font-size: 0.9em; }
 .deret-hasil { display: flex; flex-wrap: wrap; gap: var(--space-2); align-items: center; }
 .deret-hasil .led { width: 24px; height: 24px; }
 @media (min-width: 768px) { .deret-hasil .led { width: 32px; height: 32px; } }
+@media (max-width: 380px) { .deret-hasil { gap: var(--space-1); } }
 .garis-lulus { width: 3px; height: 40px; background: var(--color-text); border-radius: 2px; }
 .sambungan { display: flex; align-items: center; gap: var(--space-3); padding: var(--space-4); border-radius: var(--radius-lg); background: var(--color-muted); flex-wrap: wrap; }
 .sambungan.hidup { background: var(--color-success-subtle); color: var(--color-success-strong); }
@@ -555,21 +556,34 @@ code { font-family: var(--font-mono); font-size: 0.9em; }
 .ikon-galat { color: var(--color-error-strong); margin-top: 2px; }
 .daftar-bahas { display: flex; flex-direction: column; gap: var(--space-3); padding-left: var(--space-5); }
 .modal-lencana { overflow: hidden; }
-.lencana-besar {
-  width: 140px; height: 140px; border-radius: 50%; display: grid; place-items: center;
-  background: var(--color-led-on); color: var(--color-accent-on); box-shadow: var(--shadow-glow);
-  animation: pantul var(--dur-slow) var(--ease-bounce) both;
-}
-.lencana-besar .ikon { width: 64px; height: 64px; }
-@keyframes pantul { from { transform: scale(0.8); opacity: 0; } to { transform: scale(1); opacity: 1; } }
 .modal-lencana h2 { font-size: var(--fs-h2); }
 .tombol-lencana { flex-direction: column; width: 100%; }
 @media (min-width: 768px) { .tombol-lencana { flex-direction: row; } }
-.konfeti { position: absolute; inset: 0; pointer-events: none; overflow: hidden; }
-.konfeti span { position: absolute; top: -12px; width: 8px; height: 8px; border-radius: 50%; background: var(--color-led-on); animation: konfeti 1200ms var(--ease-out) both; }
-.konfeti span:nth-child(3n) { background: var(--color-primary-base); }
-.konfeti span:nth-child(4n) { background: var(--color-success-base); }
-@keyframes konfeti { from { transform: translateY(0); opacity: 1; } to { transform: translateY(260px); opacity: 0; } }
+/* Lencana 3D: .l3 memberi perspektif, .l3-miring mengikuti kursor atau jari, .l3-putar berputar sekali saat dibuka.
+ * --mx dan --my (-1 sampai 1) diisi JS. Hanya .l3 yang boleh diberi opacity atau filter, karena keduanya meratakan 3D di bawahnya. */
+.l3 { position: relative; display: block; width: 168px; height: 168px; perspective: 700px; touch-action: none; }
+.l3-miring, .l3-putar { position: absolute; inset: 0; transform-style: preserve-3d; }
+.l3-miring { transform: rotateX(calc(var(--my, 0) * -16deg)) rotateY(calc(var(--mx, 0) * 22deg)); transition: transform var(--dur-slow) var(--ease-out); }
+.l3-ikut .l3-miring { transition-duration: 80ms; }
+.l3-lapis { position: absolute; inset: 0; }
+.l3-muka, .l3-punggung { backface-visibility: hidden; }
+.l3-punggung text { font: var(--weight-extrabold) 34px var(--font-heading); }
+.l3-kilau { transform: translateX(calc(var(--mx, 0) * 62px + 38px)); transition: transform var(--dur-slow) var(--ease-out); }
+.l3-ikut .l3-kilau { transition-duration: 80ms; }
+.panggung-lencana { position: relative; display: grid; place-items: center; margin-top: var(--space-5); }
+.serpih-lencana { position: absolute; left: 50%; top: 50%; width: 10px; height: 10px; margin: -5px 0 0 -5px; border-radius: 50%; background: var(--color-led-on); opacity: 0; pointer-events: none; }
+.serpih-lencana:nth-child(3n) { background: var(--color-primary-base); border-radius: 2px; }
+.serpih-lencana:nth-child(4n) { background: none; border: 2px solid var(--color-led-on); }
+
+/* Nilai di layar lulus */
+.hasil-nilai { display: flex; align-items: center; flex-wrap: wrap; gap: var(--space-1) var(--space-4); }
+.nilai-besar { font-family: var(--font-heading); font-weight: var(--weight-extrabold); font-size: var(--fs-display); line-height: 1; font-variant-numeric: tabular-nums; }
+.lewati-gerak {
+  min-height: 44px; padding: 0 var(--space-4); border-radius: var(--radius-full); border: var(--border-thin) solid var(--color-border-strong);
+  background: var(--color-surface); color: var(--color-text); font: var(--weight-bold) var(--fs-label) var(--font-body); cursor: pointer;
+}
+.hasil .lewati-gerak { position: fixed; right: var(--space-4); bottom: var(--space-4); z-index: 40; }
+.modal-lencana .lewati-gerak { position: absolute; left: var(--space-3); top: var(--space-3); }
 .penuh-lebar { width: 100%; }
 
 /* ---------- Rekap ---------- */
@@ -733,8 +747,7 @@ code { font-family: var(--font-mono); font-size: 0.9em; }
 .rekap .lencana { width: auto; }
 @media (max-width: 767.98px) {
   .rekap .deret-lencana { grid-template-columns: repeat(3, minmax(0, 1fr)); }
-  .rekap .lencana-bulat { width: 64px; height: 64px; }
-  .rekap .lencana-bulat .ikon { width: 28px; height: 28px; }
+  .rekap .lencana-gambar { width: 72px; height: 72px; }
   .rekap .baris-skor { grid-template-columns: auto minmax(0, 1fr); align-items: start; }
   .rekap .baris-skor > .chip { grid-column: 2; justify-self: start; }
 }
