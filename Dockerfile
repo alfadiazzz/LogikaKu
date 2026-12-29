@@ -28,6 +28,9 @@ ENV PORT=80 \
     CACHE_STORE=database
 COPY --from=paket --chown=www-data:www-data /app /app
 COPY Caddyfile /etc/frankenphp/Caddyfile
+# ETag dari isi berkas, dibaca Caddyfile (lihat penjelasan di sana).
+RUN find public -type f ! -name '*.php' ! -name '.*' -exec sh -c \
+    'for f; do printf "\"%s\"" "$(sha256sum "$f" | cut -c1-32)" > "$f.etag"; done' sh {} +
 # Folder storage tidak ikut disalin (lihat .vercelignore), jadi dibuat di sini.
 # config:cache sengaja tidak dijalankan: rahasia baru ada saat container menyala.
 RUN mkdir -p storage/framework/cache/data storage/framework/sessions storage/framework/views storage/logs bootstrap/cache \

@@ -15,6 +15,11 @@ harap() { # harap <kode> <keterangan> <argumen curl...>
 harap 200 "health check" "$alamat/up"
 harap 200 "stylesheet" "$alamat/css/tokens.css"
 harap 200 "service worker" "$alamat/sw.js"
+# ETag harus dari isi: berkas yang berganti tanpa berganti ukuran tetap harus diunduh ulang oleh browser.
+sidik="$(sha256sum public/sw.js | cut -c1-32)"
+curl -sSI "$alamat/sw.js" | grep -i '^etag:' | grep -q "\"$sidik\"" || { echo "GAGAL ETag sw.js bukan dari isi berkas"; exit 1; }
+harap 304 "berkas yang sama tidak diunduh ulang" -H "If-None-Match: \"$sidik\"" "$alamat/sw.js"
+harap 200 "berkas versi lama diunduh ulang" -H 'If-None-Match: "bp7gftbeanls-2df"' "$alamat/sw.js"
 harap 404 "alamat tidak ada" "$alamat/tidak-ada"
 harap 404 "file .env tidak terbuka" "$alamat/.env"
 harap 200 "halaman utama" "$alamat/"
