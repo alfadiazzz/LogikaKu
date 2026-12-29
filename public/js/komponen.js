@@ -115,7 +115,7 @@ window.LK = window.LK || {};
     if (s === "selesai") aksi = K.tombol({ varian: "secondary", label: "Ulangi", href: "#/modul/" + n + "/materi", attr: ' aria-label="Ulangi Modul ' + n + '"' });
     else if (s === "berjalan") aksi = K.tombol({ label: "Lanjutkan", href: LK.tautanLanjut(n), attr: ' aria-label="Lanjutkan Modul ' + n + '"' });
     else if (s === "tersedia") aksi = K.tombol({ label: "Mulai", href: "#/modul/" + n + "/materi", attr: ' aria-label="Mulai Modul ' + n + '"' });
-    return '<article class="kartu-modul ' + s + '" aria-labelledby="km-' + n + '">' +
+    return '<article class="kartu-modul ' + s + '" data-modul="' + n + '" aria-labelledby="km-' + n + '">' +
       '<div class="kartu-modul-kepala"><span class="petak">' + I(ikonPetak) + "</span><div>" +
       '<p class="caption">Modul ' + n + '</p><h3 id="km-' + n + '" title="' + esc(m.judul) + '">' + esc(m.judul) + "</h3></div></div>" +
       "<p" + (s === "terkunci" ? ' class="redup"' : "") + ">" + esc(m.desk) + "</p>" +

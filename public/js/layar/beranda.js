@@ -31,7 +31,7 @@
     var materi = (LK.data.materi[n] || [{ judul: m.judul }])[0].judul;
     var berikut = l === 0 ? "materi “" + materi + "”" : l === 1 ? "latihan “" + m.namaLatihan + "”" : "kuis Modul " + n;
     var label = baru ? "Mulai Modul 1" : l === 0 ? "Mulai" : "Lanjutkan";
-    return '<section class="kartu kartu-kuat kartu-xl tumpuk" aria-labelledby="lanjut-judul"><p class="caption">' + (baru ? "Mulai belajar" : "Lanjutkan belajar") + "</p>" +
+    return '<section class="kartu kartu-kuat kartu-xl tumpuk" data-modul="' + n + '" aria-labelledby="lanjut-judul"><p class="caption">' + (baru ? "Mulai belajar" : "Lanjutkan belajar") + "</p>" +
       '<h2 id="lanjut-judul" class="judul-kartu-lanjut">Modul ' + n + ": " + esc(m.judul) + "</h2>" +
       "<p class=\"redup\">Berikutnya: " + esc(berikut) + "</p>" +
       K.progresBar((l / 3) * 100, l + "/3 langkah", "Progres Modul " + n) +
@@ -47,7 +47,7 @@
   }
 
   /* Gerak Beranda: panel naik bergiliran, angka menghitung, LED dan kabel menyala berurutan,
-   * kartu modul muncul saat digulir. Mati total dengan "Kurangi animasi". */
+   * kartu modul muncul saat digulir. tenang = datang lewat transisi layar: semuanya sudah di tempat, hanya LED yang berdenyut. Mati total dengan "Kurangi animasi". */
   function nyalakanRangkaian(el, jeda) {
     var w = el.querySelector("#wadah-rangkaian .rangkaian");
     if (!w || LK.kurangiGerak()) return;
@@ -77,10 +77,11 @@
   }
   LK.hitungAngka = hitungAngka;
 
-  function gerakBeranda(el, naik) {
+  function gerakBeranda(el, naik, tenang) {
     var B = el.querySelector(".beranda");
     if (!B || LK.kurangiGerak()) return;
     B.classList.add("gerak-beranda");
+    if (tenang) { B.classList.add("tenang"); return; }
     B.querySelectorAll(".p-panel").forEach(function (p, i) { p.style.setProperty("--i", i); });
     B.querySelectorAll(".b-ringkasan .kotak-angka").forEach(function (k, i) {
       k.style.setProperty("--i", i);
@@ -143,14 +144,14 @@
 
     return {
       judul: "Beranda", aktif: "beranda", topbar: { jenis: "beranda" }, html: html,
-      pasang: function (el) {
+      pasang: function (el, tenang) {
         if (naik) LK.gantiHashDiam("#/beranda");
         K.pasangSegmen(el, "bab", function (v) {
           babDipilih = parseInt(v, 10);
           el.querySelector("#wadah-rangkaian").innerHTML = K.rangkaian(babDipilih);
           nyalakanRangkaian(el, 0);
         });
-        gerakBeranda(el, !!naik);
+        gerakBeranda(el, !!naik, tenang);
       }
     };
   });

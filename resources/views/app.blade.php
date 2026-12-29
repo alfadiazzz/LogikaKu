@@ -67,6 +67,7 @@
   <script src="js/ikon.js"></script>
   <script src="js/status.js"></script>
   <script src="js/komponen.js"></script>
+  <script src="js/pindah.js"></script>
   <script src="js/app.js"></script>
   <script src="js/layar/beranda.js"></script>
   <script src="js/layar/auth.js"></script>
