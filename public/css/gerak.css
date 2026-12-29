@@ -221,11 +221,31 @@
 }
 .gerak-modul .ilustrasi .led, .gerak-modul .ilustrasi svg { animation: pop-masuk 600ms var(--ease-bounce) 500ms both; }
 
-/* Hasil kuis: LED skor menyala satu per satu, kabel ke modul berikutnya mengalir. */
+/* Hasil kuis. Hanya hasil lulus yang dirayakan (.rayakan dipasang dan dilepas rayakanHasil di kuis.js);
+ * hasil belum lulus cukup ikut masuk bersama panelnya. --t = waktu nyala tiap elemen, --akhir = saat LED terakhir menyala. */
 .gerak-modul .hasil > h1 { animation: kata-masuk 700ms var(--ease-out) 250ms both; }
-.gerak-modul .deret-hasil .led { animation: led-hidup 500ms var(--ease-bounce) both; animation-delay: calc(500ms + var(--i, 0) * 90ms); }
-.gerak-modul .sambungan .kabel-pendek.hidup { transform-origin: left center; animation: arus 500ms var(--ease-out) 1400ms both; }
-.gerak-modul .sambungan .led.nyala { animation: led-hidup 600ms var(--ease-bounce) 1800ms both; }
+/* Tanpa filter dan translate, karena keduanya membuat tombol "Lewati animasi" (position: fixed) menempel ke kartu, bukan ke layar. */
+.gerak-modul .modul-isi > .tengah-720 > .hasil.rayakan { animation: larut 400ms var(--ease-out) 200ms both; }
+.rayakan .deret-hasil .led.nyala { animation: led-urut 420ms var(--ease-out) var(--t, 0ms) both; }
+@keyframes led-urut {
+  0% { transform: scale(0.85); background: var(--color-led-off); border-color: var(--color-border-strong); box-shadow: none; }
+  45% { transform: scale(1.18); background: var(--color-led-on); border-color: var(--color-led-on); }
+  100% { transform: none; }
+}
+.rayakan .garis-lulus { animation: garis-tercapai 700ms var(--ease-out) var(--t, 0ms) both; }
+@keyframes garis-tercapai { 0%, 100% { transform: none; } 35% { transform: scaleY(1.35); background: var(--color-success-base); box-shadow: 0 0 0 4px var(--color-success-subtle); } }
+.rayakan .sambungan .kabel-pendek.hidup { transform-origin: left center; animation: arus 400ms var(--ease-out) var(--akhir, 0ms) both; }
+.rayakan .sambungan .led.nyala { animation: led-urut 420ms var(--ease-out) calc(var(--akhir, 0ms) + 350ms) both; }
+
+/* Modal lencana: lencana berputar dua kali lalu diam menghadap depan, serpihan memancar saat ia hampir berhenti.
+ * .buka-lencana dilepas JS setelah selesai atau saat siswa menekan "Lewati animasi". */
+.buka-lencana .l3 { animation: larut 200ms var(--ease-out) both; }
+.buka-lencana .l3-putar { animation: l3-putar 1500ms cubic-bezier(0.2, 0.75, 0.25, 1) both; }
+@keyframes l3-putar { from { transform: scale3d(0.3, 0.3, 0.3) rotateY(-720deg); } to { transform: none; } }
+.buka-lencana .l3-kilau { animation: l3-kilau 700ms var(--ease-out) 1000ms both; }
+@keyframes l3-kilau { from { transform: translateX(-90px); } }
+.buka-lencana .serpih-lencana { animation: serpih-lencana 900ms var(--ease-out) 650ms both; }
+@keyframes serpih-lencana { 0% { opacity: 0; transform: none; } 20% { opacity: 1; } 100% { opacity: 0; transform: translate(var(--x), var(--y)); } }
 
 /* ---------- Rekap Skor ----------
  * .gerak-rekap dipasang dari JS hanya kalau gerak diizinkan. */
@@ -235,7 +255,7 @@
 .gerak-rekap .p-ikon { animation: pop-masuk 600ms var(--ease-bounce) both; animation-delay: calc(250ms + var(--i, 0) * 120ms); }
 .gerak-rekap .r-ringkasan .kotak-angka { animation: pop-angka 600ms var(--ease-bounce) both; animation-delay: calc(200ms + var(--i, 0) * 90ms); }
 .gerak-rekap .progres > span { transform-origin: left center; animation: arus 900ms var(--ease-out) 500ms both; }
-.gerak-rekap .lencana .lencana-bulat { animation: pop-masuk 550ms var(--ease-bounce) both; animation-delay: calc(450ms + var(--i, 0) * 70ms); }
+.gerak-rekap .lencana .lencana-gambar { animation: pop-masuk 550ms var(--ease-bounce) both; animation-delay: calc(450ms + var(--i, 0) * 70ms); }
 .gerak-rekap .lencana .lencana-nama { animation: muncul-naik 400ms var(--ease-out) both; animation-delay: calc(500ms + var(--i, 0) * 70ms); }
 .gerak-rekap .baris-skor { animation: muncul-naik 400ms var(--ease-out) both; animation-delay: calc(500ms + var(--i, 0) * 50ms); }
 .gerak-rekap .r-bar > span { transform-origin: left center; animation: arus 700ms var(--ease-out) both; animation-delay: calc(800ms + var(--i, 0) * 50ms); }
@@ -329,3 +349,53 @@
 @keyframes intro-pergi { to { opacity: 0; filter: blur(6px); } }
 @keyframes intro-lewati-biru { to { color: #fff; border-color: rgba(255, 255, 255, 0.45); background: rgba(255, 255, 255, 0.08); } }
 @keyframes intro-tiba { 0% { box-shadow: 0 0 0 0 rgba(255, 194, 51, 0.6); } 100% { box-shadow: 0 0 0 22px rgba(255, 194, 51, 0), var(--shadow-lifted); } }
+
+/* ---------- Pindah layar (View Transitions, js/pindah.js) ----------
+ * data-pindah di <html> hanya ada selama perpindahan: buka, tutup, maju, mundur, atau biasa.
+ * Di luar itu tidak ada elemen bernama, supaya gelombang ganti tema tetap menyapu seluruh layar.
+ * "root" = isi halaman, lk-modul = kartu modul yang menjadi kepala modul. */
+[data-pindah] .sidebar { view-transition-name: lk-sidebar; }
+[data-pindah] .topbar { view-transition-name: lk-topbar; }
+[data-pindah]::view-transition { background: var(--color-background); }
+
+/* Sidebar dan top bar diam di atas isi. Isi top bar berganti dengan memudar. */
+[data-pindah]::view-transition-group(lk-sidebar), [data-pindah]::view-transition-group(lk-topbar) { z-index: 2; animation: none; }
+[data-pindah]::view-transition-old(lk-sidebar) { display: none; }
+[data-pindah]::view-transition-new(lk-sidebar) { animation: none; }
+[data-pindah]::view-transition-old(lk-topbar), [data-pindah]::view-transition-new(lk-topbar) { animation-duration: var(--dur-base); }
+
+/* Isi halaman. --geser = arah datangnya layar baru. */
+[data-pindah] { --geser: 0px; }
+[data-pindah="maju"] { --geser: var(--space-7); }
+[data-pindah="mundur"] { --geser: calc(-1 * var(--space-7)); }
+[data-pindah]::view-transition-old(root), [data-pindah]::view-transition-old(lk-modul):only-child { animation: pindah-pergi var(--dur-fast) var(--ease-out) both; mix-blend-mode: normal; }
+[data-pindah]::view-transition-new(root), [data-pindah]::view-transition-new(lk-modul):only-child { animation: pindah-datang var(--dur-slow) var(--ease-out) both; mix-blend-mode: normal; }
+@keyframes pindah-pergi { to { opacity: 0; transform: translateX(calc(-1 * var(--geser))); } }
+@keyframes pindah-datang { from { opacity: 0; transform: translateX(var(--geser)); } }
+
+/* Kartu membesar menjadi kepala modul: bingkainya yang berubah ukuran, isinya tidak ikut melar. */
+[data-pindah]::view-transition-group(lk-modul) { animation-duration: var(--dur-slow); animation-timing-function: var(--ease-out); }
+[data-pindah="buka"]::view-transition-group(lk-modul), [data-pindah="tutup"]::view-transition-group(lk-modul) { z-index: 1; }
+[data-pindah="buka"]::view-transition-image-pair(lk-modul), [data-pindah="tutup"]::view-transition-image-pair(lk-modul) { overflow: clip; border-radius: 24px; background: var(--color-background); }
+[data-pindah="buka"]::view-transition-old(lk-modul), [data-pindah="buka"]::view-transition-new(lk-modul),
+[data-pindah="tutup"]::view-transition-old(lk-modul), [data-pindah="tutup"]::view-transition-new(lk-modul) {
+  width: 100%; height: 100%; object-fit: none; object-position: left top;
+}
+/* Campuran biasa, bukan bawaan "plus-lighter": di mode gelap warnanya akan menyala di atas latar bingkai. */
+[data-pindah="buka"]::view-transition-old(lk-modul), [data-pindah="tutup"]::view-transition-old(lk-modul) { animation: larut-pergi var(--dur-fast) var(--ease-out) both; mix-blend-mode: normal; }
+[data-pindah="buka"]::view-transition-new(lk-modul), [data-pindah="tutup"]::view-transition-new(lk-modul) { animation: larut var(--dur-base) var(--ease-out) both; mix-blend-mode: normal; }
+@keyframes larut-pergi { to { opacity: 0; } }
+@media (min-width: 1024px) {
+  [data-pindah="buka"]::view-transition-image-pair(lk-modul), [data-pindah="tutup"]::view-transition-image-pair(lk-modul) { background: var(--color-primary-subtle); }
+}
+/* Di HP kartu menjadi halaman penuh yang sudutnya siku. */
+@media (max-width: 1023.98px) {
+  [data-pindah="buka"]::view-transition-image-pair(lk-modul) { animation: sudut-siku var(--dur-base) var(--ease-out) both; }
+  [data-pindah="tutup"]::view-transition-image-pair(lk-modul) { animation: sudut-bulat var(--dur-base) var(--ease-out) both; }
+}
+@keyframes sudut-siku { to { border-radius: 0; } }
+@keyframes sudut-bulat { from { border-radius: 0; } }
+
+/* Layar yang datang lewat transisi: panelnya sudah di tempat, tidak masuk bergiliran lagi. */
+.gerak-beranda.tenang :is(.p-panel, .kotak-angka, .b-sapaan h1, .b-sapaan p, .p-ikon, .progres > span, .tombol-lanjut) { animation: none; }
+.gerak-rekap.tenang :is(.p-panel, .kotak-angka, .sapaan h1, .sapaan .teks-lg, .p-ikon) { animation: none; }

@@ -1162,3 +1162,230 @@ test('Peraga materi: Jeda menghentikan putaran di tengah jalan, tanpa gulir samp
   await page.goto('/#/modul/5/materi?bagian=2&paksa=1');
   await cekBebasGulirSamping(page, 'peraga De Morgan 390px');
 });
+
+/* ---------- Pindah layar ---------- */
+test.describe('Transisi antarlayar', () => {
+  test.use({ reducedMotion: 'no-preference', serviceWorkers: 'block' });
+
+  const pseudo = () => document.getAnimations().filter((a) => (a.effect.pseudoElement || '').startsWith('::view-transition')).length;
+  const tenang = (page) => expect.poll(() => page.evaluate(() => document.documentElement.getAttribute('data-pindah'))).toBeNull();
+
+  async function masukDemo(page, gerak) {
+    await modeDemo(page);
+    await page.addInitScript((g) => localStorage.setItem('logikaku-pengaturan', JSON.stringify({ tema: 'terang', teks: 'normal', gerak: g })), gerak);
+    /* Catat arah setiap perpindahan. */
+    await page.addInitScript(() => {
+      window.arah = [];
+      const asli = document.startViewTransition;
+      document.startViewTransition = function (f) { const v = asli.call(document, f); v.ready.then(() => window.arah.push(document.documentElement.getAttribute('data-pindah')), () => {}); return v; };
+    });
+    await page.goto('/#/masuk', { waitUntil: 'networkidle' });
+    await page.evaluate(() => { window.LK.masukSebagaiDimas(); window.LK.buka('#/beranda'); });
+    await expect(page.locator('.beranda h1')).toBeVisible();
+  }
+
+  for (const lebar of LEBAR) {
+    test(`Beranda sampai hasil kuis, maju dan mundur (${lebar}px)`, async ({ page }) => {
+      const galat = [];
+      page.on('pageerror', (e) => galat.push(String(e)));
+      await page.setViewportSize({ width: lebar, height: 900 });
+      await masukDemo(page, 'normal');
+
+      const arah = [];
+      const pindah = async (harapan, aksi) => {
+        await aksi();
+        arah.push(harapan);
+        await expect.poll(() => page.evaluate(() => window.arah)).toEqual(arah);
+        await tenang(page);
+        await expect(page.locator('h1')).toBeFocused();
+        expect(await page.evaluate(() => window.scrollY)).toBe(0);
+      };
+      const ke = (hash) => () => page.evaluate((h) => { location.hash = h; }, hash);
+      const lanjut = () => page.locator('.b-lanjut a.tombol').click();
+
+      await pindah('buka', lanjut);
+      await pindah('maju', ke('#/modul/4/kuis'));
+      await pindah('maju', ke('#/modul/4/hasil?demo=lulus'));
+      await pindah('mundur', () => page.goBack());
+      await pindah('mundur', () => page.goBack());
+      /* Modul 4 sudah lulus, jadi kartunya ada di bawah layar: tidak ada yang bisa disambung, cukup bergeser. */
+      await pindah('mundur', () => page.goBack());
+      await expect(page).toHaveURL(/#\/beranda$/);
+      /* Kartu Modul 5 terlihat di Beranda: kepala modul mengecil kembali menjadi kartu itu. */
+      await pindah('buka', lanjut);
+      await pindah('tutup', () => page.goBack());
+      expect(galat).toEqual([]);
+    });
+  }
+
+  test('Ketukan saat animasi sampai ke tombolnya, dan pindah beruntun berakhir di layar terakhir', async ({ page }) => {
+    await page.setViewportSize({ width: 1440, height: 900 });
+    await masukDemo(page, 'normal');
+    const rekap = await page.locator('.sidebar a[href="#/rekap"]').boundingBox();
+    await page.evaluate(() => { location.hash = '#/modul/2/materi'; });
+    await page.waitForFunction(pseudo);
+    await page.mouse.click(rekap.x + 40, rekap.y + 20);
+    await expect(page).toHaveURL(/#\/rekap/);
+    await tenang(page);
+
+    await page.evaluate(async () => {
+      for (const h of ['#/beranda', '#/modul/2/materi', '#/modul/2/latihan', '#/profil', '#/modul/3/kuis', '#/modul/4/materi']) {
+        location.hash = h;
+        await new Promise((r) => setTimeout(r, 25));
+      }
+    });
+    await expect(page.locator('h1')).toHaveText('Apa itu Tabel Kebenaran?');
+    await tenang(page);
+    expect(await page.evaluate(pseudo)).toBe(0);
+    expect(await page.locator('[style*="view-transition-name"]').count()).toBe(0);
+  });
+
+  test('Peraga materi tetap jalan setelah layar berganti di tengah putaran', async ({ page }) => {
+    const galat = [];
+    page.on('pageerror', (e) => galat.push(String(e)));
+    await masukDemo(page, 'normal');
+    const main = page.locator('[data-prg="main"]'), lanjut = page.locator('.nav-bawah .utama');
+    await page.goto('/#/modul/2/materi');
+    await tenang(page);
+    await main.click();
+    await expect(main).toHaveText('Jeda');
+
+    /* Pindah ke OR saat AND masih berputar: peraga baru mulai diam, lalu bisa diputar sendiri. */
+    await lanjut.click();
+    await expect(page.locator('#prg-judul')).toHaveText('Coba sendiri: gerbang OR');
+    await tenang(page);
+    await expect(main).toHaveText('Putar semua nilai');
+    await page.locator('#prg-p').click();
+    await expect(page.locator('[data-hasil]')).toHaveText('F');
+    /* Lebih lama dari satu giliran, supaya putaran AND yang lama ketahuan kalau masih hidup. */
+    await page.waitForTimeout(3500);
+    await expect(page.locator('.prg-tabel caption')).toHaveText('Baris yang sudah dicoba: 2 dari 4');
+
+    /* Flowchart: titik sedang berjalan saat pindah bagian. */
+    await page.goto('/#/modul/7/materi?bagian=2&paksa=1');
+    await tenang(page);
+    await main.click();
+    await expect(page.locator('.prg-bola')).toHaveAttribute('visibility', 'visible');
+    await page.evaluate(() => { location.hash = '#/modul/7/materi?bagian=3&paksa=1'; });
+    await expect(page.locator('#prg-n')).toBeVisible();
+    /* Ketukan di tengah transisi tetap sampai ke tombol peraga. */
+    await main.click();
+    await expect(main).toHaveText('Jeda');
+    await expect(page.locator('.prg-layar output')).toHaveText('Ganjil', { timeout: 14000 });
+    expect(galat).toEqual([]);
+  });
+
+  test('Kurangi animasi: layar langsung berganti tanpa transisi', async ({ page }) => {
+    await masukDemo(page, 'kurang');
+    await page.evaluate(() => { location.hash = '#/modul/1/materi'; });
+    await expect(page.locator('h1')).toHaveText('Apa itu Proposisi?');
+    await expect(page.locator('h1')).toBeFocused();
+    expect(await page.evaluate(() => window.arah)).toEqual([]);
+  });
+});
+
+/* Demo dengan animasi menyala: kebalikan dari setelTema yang selalu memilih "Kurangi animasi". */
+async function demoBergerak(page, tema = 'terang') {
+  await modeDemo(page);
+  await page.emulateMedia({ reducedMotion: 'no-preference' });
+  await page.addInitScript((t) => localStorage.setItem('logikaku-pengaturan', JSON.stringify({ tema: t, teks: 'normal', gerak: 'normal' })), tema);
+}
+
+test.describe('Perayaan lulus dan lencana', () => {
+  test.use({ serviceWorkers: 'block' });
+
+  test('Lulus: nilai menghitung naik, bisa dilewati, dan tombol langsung bisa dipakai', async ({ page }) => {
+    await demoBergerak(page);
+    await page.setViewportSize({ width: 390, height: 844 });
+    /* Judul hanya difokus saat pindah layar, bukan saat halaman pertama dibuka. */
+    await page.goto('/#/beranda', { waitUntil: 'networkidle' });
+    await page.goto('/#/modul/4/hasil?demo=lulus');
+    const kartu = page.locator('.hasil'), tampil = page.locator('[data-nilai-tampil]');
+    await expect(kartu).toHaveClass(/rayakan/);
+    /* Pembaca layar mendapat nilai akhir sejak awal, bukan angka yang sedang menghitung. */
+    await expect(page.locator('.nilai-besar .sr-only')).toHaveText('Nilai 80');
+    await expect(page.locator('.deret-hasil')).toHaveAttribute('aria-label', /8 dari 10 LED menyala/);
+    await expect(page.locator('[data-aksi="lencana"]')).toBeEnabled();
+    const lewati = page.getByRole('button', { name: 'Lewati animasi' });
+    await expect(lewati).toBeInViewport({ ratio: 1 });
+    await page.keyboard.press('Tab');
+    await expect(lewati).toBeFocused();
+    await page.keyboard.press('Enter');
+    await expect(lewati).toHaveCount(0);
+    await expect(kartu).not.toHaveClass(/rayakan/);
+    await expect(tampil).toHaveText('80');
+    await expect(page.locator('#akar h1')).toBeFocused();
+
+    /* Kembali ke hasil yang sama tidak mengulang perayaan. */
+    await page.goto('/#/rekap');
+    await page.goto('/#/modul/4/hasil');
+    await expect(kartu).toBeVisible();
+    await expect(kartu).not.toHaveClass(/rayakan/);
+  });
+
+  test('Tanpa dilewati, perayaan berhenti sendiri di nilai akhir', async ({ page }) => {
+    await demoBergerak(page);
+    await page.goto('/#/modul/4/hasil?demo=lulus');
+    await expect(page.locator('.hasil')).toHaveClass(/rayakan/);
+    await expect(page.locator('.hasil')).not.toHaveClass(/rayakan/);
+    await expect(page.locator('[data-nilai-tampil]')).toHaveText('80');
+    await expect(page.locator('.lewati-gerak')).toHaveCount(0);
+  });
+
+  test('Lencana 3D: tombol lanjut difokus sejak awal, dan lencana miring mengikuti kursor', async ({ page }) => {
+    await demoBergerak(page, 'gelap');
+    await page.goto('/#/modul/4/hasil?demo=lulus');
+    await page.locator('[data-aksi="lencana"]').click();
+    const modal = page.getByRole('dialog', { name: 'Lencana baru: Ahli Tabel!' });
+    await expect(modal).toHaveClass(/buka-lencana/);
+    await expect(modal.locator('[data-aksi="lanjut-modul"]')).toBeFocused();
+    await modal.getByRole('button', { name: 'Lewati animasi' }).click();
+    await expect(modal).not.toHaveClass(/buka-lencana/);
+    await expect(modal.locator('[data-aksi="lanjut-modul"]')).toBeFocused();
+    const kotak = await modal.locator('.l3').boundingBox();
+    await page.mouse.move(kotak.x + kotak.width, kotak.y + kotak.height / 2);
+    const mx = () => modal.locator('.l3').evaluate((l) => Number(l.style.getPropertyValue('--mx')));
+    expect(await mx()).toBeGreaterThan(0.3);
+    await page.mouse.move(kotak.x, kotak.y + kotak.height / 2);
+    expect(await mx()).toBeLessThan(-0.3);
+    await modal.locator('[data-aksi="lanjut-modul"]').click();
+    await expect(page).toHaveURL(/#\/beranda/);
+  });
+
+  test('Belum lulus ditampilkan tenang', async ({ page }) => {
+    await demoBergerak(page);
+    await page.goto('/#/modul/4/hasil?demo=belum');
+    await expect(page.locator('#akar h1')).toContainText('Belum lulus');
+    await expect(page.locator('.rayakan, .lewati-gerak, [data-aksi="lencana"]')).toHaveCount(0);
+    const animasi = await page.locator('.deret-hasil .led').evaluateAll((l) => l.map((x) => getComputedStyle(x).animationName));
+    expect(new Set(animasi)).toEqual(new Set(['none']));
+  });
+
+  test('Kurangi animasi: hasil dan lencana langsung jadi', async ({ page }) => {
+    await modeDemo(page);
+    await page.goto('/#/modul/4/hasil?demo=lulus');
+    await expect(page.locator('[data-nilai-tampil]')).toHaveText('80');
+    await expect(page.locator('.rayakan, .lewati-gerak')).toHaveCount(0);
+    await page.locator('[data-aksi="lencana"]').click();
+    await expect(page.locator('.modal-lencana .l3')).toBeVisible();
+    await expect(page.locator('.buka-lencana, .serpih-lencana, .lewati-gerak')).toHaveCount(0);
+    const kotak = await page.locator('.l3').boundingBox();
+    await page.mouse.move(kotak.x + 5, kotak.y + 5);
+    expect(await page.locator('.l3').evaluate((l) => l.style.getPropertyValue('--mx'))).toBe('');
+  });
+
+  test('Rekap: tiap lencana punya gambar sendiri dan yang belum didapat tampil sebagai siluet', async ({ page }) => {
+    await modeDemo(page);
+    await page.setViewportSize({ width: 390, height: 844 });
+    await page.goto('/#/modul/4/hasil?demo=lulus');
+    await page.goto('/#/rekap');
+    const semua = page.locator('.deret-lencana .lencana');
+    await expect(semua).toHaveCount(10);
+    const lulus = await page.evaluate(() => window.LOGIKAKU_DATA.modul.filter((m) => window.LK.lulus(m.no)).length);
+    await expect(page.locator('.lencana .siluet')).toHaveCount(10 - lulus);
+    await expect(page.locator('.lencana:has(.siluet)').first()).toContainText('belum didapat');
+    const gambar = await page.evaluate(() => [true, false].map((d) => new Set(window.LOGIKAKU_DATA.modul.map((m) => window.LK.gambarLencana(m.no, d))).size));
+    expect(gambar).toEqual([10, 10]);
+    await cekBebasGulirSamping(page, '#/rekap');
+  });
+});

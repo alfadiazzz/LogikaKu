@@ -182,7 +182,9 @@ Buka `#/layar`. Halaman ini berisi tautan ke 39 layar dari desain, termasuk stat
 | `public/data/contoh.js` | Isi belajar: 10 modul, materi, latihan, soal kuis (tanpa kunci), dan data contoh Dimas untuk mode demo. |
 | `public/js/status.js` | Pengaturan tampilan, sesi, progres, dan `LK.api` untuk bicara dengan Laravel. |
 | `public/js/komponen.js`, `ikon.js` | Pembuat komponen dan ikon Lucide. |
+| `public/js/lencana.js` | Gambar SVG 10 lencana, siluetnya, dan versi 3D untuk modal lencana. |
 | `public/js/app.js` | Router, kerangka aplikasi, modal, dan pengumuman pembaca layar. |
+| `public/js/pindah.js` | Transisi antarlayar (View Transitions): arah, kartu yang menyambung ke kepala modul, dan ketukan selama animasi. |
 | `public/js/layar/*.js` | Isi tiap layar. |
 | `design/tokens.json` | Token dari handoff desain. |
 | `tools/cek_situs.sh` | Memeriksa situs dan databasenya; dijalankan tiap jam oleh `pantau.yml`. |

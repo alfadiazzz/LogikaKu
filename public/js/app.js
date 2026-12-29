@@ -156,21 +156,29 @@ window.LK = window.LK || {};
       (t.meta ? '<span class="topbar-meta">' + esc(t.meta) + "</span>" : "") + K.tombolTema() + "</header>";
   }
 
-  var akar;
-  function tampilkan(l, pertama) {
+  var akar, ruteTampil = null;
+  function tampilkan(l, pertama, rute) {
+    LK.pindah(akar, pertama ? null : ruteTampil, rute, l.shell !== "polos", function (halus) {
+      ruteTampil = rute;
+      gambarLayar(l, pertama, halus);
+    });
+  }
+  /* halus = digambar di dalam View Transition, jadi larut biasa tidak dipakai dan layar
+   * tidak memainkan animasi masuk panelnya sendiri (parameter "tenang" di pasang). */
+  function gambarLayar(l, pertama, halus) {
     document.title = (l.judul ? l.judul + " | " : "") + "LogikaKu";
     var html;
     if (l.shell === "polos") {
       html = '<div class="layar-masuk polos">' + l.html + "</div>";
     } else {
-      html = '<div class="app layar-masuk">' + sidebar(l.aktif) + '<div class="kolom-utama">' + topbar(l.topbar) +
+      html = '<div class="app' + (halus ? "" : " layar-masuk") + '">' + sidebar(l.aktif) + '<div class="kolom-utama">' + topbar(l.topbar) +
         '<main id="utama" class="app-isi ' + (l.kelasIsi || "") + '" tabindex="-1">' + l.html + "</main></div></div>";
     }
     akar.innerHTML = html;
     akar.querySelectorAll(".side-item.terkunci").forEach(function (a) {
       a.addEventListener("click", function () { LK.umumkan("Modul ini masih terkunci. Selesaikan modul sebelumnya."); });
     });
-    if (l.pasang) l.pasang(akar.querySelector("#utama") || akar);
+    if (l.pasang) l.pasang(akar.querySelector("#utama") || akar, halus);
     window.scrollTo(0, 0);
     if (!pertama) {
       var h1 = akar.querySelector("h1");
@@ -206,12 +214,12 @@ window.LK = window.LK || {};
         var hasil = rute[i].fn({ p: m.slice(1), q: r.q, jalur: r.jalur });
         if (hasil && hasil.alih) { location.replace(hasil.alih); return; }
         /* Rute mengembalikan null kalau isinya tidak ada, misalnya nomor modul 11. */
-        tampilkan(hasil || LK.layar.tidakAda(), pertama);
+        tampilkan(hasil || LK.layar.tidakAda(), pertama, r);
         pertama = false;
         return;
       }
     }
-    tampilkan(LK.layar.tidakAda(), pertama);
+    tampilkan(LK.layar.tidakAda(), pertama, r);
     pertama = false;
   }
   /* Bingkai clip-path untuk tema yang menjalar dari tombol. Gaya:
@@ -271,11 +279,13 @@ window.LK = window.LK || {};
           var x = kotak.left + kotak.width / 2, y = kotak.top + kotak.height / 2;
           var jari = Math.hypot(Math.max(x, window.innerWidth - x), Math.max(y, window.innerHeight - y));
           r.classList.add("tema-menjalar");
-          var vt = document.startViewTransition(terapkan);
+          var vt = document.startViewTransition(terapkan), menjalar = null;
           vt.ready.then(function () {
-            r.animate(LK.bingkaiTema(x, y, jari), { duration: 800, easing: LK.gayaTema === "lingkaran" ? "cubic-bezier(0.65, 0, 0.35, 1)" : "cubic-bezier(0.45, 0, 0.25, 1)", pseudoElement: "::view-transition-new(root)" });
+            menjalar = r.animate(LK.bingkaiTema(x, y, jari), { duration: 800, easing: LK.gayaTema === "lingkaran" ? "cubic-bezier(0.65, 0, 0.35, 1)" : "cubic-bezier(0.45, 0, 0.25, 1)", pseudoElement: "::view-transition-new(root)" });
           }).catch(function () { /* abaikan */ });
-          vt.finished.then(function () { r.classList.remove("tema-menjalar"); }, function () { r.classList.remove("tema-menjalar"); });
+          /* Dibatalkan juga: kalau siswa pindah layar di tengah jalan, sisa animasinya akan ikut memotong transisi layar. */
+          var usai = function () { r.classList.remove("tema-menjalar"); if (menjalar) menjalar.cancel(); };
+          vt.finished.then(usai, usai);
         } else {
           r.classList.add("ganti-tema");
           clearTimeout(LK._temaT);

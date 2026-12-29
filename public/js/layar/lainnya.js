@@ -19,7 +19,7 @@
     var total = LK.data.modul.length;
     var lencana = LK.data.modul.map(function (m) {
       var dapat = LK.lulus(m.no);
-      return '<li class="lencana' + (dapat ? "" : " terkunci") + '"><span class="lencana-bulat" aria-hidden="true">' + I(dapat ? "award" : "lock") + '</span><span class="lencana-nama">' + esc(m.lencana) + '</span><span class="sr-only">' + (dapat ? "sudah didapat" : "belum didapat") + "</span></li>";
+      return '<li class="lencana' + (dapat ? "" : " terkunci") + '"><span class="lencana-gambar">' + LK.gambarLencana(m.no, dapat) + '</span><span class="lencana-nama">' + esc(m.lencana) + '</span><span class="sr-only">' + (dapat ? "sudah didapat" : "belum didapat") + "</span></li>";
     }).join("");
     var ulang = LK.sesi.perluDiulang || [];
     var perlu = ulang.length
@@ -58,23 +58,24 @@
       '<ul class="daftar-skor">' + skor + "</ul></section></div></div>";
     return {
       judul: "Rekap Skor", aktif: "rekap", topbar: tb, html: html,
-      pasang: function (el) { gerakRekap(el); }
+      pasang: function (el, tenang) { gerakRekap(el, tenang); }
     };
   });
 
   /* Gerak Rekap: panel naik bergiliran, angka menghitung, lencana muncul satu per satu,
    * batang skor terisi. Mati total dengan "Kurangi animasi". */
-  function gerakRekap(el) {
+  function gerakRekap(el, tenang) {
     var R = el.querySelector(".rekap");
     if (!R || LK.kurangiGerak()) return;
     R.querySelectorAll(".p-panel").forEach(function (p, i) { p.style.setProperty("--i", i); });
     R.querySelectorAll(".r-ringkasan .kotak-angka").forEach(function (k, i) {
       k.style.setProperty("--i", i);
-      if (LK.hitungAngka) LK.hitungAngka(k.querySelector("strong"), 250 + i * 90);
+      if (LK.hitungAngka && !tenang) LK.hitungAngka(k.querySelector("strong"), 250 + i * 90);
     });
     R.querySelectorAll(".lencana").forEach(function (x, i) { x.style.setProperty("--i", i); });
     R.querySelectorAll(".baris-skor").forEach(function (x, i) { x.style.setProperty("--i", i); });
     R.classList.add("gerak-rekap");
+    if (tenang) R.classList.add("tenang");
   }
 
   /* ---------- 14 Profil dan Pengaturan ---------- */
