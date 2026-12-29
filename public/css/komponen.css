@@ -85,12 +85,7 @@
   transform-origin: left center; transform: scaleX(0);
 }
 .rangkaian-kabel.hidup .arus { transform: scaleX(1); }
-.rangkaian-kabel.mengalir .arus { animation: arus 600ms var(--ease-out) 400ms both; }
 @keyframes arus { from { transform: scaleX(0); } to { transform: scaleX(1); } }
-.rangkaian-led.menyala-telat .led { animation: led-nyala var(--dur-fast) var(--ease-out) 1000ms both; }
-@keyframes led-nyala {
-  from { background: var(--color-surface); border-color: var(--color-border-strong); box-shadow: none; color: var(--color-text-muted); }
-}
 .rangkaian-led { position: relative; z-index: 1; display: flex; flex-direction: column; align-items: center; gap: var(--space-2); width: 20%; }
 .rangkaian-label { font-size: var(--fs-caption); color: var(--color-text); white-space: nowrap; }
 @media (max-width: 400px) { .rangkaian-label { font-size: 12px; } }

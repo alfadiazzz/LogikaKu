@@ -78,35 +78,6 @@ window.LK = window.LK || {};
     return '<span class="sel ' + (kelas || "input") + '">' + led + huruf + "</span>";
   };
 
-  /* Rangkaian Progres untuk satu bab (5 LED). opsi.mengalirKe = no modul yang baru terbuka */
-  K.rangkaian = function (bab, opsi) {
-    opsi = opsi || {};
-    var daftar = LK.data.bab[bab - 1].modul, now = LK.modulSekarang();
-    var st = daftar.map(function (n) { return LK.lulus(n) ? "selesai" : n === now ? "sekarang" : "mati"; });
-    var selesai = [], kunci = [];
-    daftar.forEach(function (n, i) { if (st[i] === "selesai") selesai.push(n); else if (st[i] === "mati") kunci.push(n); });
-    var alt = (selesai.length ? "Modul " + gabung(selesai) + " selesai" : "Belum ada modul yang selesai") +
-      (st.indexOf("sekarang") >= 0 ? ", sedang di Modul " + now : "") + (kunci.length ? ", Modul " + gabung(kunci) + " belum menyala" : "") + ".";
-    var kabel = "", led = "";
-    for (var i = 0; i < 4; i++) {
-      var hidup = st[i] === "selesai" && st[i + 1] !== "mati";
-      var ngalir = opsi.mengalirKe && daftar[i + 1] === opsi.mengalirKe && !LK.kurangiGerak();
-      kabel += '<span class="rangkaian-kabel' + (ngalir ? " mengalir" : hidup ? " hidup" : "") + '" style="left:' + (10 + i * 20) + '%;width:20%"><span class="arus"></span></span>';
-    }
-    daftar.forEach(function (n, i) {
-      var m = LK.modul(n), s = st[i];
-      var ngalir = opsi.mengalirKe === n && !LK.kurangiGerak();
-      led += '<span class="rangkaian-led' + (ngalir ? " menyala-telat" : "") + '"><span class="led ' + (s === "selesai" ? "selesai" : s === "sekarang" ? "nyala" : "") + '">' +
-        (s === "selesai" ? I("check", "ikon-sm") : n) + '</span><span class="rangkaian-label">' + esc(m.pendek) + "</span></span>";
-    });
-    return '<div class="rangkaian" role="img" aria-label="' + esc(alt) + '"><div class="rangkaian-baris" aria-hidden="true">' + kabel + led + "</div></div>";
-  };
-  function gabung(a) {
-    if (a.length === 1) return a[0];
-    if (a.length === 2) return a[0] + " dan " + a[1];
-    return a[0] + " sampai " + a[a.length - 1];
-  }
-
   K.kartuModul = function (n) {
     var m = LK.modul(n), s = LK.statusModul(n), l = LK.langkahModul(n), pct = Math.round((l / 3) * 100);
     var ikonPetak = s === "selesai" ? "check" : s === "terkunci" ? "lock" : "book-open";
