@@ -157,18 +157,8 @@
 .gerak-beranda .kartu-modul.muncul .progres > span { animation: none; }
 .gerak-beranda .kartu-modul.muncul.tampak .progres > span { animation: arus 800ms var(--ease-out) both; animation-delay: calc(200ms + var(--i, 0) * 90ms); }
 
-/* Rangkaian: LED menyala satu per satu, kabel mengalir di antaranya. */
-.rangkaian.nyalakan .rangkaian-led .led { animation: led-hidup 600ms var(--ease-bounce) both; animation-delay: calc(var(--jeda, 0ms) + var(--i, 0) * 160ms); }
-.rangkaian.nyalakan .rangkaian-kabel.hidup .arus { animation: arus 300ms var(--ease-out) both; animation-delay: calc(var(--jeda, 0ms) + 80ms + var(--i, 0) * 160ms); }
-.rangkaian.nyalakan .rangkaian-label { animation: muncul-naik 400ms var(--ease-out) both; animation-delay: calc(var(--jeda, 0ms) + 100ms + var(--i, 0) * 160ms); }
-/* LED modul yang sedang berjalan berdenyut pelan. */
-.gerak-beranda .rangkaian .led.nyala { animation-name: led-hidup, led-denyut; animation-duration: 600ms, 2.4s; animation-timing-function: var(--ease-bounce), ease-in-out;
-  animation-iteration-count: 1, infinite; animation-fill-mode: both, none; animation-delay: calc(var(--jeda, 0ms) + var(--i, 0) * 160ms), 1.6s; }
-.gerak-beranda .rangkaian:not(.nyalakan) .led.nyala { animation: led-denyut 2.4s ease-in-out infinite; }
-@keyframes led-denyut { 0%, 100% { box-shadow: var(--shadow-glow); } 50% { box-shadow: 0 0 0 9px rgba(255, 194, 51, 0.12); } }
-
-/* Kartu Lanjutkan: tombolnya bersinar sekali setelah halaman siap. */
-.gerak-beranda .b-lanjut .tombol-lanjut { animation: sinar-tombol 1.2s var(--ease-out) 1.4s both; }
+/* Ringkasan peta belajar: tombolnya bersinar sekali setelah halaman siap. */
+.gerak-beranda .peta-rinci .tombol-lanjut { animation: sinar-tombol 1.2s var(--ease-out) 1.4s both; }
 @keyframes sinar-tombol { 0% { box-shadow: 0 0 0 0 color-mix(in srgb, var(--color-primary-base) 45%, transparent); } 100% { box-shadow: 0 0 0 14px color-mix(in srgb, var(--color-primary-base) 0%, transparent); } }
 
 /* Kartu modul muncul bergiliran saat digulir. */

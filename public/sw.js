@@ -6,7 +6,7 @@
  * - Navigasi halaman (/) memakai network-first agar token CSRF & pembaruan selalu segar,
  *   lalu jatuh ke cache saat offline.
  */
-var NAMA_CACHE = "logikaku-v17";
+var NAMA_CACHE = "logikaku-v18";
 var ASET_INTI = [
   "./",
   "css/tokens.css",
@@ -14,6 +14,7 @@ var ASET_INTI = [
   "css/komponen.css",
   "css/layar.css",
   "css/simulator.css",
+  "css/peta.css",
   "css/peraga.css",
   "css/gerak.css",
   "data/contoh.js",
@@ -23,6 +24,7 @@ var ASET_INTI = [
   "js/komponen.js",
   "js/pindah.js",
   "js/app.js",
+  "js/layar/peta.js",
   "js/layar/beranda.js",
   "js/layar/auth.js",
   "js/peraga.js",
