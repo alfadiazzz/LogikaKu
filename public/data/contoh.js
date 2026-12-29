@@ -274,13 +274,13 @@ window.LOGIKAKU_DATA = {
       {
         judul: "Keputusan di flowchart",
         ilustrasi: "kode",
-        peraga: "genap",
+        peraga: "lulus",
         isi: [
           "Simbol keputusan (belah ketupat) berisi pertanyaan yang jawabannya Ya atau Tidak.",
           "Dari keputusan ada dua jalan keluar. Hanya satu yang diambil, lalu kedua jalan biasanya bergabung lagi sebelum Selesai."
         ],
-        kode: "< n mod 2 = 0? >\n   Ya ↓      ↘ Tidak\n/ \"Genap\" /   / \"Ganjil\" /",
-        contoh: "mod berarti sisa pembagian. Untuk n = 7, 7 mod 2 = 1 (7 dibagi 2 bersisa 1), jadi jawabannya Tidak dan flowchart menampilkan \"Ganjil\".",
+        kode: "< nilai ≥ 70? >\n   Ya ↓      ↘ Tidak\n/ \"Lulus\" /   / \"Belum lulus\" /",
+        contoh: "Untuk nilai = 65, pertanyaan nilai ≥ 70 dijawab Tidak, jadi flowchart menampilkan \"Belum lulus\". Pertanyaannya juga boleh memakai hitungan, misalnya n mod 2 = 0. mod berarti sisa pembagian: 7 mod 2 = 1, karena 7 dibagi 2 bersisa 1.",
         ingat: "Keputusan selalu punya dua jalan: Ya dan Tidak."
       }
     ],

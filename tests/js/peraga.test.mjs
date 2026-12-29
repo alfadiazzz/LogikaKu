@@ -47,10 +47,16 @@ test('flowchart: jalur mengikuti panah, dari Mulai sampai Selesai', () => {
     return l.map((x) => x.keluar).filter(Boolean).join();
   };
   assert.equal(jalan(A.ALUR.luas, { panjang: 5, lebar: 3 }), '15');
-  for (const [n, hasil] of [[7, 'Ganjil'], [8, 'Genap'], [0, 'Genap'], [-3, 'Ganjil'], [-4, 'Genap']]) assert.equal(jalan(A.ALUR.genap, { n }), hasil, String(n));
+  for (const [n, hasil] of [[65, 'Belum lulus'], [69, 'Belum lulus'], [70, 'Lulus'], [100, 'Lulus'], [0, 'Belum lulus']]) assert.equal(jalan(A.ALUR.lulus, { nilai: n }), hasil, String(n));
+});
+
+test('flowchart Modul 7 di materi tidak membocorkan jawaban latihannya', () => {
+  const latihan = window.LOGIKAKU_DATA.latihan.flowchart.blok.find((b) => b.bentuk === 'keputusan').label;
+  for (const d of Object.values(A.ALUR)) assert.ok(!d.simpul.some((s) => s.label === latihan));
 });
 
 test('masukan flowchart hanya menerima bilangan bulat', () => {
   for (const t of ['', ' ', 'abc', '2,5', '1e3', '1234567']) assert.equal(A.bulat(t, -999999), null, t);
   assert.equal(A.bulat(' 12 ', 1), 12); assert.equal(A.bulat('−3', -999999), -3); assert.equal(A.bulat('0', 1), null);
+  assert.equal(A.bulat('100', 0, 100), 100); assert.equal(A.bulat('101', 0, 100), null);
 });

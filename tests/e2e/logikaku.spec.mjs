@@ -1108,26 +1108,26 @@ test('Peraga materi: saklar, putar semua nilai, dan De Morgan yang lampunya sela
   expect(await sebelum()).toBe(awal);
 });
 
-test('Peraga materi: flowchart mengikuti nilai n, dan masukan yang salah ditunjuk', async ({ page }) => {
+test('Peraga materi: flowchart mengikuti masukannya, dan masukan yang salah ditunjuk', async ({ page }) => {
   await modeDemo(page);
   await page.goto('/#/modul/7/materi?bagian=3&paksa=1');
   for (let i = 0; i < 4; i++) await page.click('[data-prg="maju"]');
-  await expect(page.locator('.prg-simbol.aktif')).toHaveAttribute('data-id', 'ganjil');
+  await expect(page.locator('.prg-simbol.aktif')).toHaveAttribute('data-id', 'belum');
   await page.keyboard.press('ArrowLeft');
   await expect(page.locator('.prg-simbol.aktif')).toHaveAttribute('data-id', 'cek');
-  await expect(page.locator('.prg-ket')).toContainText('7 mod 2 = 1');
+  await expect(page.locator('.prg-ket')).toContainText('65 ≥ 70? Jawabannya Tidak');
 
-  await page.fill('#prg-n', '8');
+  await page.fill('#prg-nilai', '70');
   await expect(page.locator('.prg-simbol.aktif')).toHaveCount(0);
   await page.click('[data-prg="main"]');
-  await expect(page.locator('.prg-layar output')).toHaveText('Genap');
-  await expect(page.locator('.prg-simbol.lewat[data-id="ganjil"]')).toHaveCount(0);
+  await expect(page.locator('.prg-layar output')).toHaveText('Lulus');
+  await expect(page.locator('.prg-simbol.lewat[data-id="belum"]')).toHaveCount(0);
 
-  await page.fill('#prg-n', '2,5');
+  await page.fill('#prg-nilai', '101');
   await page.click('[data-prg="main"]');
-  await expect(page.locator('#prg-n')).toHaveAttribute('aria-invalid', 'true');
-  await expect(page.locator('#prg-n')).toBeFocused();
-  await expect(page.locator('.prg-ket')).toContainText('bilangan bulat');
+  await expect(page.locator('#prg-nilai')).toHaveAttribute('aria-invalid', 'true');
+  await expect(page.locator('#prg-nilai')).toBeFocused();
+  await expect(page.locator('.prg-ket')).toContainText('dari 0 sampai 100');
 });
 
 test('Peraga materi: Jeda menghentikan putaran di tengah jalan, tanpa gulir samping di 390px', async ({ page }) => {
@@ -1267,11 +1267,11 @@ test.describe('Transisi antarlayar', () => {
     await main.click();
     await expect(page.locator('.prg-bola')).toHaveAttribute('visibility', 'visible');
     await page.evaluate(() => { location.hash = '#/modul/7/materi?bagian=3&paksa=1'; });
-    await expect(page.locator('#prg-n')).toBeVisible();
+    await expect(page.locator('#prg-nilai')).toBeVisible();
     /* Ketukan di tengah transisi tetap sampai ke tombol peraga. */
     await main.click();
     await expect(main).toHaveText('Jeda');
-    await expect(page.locator('.prg-layar output')).toHaveText('Ganjil', { timeout: 14000 });
+    await expect(page.locator('.prg-layar output')).toHaveText('Belum lulus', { timeout: 14000 });
     expect(galat).toEqual([]);
   });
 
