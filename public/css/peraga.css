@@ -1,0 +1,90 @@
+/* Peraga di layar Materi (js/layar/peraga.js), gaya "Jalur arus". Warna hanya dari tokens.css. */
+.peraga { display: flex; flex-direction: column; gap: var(--space-4); min-width: 0; padding: var(--space-4); background: var(--color-background); border-radius: var(--radius-xl); }
+.peraga h2 { font-size: var(--fs-h3); }
+.prg-isi { display: flex; flex-direction: column; gap: var(--space-4); min-width: 0; }
+.prg-hukum { align-self: flex-start; max-width: 100%; }
+.prg-hukum button { white-space: nowrap; padding: 0 var(--space-3); }
+.prg-saklar { display: flex; flex-wrap: wrap; gap: var(--space-2) var(--space-5); }
+.prg-saklar .label { font-family: var(--font-mono); font-weight: var(--weight-bold); }
+.prg-papan { display: grid; gap: var(--space-4); }
+.prg-rangkaian { margin: 0; min-width: 0; }
+.prg-rangkaian figcaption { font-size: var(--fs-body-lg); margin-bottom: var(--space-1); }
+.prg-svg { display: block; width: 100%; max-width: 440px; height: auto; margin: 0 auto; overflow: visible; }
+.prg-svg text { font-family: var(--font-mono); font-size: 14px; font-weight: var(--weight-bold); text-anchor: middle; fill: var(--color-text); }
+
+/* Kabel: jalur mati di bawah, jalur hidup memanjang di atasnya, lalu titik kuning yang mengalir. */
+.prg-kabel path, .prg-jalur path { fill: none; stroke: var(--color-wire-dead); stroke-width: 4; stroke-linecap: round; stroke-linejoin: round; }
+.prg-kabel .hidup, .prg-jalur .hidup { stroke: var(--color-wire-live); stroke-dasharray: 1 2; }
+.prg-kabel .hidup { stroke-dashoffset: 1.1; opacity: 0; }
+.prg-kabel.nyala .hidup { stroke-dashoffset: 0; opacity: 1; transition: stroke-dashoffset 380ms linear; }
+.prg-kabel .arus { stroke: var(--color-led-on); stroke-dasharray: 2 12; opacity: 0; }
+.prg-kabel.nyala .arus { opacity: 1; transition: opacity 100ms linear 300ms; }
+/* Berhenti sendiri setelah 4 detik supaya tidak mengganggu saat membaca. */
+.mengalir .prg-kabel .arus { animation: prg-alir 500ms linear 8; }
+.beku .prg-kabel .arus { animation-play-state: paused; }
+@keyframes prg-alir { to { stroke-dashoffset: -14; } }
+
+.prg-titik circle, .prg-gerbang rect { fill: var(--color-surface); stroke: var(--color-border-strong); stroke-width: 2; transition: fill var(--dur-fast) linear; }
+.prg-titik.nyala circle { fill: var(--color-led-on); stroke: var(--color-accent-strong); }
+.prg-titik.nyala circle ~ text { fill: var(--color-accent-on); }
+.prg-titik[data-geser] { cursor: pointer; }
+.prg-svg .prg-titik .pijar { stroke: none; opacity: 0; transition: opacity var(--dur-base) linear; }
+.prg-svg .prg-titik.nyala .pijar { opacity: .35; }
+.prg-gerbang.nyala rect { stroke: var(--color-wire-live); fill: var(--color-primary-subtle); }
+.prg-svg .prg-antara { font-size: 13px; fill: var(--color-text-muted); }
+
+.prg-ket { min-height: 3em; max-width: var(--reading-max); }
+.prg-ket.galat { color: var(--color-error-strong); font-weight: var(--weight-bold); }
+.prg-kendali { display: flex; flex-wrap: wrap; gap: var(--space-2); }
+.prg-kendali .tombol { white-space: nowrap; }
+.prg-kendali .prg-ikon { padding-left: 11px; padding-right: 11px; }
+.prg-kendali .prg-ikon span { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); }
+.prg-kendali [aria-disabled="true"] { opacity: .5; cursor: default; }
+
+.prg-tabel { border-collapse: collapse; font-family: var(--font-mono); text-align: center; align-self: flex-start; }
+.prg-tabel caption { font-family: var(--font-body); font-size: var(--fs-caption); color: var(--color-text-muted); text-align: left; padding-bottom: var(--space-1); white-space: nowrap; }
+.prg-tabel th, .prg-tabel td { padding: var(--space-1) var(--space-4); border-bottom: var(--border-thin) solid var(--color-border); white-space: nowrap; }
+.prg-tabel td { color: var(--color-text); }
+.prg-tabel .aktif { background: var(--color-accent-subtle); }
+.prg-tabel td b { display: inline-grid; place-items: center; width: 26px; height: 26px; border-radius: 50%; border: var(--border-wire) solid var(--color-border-strong); background: var(--color-surface); font-size: 14px; }
+.prg-tabel td.t b { background: var(--color-led-on); border-color: var(--color-led-on); color: var(--color-accent-on); }
+
+/* Flowchart */
+.prg-masukan { display: flex; flex-wrap: wrap; gap: var(--space-3) var(--space-5); }
+.prg-masukan label { display: flex; align-items: center; gap: var(--space-2); font-weight: var(--weight-bold); }
+.prg-masukan input { width: 96px; min-height: var(--size-touch-min); padding: 0 var(--space-3); border: var(--border-wire) solid var(--color-border-strong); border-radius: var(--radius-md); background: var(--color-surface); color: var(--color-text); font-size: 1rem; }
+.prg-masukan input[aria-invalid="true"] { border-color: var(--color-error-base); }
+.prg-svg.prg-flow { max-width: 400px; }
+.prg-flow text { font-family: var(--font-body); }
+.prg-jalur path { stroke: var(--color-border-strong); stroke-width: 2.5; }
+.prg-jalur .hidup { stroke-width: 4; opacity: 0; }
+.prg-jalur.lewat .panah { stroke: var(--color-wire-live); stroke-width: 4; }
+.prg-simbol rect, .prg-simbol polygon { stroke-width: 2; stroke-linejoin: round; }
+.prg-simbol text { fill: var(--color-flowchart-text); }
+.prg-simbol.terminal rect { fill: var(--color-flowchart-terminal-fill); stroke: var(--color-flowchart-terminal-stroke); }
+.prg-simbol.proses rect { fill: var(--color-flowchart-process-fill); stroke: var(--color-flowchart-process-stroke); }
+.prg-simbol.io polygon { fill: var(--color-flowchart-io-fill); stroke: var(--color-flowchart-io-stroke); }
+.prg-simbol.keputusan polygon { fill: var(--color-flowchart-decision-fill); stroke: var(--color-flowchart-decision-stroke); }
+.prg-simbol.aktif rect, .prg-simbol.aktif polygon { fill: var(--color-led-on); stroke: var(--color-accent-strong); stroke-width: 3; }
+.prg-svg .prg-simbol.aktif text { fill: var(--color-accent-on); }
+.prg-bola circle { fill: var(--color-led-on); stroke: var(--color-accent-strong); stroke-width: 2; }
+.prg-bola circle:first-child { stroke: none; opacity: .35; }
+.prg-layar { display: flex; align-items: center; gap: var(--space-3); }
+.prg-layar output { flex: 1; min-width: 0; padding: var(--space-2) var(--space-4); }
+.prg-kosong { opacity: .75; }
+
+/* Dua rangkaian berdampingan kalau kolom bacanya cukup lebar. */
+@media (min-width: 640px) {
+  .prg-papan.dua { grid-template-columns: 1fr 1fr; }
+  /* Gambarnya mengecil jadi separuh kolom, jadi hurufnya dibesarkan supaya tetap terbaca. */
+  .prg-papan.dua .prg-svg text { font-size: 17px; }
+  .prg-papan.dua .prg-svg .prg-antara { font-size: 16px; }
+}
+@media (min-width: 1024px) { .peraga { padding: var(--space-5); } }
+@media (max-width: 479.98px) {
+  .prg-masukan { gap: var(--space-3) var(--space-4); }
+  .prg-masukan input { width: 72px; padding: 0 var(--space-2); }
+  .prg-kendali .tombol { flex: 1; padding-left: var(--space-2); padding-right: var(--space-2); }
+  .prg-kendali .prg-ikon { flex: none; }
+  .prg-kendali .prg-maju .ikon { display: none; }
+}

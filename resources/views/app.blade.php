@@ -44,6 +44,7 @@
   <link rel="stylesheet" href="css/komponen.css">
   <link rel="stylesheet" href="css/layar.css">
   <link rel="stylesheet" href="css/simulator.css">
+  <link rel="stylesheet" href="css/peraga.css">
   <link rel="stylesheet" href="css/gerak.css">
 </head>
 <body>
@@ -72,6 +73,8 @@
   <script src="js/app.js"></script>
   <script src="js/layar/beranda.js"></script>
   <script src="js/layar/auth.js"></script>
+  <script src="js/peraga.js"></script>
+  <script src="js/layar/peraga.js"></script>
   <script src="js/layar/materi.js"></script>
   <script src="js/layar/latihan.js"></script>
   <script src="js/pseudocode.js"></script>

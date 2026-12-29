@@ -32,7 +32,7 @@
   LK.gerakModul = function (el, tenang) {
     var H = el && el.querySelector(".hal-modul");
     if (!H || tenang || LK.kurangiGerak()) return;
-    H.querySelectorAll(".teks-materi > *, .materi-baca > .callout, .materi-baca > .blok-kode").forEach(function (x, i) { x.style.setProperty("--i", i); });
+    H.querySelectorAll(".teks-materi > *, .materi-baca > .peraga, .materi-baca > .callout, .materi-baca > .blok-kode").forEach(function (x, i) { x.style.setProperty("--i", i); });
     H.classList.add("gerak-modul");
     setTimeout(function () { H.classList.remove("gerak-modul"); }, 2600);
   };
@@ -70,6 +70,7 @@
       '<h1 class="judul-display">' + esc(isi.judul) + "</h1>" +
       '<div class="hanya-hp">' + K.ilustrasi(isi.ilustrasi) + "</div>" +
       '<div class="tumpuk teks-materi">' + teks + "</div>" +
+      (isi.peraga ? LK.peraga(isi.peraga) : "") +
       (isi.contoh ? K.callout("contoh", "Contoh", "<p>" + esc(isi.contoh) + "</p>") : "") +
       (isi.kode ? K.kode(isi.kode, "Contoh tabel atau kode") : "") +
       (isi.ingat ? K.callout("ingat", "Ingat", "<p>" + esc(isi.ingat) + "</p>") : "") +
@@ -83,6 +84,7 @@
       '<aside class="hanya-desktop lengket">' + K.ilustrasi(isi.ilustrasi) + "</aside></div>";
     return LK.kerangkaModul(n, 1, isi.judul, html, {
       pasang: function (el) {
+        LK.pasangPeraga(el);
         var t = el.querySelector('[data-aksi="mulai-latihan"]');
         if (t) t.addEventListener("click", function () { LK.setLangkah(n, 1); LK.buka("#/modul/" + n + "/latihan"); });
       }

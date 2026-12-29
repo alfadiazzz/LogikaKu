@@ -1079,6 +1079,90 @@ test('Simulator pseudocode: hanya Modul 8 sampai 10, dan huruf di kotak ketik se
   }
 });
 
+test('Peraga materi: saklar, putar semua nilai, dan De Morgan yang lampunya selalu sama', async ({ page }) => {
+  await modeDemo(page);
+  const sebelum = async () => page.evaluate(() => JSON.stringify([window.LK.langkahModul(2), window.LK.langkahModul(5), window.LK.langkahModul(7)]));
+  await page.goto('/#/modul/2/materi?paksa=1');
+  const awal = await sebelum();
+  await expect(page.locator('.teks-materi')).toContainText('p ∧ q bernilai T hanya kalau');
+  await expect(page.locator('[data-hasil]')).toHaveText('F');
+  /* Keyboard: spasi menggeser saklar dan fokusnya tetap di situ. */
+  await page.focus('#prg-q');
+  await page.keyboard.press('Space');
+  await expect(page.locator('#prg-q')).toHaveAttribute('aria-checked', 'true');
+  await expect(page.locator('#prg-q')).toBeFocused();
+  await expect(page.locator('[data-hasil]')).toHaveText('T');
+  await expect(page.locator('.prg-ket')).toContainText('Lampu menyala (T)');
+
+  /* Gerak dikurangi: semua baris langsung terisi tanpa berputar. */
+  await page.goto('/#/modul/5/materi?bagian=2&paksa=1');
+  for (const [hukum, kolom] of [['and', 'FTTT'], ['or', 'FFFT']]) {
+    await page.click(`[data-segmen="hukum"] [data-nilai="${hukum}"]`);
+    await page.click('[data-prg="main"]');
+    await expect(page.locator('.prg-tabel caption')).toHaveText('Baris yang sudah dicoba: 4 dari 4');
+    const sel = await page.locator('.prg-tabel [data-sel]').allInnerTexts();
+    expect(sel.filter((_, i) => i % 2 === 0).join('')).toBe(kolom);
+    expect(sel.filter((_, i) => i % 2 === 1).join('')).toBe(kolom);
+    await expect(page.locator('.prg-ket')).toContainText('≡');
+  }
+  expect(await sebelum()).toBe(awal);
+});
+
+test('Peraga materi: flowchart mengikuti nilai n, dan masukan yang salah ditunjuk', async ({ page }) => {
+  await modeDemo(page);
+  await page.goto('/#/modul/7/materi?bagian=3&paksa=1');
+  for (let i = 0; i < 4; i++) await page.click('[data-prg="maju"]');
+  await expect(page.locator('.prg-simbol.aktif')).toHaveAttribute('data-id', 'ganjil');
+  await page.keyboard.press('ArrowLeft');
+  await expect(page.locator('.prg-simbol.aktif')).toHaveAttribute('data-id', 'cek');
+  await expect(page.locator('.prg-ket')).toContainText('7 mod 2 = 1');
+
+  await page.fill('#prg-n', '8');
+  await expect(page.locator('.prg-simbol.aktif')).toHaveCount(0);
+  await page.click('[data-prg="main"]');
+  await expect(page.locator('.prg-layar output')).toHaveText('Genap');
+  await expect(page.locator('.prg-simbol.lewat[data-id="ganjil"]')).toHaveCount(0);
+
+  await page.fill('#prg-n', '2,5');
+  await page.click('[data-prg="main"]');
+  await expect(page.locator('#prg-n')).toHaveAttribute('aria-invalid', 'true');
+  await expect(page.locator('#prg-n')).toBeFocused();
+  await expect(page.locator('.prg-ket')).toContainText('bilangan bulat');
+});
+
+test('Peraga materi: Jeda menghentikan putaran di tengah jalan, tanpa gulir samping di 390px', async ({ page }) => {
+  await modeDemo(page);
+  await page.addInitScript(() => localStorage.setItem('logikaku-pengaturan', JSON.stringify({ tema: 'terang', teks: 'normal', gerak: 'normal' })));
+  await page.emulateMedia({ reducedMotion: 'no-preference' });
+  await page.setViewportSize({ width: 390, height: 844 });
+
+  await page.goto('/#/modul/7/materi?bagian=2&paksa=1');
+  const bola = page.locator('.prg-bola'), main = page.locator('[data-prg="main"]');
+  await main.click();
+  await expect(main).toHaveText('Jeda');
+  await expect(bola).toHaveAttribute('visibility', 'visible');
+  await main.click();
+  await expect(main).toHaveText('Putar');
+  const diam = await bola.getAttribute('transform');
+  await page.waitForTimeout(400);
+  expect(await bola.getAttribute('transform')).toBe(diam);
+  await main.click();
+  await expect(page.locator('.prg-layar output')).toHaveText('15', { timeout: 12000 });
+  await cekBebasGulirSamping(page, 'peraga flowchart 390px');
+
+  await page.goto('/#/modul/2/materi?bagian=3&paksa=1');
+  await main.click();
+  await expect(page.locator('.prg-tabel tr.aktif')).toContainText('T');
+  await main.click();
+  await expect(main).toHaveText('Putar semua nilai');
+  await page.waitForTimeout(3500);
+  await expect(page.locator('.prg-tabel caption')).toHaveText('Baris yang sudah dicoba: 1 dari 2');
+  await main.click();
+  await expect(page.locator('.prg-tabel caption')).toHaveText('Baris yang sudah dicoba: 2 dari 2');
+  await page.goto('/#/modul/5/materi?bagian=2&paksa=1');
+  await cekBebasGulirSamping(page, 'peraga De Morgan 390px');
+});
+
 /* ---------- Pindah layar ---------- */
 test.describe('Transisi antarlayar', () => {
   test.use({ reducedMotion: 'no-preference', serviceWorkers: 'block' });
@@ -1154,6 +1238,41 @@ test.describe('Transisi antarlayar', () => {
     await tenang(page);
     expect(await page.evaluate(pseudo)).toBe(0);
     expect(await page.locator('[style*="view-transition-name"]').count()).toBe(0);
+  });
+
+  test('Peraga materi tetap jalan setelah layar berganti di tengah putaran', async ({ page }) => {
+    const galat = [];
+    page.on('pageerror', (e) => galat.push(String(e)));
+    await masukDemo(page, 'normal');
+    const main = page.locator('[data-prg="main"]'), lanjut = page.locator('.nav-bawah .utama');
+    await page.goto('/#/modul/2/materi');
+    await tenang(page);
+    await main.click();
+    await expect(main).toHaveText('Jeda');
+
+    /* Pindah ke OR saat AND masih berputar: peraga baru mulai diam, lalu bisa diputar sendiri. */
+    await lanjut.click();
+    await expect(page.locator('#prg-judul')).toHaveText('Coba sendiri: gerbang OR');
+    await tenang(page);
+    await expect(main).toHaveText('Putar semua nilai');
+    await page.locator('#prg-p').click();
+    await expect(page.locator('[data-hasil]')).toHaveText('F');
+    /* Lebih lama dari satu giliran, supaya putaran AND yang lama ketahuan kalau masih hidup. */
+    await page.waitForTimeout(3500);
+    await expect(page.locator('.prg-tabel caption')).toHaveText('Baris yang sudah dicoba: 2 dari 4');
+
+    /* Flowchart: titik sedang berjalan saat pindah bagian. */
+    await page.goto('/#/modul/7/materi?bagian=2&paksa=1');
+    await tenang(page);
+    await main.click();
+    await expect(page.locator('.prg-bola')).toHaveAttribute('visibility', 'visible');
+    await page.evaluate(() => { location.hash = '#/modul/7/materi?bagian=3&paksa=1'; });
+    await expect(page.locator('#prg-n')).toBeVisible();
+    /* Ketukan di tengah transisi tetap sampai ke tombol peraga. */
+    await main.click();
+    await expect(main).toHaveText('Jeda');
+    await expect(page.locator('.prg-layar output')).toHaveText('Ganjil', { timeout: 14000 });
+    expect(galat).toEqual([]);
   });
 
   test('Kurangi animasi: layar langsung berganti tanpa transisi', async ({ page }) => {
