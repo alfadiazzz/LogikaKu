@@ -216,7 +216,7 @@
 .gerak-modul .modul-isi > .dua-kolom > :nth-child(2), .gerak-modul .modul-isi > #latihan > .dua-kolom > :nth-child(2) { animation-delay: 340ms; }
 
 /* Materi: paragraf, contoh, dan kode menyusul satu per satu. */
-.gerak-modul .teks-materi > *, .gerak-modul .materi-baca > .callout, .gerak-modul .materi-baca > .blok-kode {
+.gerak-modul .teks-materi > *, .gerak-modul .materi-baca > .peraga, .gerak-modul .materi-baca > .callout, .gerak-modul .materi-baca > .blok-kode {
   animation: muncul-naik 500ms var(--ease-out) both; animation-delay: calc(450ms + var(--i, 0) * 110ms);
 }
 .gerak-modul .ilustrasi .led, .gerak-modul .ilustrasi svg { animation: pop-masuk 600ms var(--ease-bounce) 500ms both; }

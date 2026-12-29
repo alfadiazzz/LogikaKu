@@ -43,7 +43,8 @@ window.LOGIKAKU_DATA = {
 
   /* ---------- Materi ----------
    * Tiap modul punya 3 bagian. Judul bagian dipakai juga sebagai "topik" soal kuis,
-   * supaya tautan "Baca lagi" bisa langsung membuka bagian yang tepat. */
+   * supaya tautan "Baca lagi" bisa langsung membuka bagian yang tepat.
+   * peraga (opsional) = nama peraga bergerak di js/peraga.js, tampil setelah teks. */
   materi: {
     1: [
       {
@@ -80,6 +81,7 @@ window.LOGIKAKU_DATA = {
       {
         judul: "Operator AND",
         ilustrasi: "gerbang",
+        peraga: "and",
         isi: [
           "Operator logika membentuk proposisi baru dari proposisi yang sudah ada. Yang pertama adalah AND: menggabungkan dua proposisi, ditulis ∧ dan dibaca \"dan\".",
           "p ∧ q bernilai T hanya kalau p dan q sama-sama T. Bayangkan lampu dengan dua saklar yang dipasang berurutan: lampu baru menyala kalau saklar A dan saklar B dua-duanya dinyalakan."
@@ -90,6 +92,7 @@ window.LOGIKAKU_DATA = {
       {
         judul: "Operator OR",
         ilustrasi: "gerbang-or",
+        peraga: "or",
         isi: [
           "OR ditulis ∨ dan dibaca \"atau\". p ∨ q bernilai T kalau minimal satu sisi T.",
           "Bayangkan dua saklar yang dipasang berdampingan: lampu menyala kalau salah satu atau kedua saklar dinyalakan. OR di logika bersifat inklusif, jadi kalau keduanya T hasilnya tetap T."
@@ -101,6 +104,7 @@ window.LOGIKAKU_DATA = {
       {
         judul: "Negasi (NOT)",
         ilustrasi: "lampu",
+        peraga: "not",
         isi: [
           "NOT ditulis ¬ dan dibaca \"tidak\" atau \"bukan\". NOT hanya butuh satu proposisi dan membalik nilainya: T jadi F, F jadi T.",
           "Kalau NOT dipakai dua kali, nilainya kembali seperti semula: ¬¬p sama dengan p."
@@ -191,6 +195,7 @@ window.LOGIKAKU_DATA = {
       {
         judul: "Hukum De Morgan",
         ilustrasi: "lampu",
+        peraga: "de-morgan",
         isi: [
           "Hukum De Morgan menjelaskan cara memasukkan NOT ke dalam kurung.",
           "Negasi AND menjadi OR dari negasi, dan negasi OR menjadi AND dari negasi."
@@ -257,6 +262,7 @@ window.LOGIKAKU_DATA = {
       {
         judul: "Alur berurutan",
         ilustrasi: "kode",
+        peraga: "luas",
         isi: [
           "Flowchart dibaca dengan mengikuti arah panah, biasanya dari atas ke bawah.",
           "Pada alur berurutan, setiap langkah dijalankan tepat satu kali, satu setelah yang lain."
@@ -268,6 +274,7 @@ window.LOGIKAKU_DATA = {
       {
         judul: "Keputusan di flowchart",
         ilustrasi: "kode",
+        peraga: "genap",
         isi: [
           "Simbol keputusan (belah ketupat) berisi pertanyaan yang jawabannya Ya atau Tidak.",
           "Dari keputusan ada dua jalan keluar. Hanya satu yang diambil, lalu kedua jalan biasanya bergabung lagi sebelum Selesai."
