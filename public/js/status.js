@@ -45,6 +45,8 @@ window.LK = window.LK || {};
   /* ---------- Hubungan ke server Laravel ---------- */
   var metaApi = document.querySelector('meta[name="lk-api"]');
   LK.server = !!metaApi;
+  /* Server hanya mengirim meta ini kalau kunci Google sudah diisi. */
+  LK.google = !!document.querySelector('meta[name="lk-google"]');
   LK.api = {
     dasar: metaApi ? metaApi.getAttribute("content").replace(/\/$/, "") : "",
     /* Mengembalikan Promise berisi { ok, status, data }. Tidak pernah reject karena status HTTP. */
@@ -113,7 +115,7 @@ window.LK = window.LK || {};
       /* Paling tinggi 2: lulus (3) hanya datang dari kuis yang dinilai server. */
       o.langkah = Math.max(o.langkah, Math.min(menunggu[k], 2));
     });
-    LK.sesi = { nama: d.nama, email: d.email, peran: d.peran || "siswa", kelas: d.kelas || [], progres: progres, perluDiulang: hitungPerluDiulang(progres) };
+    LK.sesi = { nama: d.nama, email: d.email, peran: d.peran || "siswa", punyaSandi: d.punyaSandi !== false, kelas: d.kelas || [], progres: progres, perluDiulang: hitungPerluDiulang(progres) };
   };
   LK.muatSesi = function () {
     if (!LK.server) return Promise.resolve(LK.sesi);

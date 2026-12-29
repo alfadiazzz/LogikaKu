@@ -6,7 +6,7 @@
  * - Navigasi halaman (/) memakai network-first agar token CSRF & pembaruan selalu segar,
  *   lalu jatuh ke cache saat offline.
  */
-var NAMA_CACHE = "logikaku-v17";
+var NAMA_CACHE = "logikaku-v19";
 var ASET_INTI = [
   "./",
   "css/tokens.css",
@@ -69,8 +69,8 @@ self.addEventListener("fetch", function (event) {
 
   var url = new URL(req.url);
   if (url.origin !== self.location.origin) return;
-  /* Jangan pernah cache endpoint API atau health check. */
-  if (url.pathname.indexOf("/api/") === 0 || url.pathname === "/up") return;
+  /* Jangan pernah cache endpoint API, perpindahan ke Google, atau health check. */
+  if (url.pathname.indexOf("/api/") === 0 || url.pathname.indexOf("/auth/") === 0 || url.pathname === "/up") return;
 
   /* Navigasi halaman: utamakan jaringan agar CSRF token segar, fallback ke cache saat offline. */
   if (req.mode === "navigate") {

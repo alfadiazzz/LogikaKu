@@ -6,7 +6,7 @@ window.LK = window.LK || {};
 
   K.tombol = function (o) {
     var kelas = "tombol tombol-" + (o.varian || "primary") + (o.penuh ? " penuh" : "") + (o.kelas ? " " + o.kelas : "");
-    var isi = (o.ikon ? I(o.ikon) : "") + "<span>" + esc(o.label) + "</span>" + (o.ikonKanan ? I(o.ikonKanan) : "");
+    var isi = (o.gambar || "") + (o.ikon ? I(o.ikon) : "") + "<span>" + esc(o.label) + "</span>" + (o.ikonKanan ? I(o.ikonKanan) : "");
     var attr = (o.id ? ' id="' + o.id + '"' : "") + (o.aksi ? ' data-aksi="' + o.aksi + '"' : "") + (o.attr || "");
     if (o.href) return '<a class="' + kelas + '" href="' + o.href + '"' + attr + ">" + isi + "</a>";
     return '<button type="' + (o.type || "button") + '" class="' + kelas + '"' + attr + (o.nonaktif ? " disabled" : "") +
@@ -139,7 +139,7 @@ window.LK = window.LK || {};
       '<div class="kolom-bungkus"><input id="' + id + '" name="' + (o.name || id) + '" type="' + (o.type || "text") + '"' +
       (o.autocomplete ? ' autocomplete="' + o.autocomplete + '"' : "") + (o.placeholder ? ' placeholder="' + esc(o.placeholder) + '"' : "") +
       (o.nilai ? ' value="' + esc(o.nilai) + '"' : "") + (o.maxlength ? ' maxlength="' + o.maxlength + '"' : "") +
-      (o.inputmode ? ' inputmode="' + o.inputmode + '"' : "") + (o.galat ? ' aria-invalid="true"' : "") +
+      (o.inputmode ? ' inputmode="' + o.inputmode + '"' : "") + (o.galat ? ' aria-invalid="true"' : "") + (o.hanyaBaca ? " readonly" : "") +
       ' aria-describedby="' + desk.join(" ") + '">' +
       (sandi ? '<button type="button" class="tombol-ikon mata" data-mata="' + id + '" aria-label="Tampilkan kata sandi" aria-pressed="false">' + I("eye") + "</button>" : "") +
       "</div>" +

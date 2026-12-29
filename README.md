@@ -82,7 +82,17 @@ Langkah deploy:
    - `DB_HOST`, `DB_USERNAME`, `DB_PASSWORD`: dari Supabase > **Connect** > **Session pooler**.
    - `MAIL_*`: pengaturan SMTP Brevo seperti di atas.
    - `GURU_KODE_UNDANGAN`: kode yang wajib diisi saat mendaftar sebagai guru. Pakai teks acak yang panjang (misalnya hasil `openssl rand -hex 8`) dan bagikan hanya ke guru. Kosong berarti pendaftaran guru ditutup. Kalau bocor, ganti nilainya lalu deploy ulang. Akun guru yang sudah ada tidak terpengaruh.
+   - `GOOGLE_CLIENT_ID` dan `GOOGLE_CLIENT_SECRET` (opsional): untuk tombol Google, lihat bagian berikutnya.
 3. Klik **Deploy**. Variabel produksi bawaan lainnya (misalnya `DB_CONNECTION=pgsql` dan `SESSION_DRIVER=database`) sudah diatur di `Dockerfile`. Rahasia tidak pernah ditulis di sana.
+
+### Masuk dengan Google
+
+1. Di [Google Auth Platform](https://console.cloud.google.com/auth/overview), buat OAuth client jenis **Web application**.
+2. Isi **Authorized redirect URIs** dengan `APP_URL` ditambah `/auth/google/callback`, misalnya `https://logikaku-zeta.vercel.app/auth/google/callback`. Harus sama persis.
+3. Isi `GOOGLE_CLIENT_ID` dan `GOOGLE_CLIENT_SECRET` di server, lalu deploy ulang. Tombolnya hanya tampil kalau keduanya terisi.
+4. Tekan **Publish app** di bagian Audience. Sebelum itu hanya akun di daftar penguji yang bisa masuk.
+
+Kolom database-nya dibuat oleh migrasi `2026_12_29_000001_tambah_masuk_dengan_google`. Jalankan migrasi itu sebelum kodenya di-deploy.
 
 ### Mencoba container di laptop
 
@@ -122,6 +132,8 @@ Workflow `.github/workflows/pantau.yml` memeriksa <https://logikaku-zeta.vercel.
 - Modul terbuka berurutan di server juga: progres dan kuis Modul 2 dan seterusnya ditolak (403) sebelum modul sebelumnya lulus.
 - Kunci dan penjelasan kuis tidak ada di `public/`. Server mengirimnya per soal lewat `/api/progres/{modul}/kuis/periksa` setelah siswa menjawab soal itu, dan hanya untuk modul yang sudah terbuka.
 - Mendaftar sebagai guru butuh kode undangan (`GURU_KODE_UNDANGAN`), supaya siswa tidak bisa menyamar sebagai guru.
+- Akun baru lewat Google selalu siswa. Akun guru tetap dibuat lewat formulir dengan kode undangan, lalu boleh masuk dengan Google kalau emailnya sama.
+- Akun lama yang emailnya sama dengan akun Google disambungkan, dan progresnya tetap. Email akun lama tidak pernah diperiksa, jadi orang lain bisa saja sudah mendaftar memakai email itu. Karena itu kata sandi dan sesi lamanya dicabut saat disambungkan. Pemiliknya bisa membuat kata sandi baru dari Profil.
 - Guru hanya melihat nama, email, progres, dan nilai siswa di kelasnya sendiri. Siswa melihat nama guru dan daftar data itu, lalu menyetujuinya sebelum bergabung, dan bisa keluar kapan saja.
 - Nama dan email di CSV diberi tanda `'` di depan kalau diawali `=`, `+`, `-`, atau `@`, supaya tidak dijalankan sebagai rumus.
 - Setiap percobaan memakai 10 soal yang dipilih acak oleh server dari bank 20 soal. Pilihannya disimpan di tabel `cache` selama 24 jam, dan hanya soal itu yang dinilai. Membuka kuis lagi membatalkan percobaan sebelumnya, dan percobaan yang sudah dinilai tidak bisa dinilai ulang.

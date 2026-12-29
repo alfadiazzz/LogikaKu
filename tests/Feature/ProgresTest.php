@@ -261,7 +261,7 @@ class ProgresTest extends TestCase
 
         $lain = User::factory()->create();
         $this->actingAs($lain)->getJson('/api/saya')->assertOk()->assertExactJson([
-            'nama' => $lain->name, 'email' => $lain->email, 'peran' => 'siswa', 'progres' => [], 'kelas' => [],
+            'nama' => $lain->name, 'email' => $lain->email, 'peran' => 'siswa', 'punyaSandi' => true, 'progres' => [], 'kelas' => [],
         ]);
     }
 

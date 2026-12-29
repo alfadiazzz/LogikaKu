@@ -4,10 +4,15 @@ use App\Http\Controllers\Api\AkunController;
 use App\Http\Controllers\Api\KelasController;
 use App\Http\Controllers\Api\ProgresController;
 use App\Http\Controllers\Api\SandiController;
+use App\Http\Controllers\GoogleController;
 use Illuminate\Support\Facades\Route;
 
 /* Satu halaman: semua layar digambar oleh public/js lewat rute hash (#/beranda, #/masuk, ...). */
 Route::view('/', 'app');
+
+/* Masuk dengan Google: dua perpindahan halaman biasa, bukan fetch. */
+Route::get('/auth/google', [GoogleController::class, 'menuju']);
+Route::get('/auth/google/callback', [GoogleController::class, 'kembali']);
 
 /* API untuk tampilan. Ada di grup "web" supaya memakai sesi cookie dan token CSRF. */
 Route::prefix('api')->group(function () {

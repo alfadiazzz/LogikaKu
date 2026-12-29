@@ -5,9 +5,10 @@
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>LogikaKu</title>
   <meta name="description" content="Media belajar logika dan algoritma untuk siswa SMK kelas X TKJ dan RPL.">
-  {{-- Dua baris bertanda "mode-server" dibuang saat membuat versi demo statis (lihat .github/workflows/pages.yml). --}}
+  {{-- Tiga baris bertanda "mode-server" dibuang saat membuat versi demo statis (lihat .github/workflows/pages.yml). --}}
   <meta name="lk-api" content="/api"><!-- mode-server -->
   <meta name="csrf-token" content="{{ csrf_token() }}"><!-- mode-server -->
+  @if (App\Http\Controllers\GoogleController::aktif())<meta name="lk-google" content="1">@endif <!-- mode-server -->
   <meta name="theme-color" content="#F3F6F4" media="(prefers-color-scheme: light)">
   <meta name="theme-color" content="#111113" media="(prefers-color-scheme: dark)">
   <link rel="icon" href="favicon.svg" type="image/svg+xml">
