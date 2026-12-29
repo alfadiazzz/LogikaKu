@@ -30,13 +30,9 @@ code { font-family: var(--font-mono); font-size: 0.9em; }
 /* ---------- Beranda ---------- */
 .judul-sapaan { font-size: var(--fs-display); overflow-wrap: anywhere; }
 .sapaan { display: flex; flex-direction: column; gap: var(--space-2); }
-.beranda-atas { display: flex; flex-direction: column; gap: var(--space-4); }
 @media (min-width: 768px) {
-  .beranda-atas { display: grid; grid-template-columns: 2fr 1fr; align-items: stretch; gap: var(--space-4); }
   .ringkasan-samping { grid-template-columns: 1fr; }
 }
-@media (min-width: 1024px) { .beranda-atas { gap: var(--space-5); } }
-.judul-kartu-lanjut { font-size: var(--fs-h2); }
 
 /* ---------- Beranda: gaya panel (elemen sama, penataan baru) ----------
  * Tiap kelompok duduk di panel putih membulat di atas latar abu. Kepala panel: ikon, judul,
@@ -71,12 +67,6 @@ code { font-family: var(--font-mono); font-size: 0.9em; }
 }
 .b-rekap .tautan:hover { background: var(--color-background); }
 
-/* Panel rangkaian: sirkuit dan kartu lanjut */
-.b-rangkaian-isi { display: flex; flex-direction: column; gap: var(--space-4); }
-.b-sirkuit { display: flex; flex-direction: column; justify-content: center; min-height: 120px; }
-.b-lanjut > .kartu { height: 100%; background: var(--color-background); border: var(--border-thin) solid transparent; border-radius: 18px; }
-.b-lanjut > .kartu .progres { background: var(--color-surface); }
-
 /* Panel semua modul: kartu lembut dengan kaki putih */
 .b-modul .kartu-modul { background: var(--color-background); border: var(--border-thin) solid transparent; border-radius: 18px; box-shadow: none; }
 .b-modul .kartu-modul.selesai { border-color: transparent; }
@@ -94,17 +84,15 @@ code { font-family: var(--font-mono); font-size: 0.9em; }
 }
 @media (min-width: 1024px) {
   .beranda { gap: var(--space-5); }
-  .b-atas { flex-direction: row; align-items: center; justify-content: space-between; padding: var(--space-5) var(--space-6); }
+  .b-atas { flex-flow: row wrap; align-items: center; justify-content: space-between; padding: var(--space-5) var(--space-6); }
   .b-ringkasan { flex-direction: row; align-items: center; gap: var(--space-3); flex: none; }
   .b-ringkasan .ringkasan { grid-template-columns: repeat(3, 120px); }
   .b-ringkasan .kotak-angka { padding: var(--space-3) var(--space-4); }
-  .b-rangkaian-isi { display: grid; grid-template-columns: minmax(0, 7fr) minmax(0, 5fr); gap: var(--space-4); }
-  .b-sirkuit { padding: var(--space-6) var(--space-5); }
   .b-modul .grid-modul { gap: var(--space-4); }
 }
-@media (max-width: 767px) { .tombol-lanjut { width: 100%; } }
+/* Di sebelah menu samping, tiga kolom baru muat mulai 1200px. */
+@media (min-width: 1024px) and (max-width: 1199.98px) { .b-modul .grid-modul { grid-template-columns: 1fr 1fr; } }
 .judul-bab { font-size: var(--fs-h3); }
-.segmen-bab button { min-height: 48px; }
 @media (max-width: 480px) {
   .p-aksi { max-width: 100%; }
   .p-aksi .segmen button { white-space: normal; padding-left: var(--space-2); padding-right: var(--space-2); }

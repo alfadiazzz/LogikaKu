@@ -1201,7 +1201,7 @@ test.describe('Transisi antarlayar', () => {
         expect(await page.evaluate(() => window.scrollY)).toBe(0);
       };
       const ke = (hash) => () => page.evaluate((h) => { location.hash = h; }, hash);
-      const lanjut = () => page.locator('.b-lanjut a.tombol').click();
+      const lanjut = () => page.locator('.peta-rinci a.tombol').click();
 
       await pindah('buka', lanjut);
       await pindah('maju', ke('#/modul/4/kuis'));
@@ -1387,5 +1387,91 @@ test.describe('Perayaan lulus dan lencana', () => {
     const gambar = await page.evaluate(() => [true, false].map((d) => new Set(window.LOGIKAKU_DATA.modul.map((m) => window.LK.gambarLencana(m.no, d))).size));
     expect(gambar).toEqual([10, 10]);
     await cekBebasGulirSamping(page, '#/rekap');
+  });
+});
+
+test('Peta belajar: panah, ringkasan modul terkunci, dan kembali ke modul yang dipelajari', async ({ page }) => {
+  await modeDemo(page);
+  await page.goto('/#/landing');
+  await page.evaluate(() => { window.LK.masukSebagaiDimas(); window.location.hash = '#/beranda'; });
+  const peta = page.getByRole('tablist', { name: 'Peta belajar' });
+  const rinci = page.getByRole('tabpanel');
+  await expect(peta.getByRole('tab')).toHaveCount(10);
+  await expect(peta.getByRole('tab', { selected: true })).toHaveAccessibleName('Modul 4: Tabel Kebenaran, sedang dipelajari, 1 dari 3 langkah');
+  await expect(rinci.getByRole('link')).toHaveAttribute('href', '#/modul/4/latihan');
+
+  await peta.getByRole('tab', { selected: true }).focus();
+  await page.keyboard.press('ArrowRight');
+  await expect(page.locator('#peta-5')).toBeFocused();
+  await expect(rinci).toContainText('setelah kamu lulus Modul 4');
+  await expect(rinci.getByRole('link')).toHaveCount(0);
+  await page.keyboard.press('End');
+  await expect(page.locator('#peta-10')).toBeFocused();
+  await page.keyboard.press('ArrowRight');
+  await expect(page.locator('#peta-1')).toBeFocused();
+  await expect(rinci.getByRole('link', { name: 'Ulangi materi' })).toHaveAttribute('href', '#/modul/1/materi');
+
+  await page.locator('#peta-8').click();
+  await rinci.getByRole('button', { name: 'Lihat Modul 4' }).click();
+  await expect(page.locator('#peta-4')).toBeFocused();
+  await rinci.getByRole('link', { name: 'Lanjutkan ke latihan' }).click();
+  await expect(page).toHaveURL(/#\/modul\/4\/latihan/);
+
+  /* Semua lulus: tidak ada modul berjalan, sertifikat ditawarkan. */
+  await page.evaluate(() => { for (let n = 4; n <= 10; n++) window.LK.setLangkah(n, 3); window.location.hash = '#/beranda'; });
+  await expect(peta.getByRole('tab', { selected: true })).toHaveAccessibleName('Modul 10: Perulangan, selesai');
+  await expect(rinci.getByRole('link', { name: 'Lihat sertifikat' })).toBeVisible();
+});
+
+test('Peta belajar: nama perangkat tidak terpotong dan tiap perangkat bisa disentuh', async ({ page }) => {
+  await modeDemo(page);
+  await page.goto('/#/landing');
+  await page.evaluate(() => { window.LK.masukSebagaiDimas(); for (let n = 4; n <= 10; n++) window.LK.setLangkah(n, 3); window.location.hash = '#/beranda'; });
+  await page.waitForSelector('.peta');
+  for (const teks of ['normal', 'besar']) {
+    await page.evaluate((t) => window.LK.ubahPref('teks', t), teks);
+    for (const lebar of [320, 360, 390, 768, 1024, 1440]) {
+      await page.setViewportSize({ width: lebar, height: 900 });
+      /* Tata letak menyusul satu dua bingkai setelah ukuran layar melompat, jadi yang diuji keadaan akhirnya. */
+      await expect.poll(() => page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(lebar + 1);
+      await cekBebasGulirSamping(page, `peta ${lebar}px teks ${teks}`);
+      const masalah = () => page.evaluate(() => {
+        const papan = document.querySelector('.peta-papan').getBoundingClientRect(), hasil = [];
+        const kotak = Array.from(document.querySelectorAll('.simpul')).map((s) => {
+          const r = s.getBoundingClientRect(), n = s.querySelector('.nama').getBoundingClientRect();
+          if (r.width < 44 || r.height < 44) hasil.push(`${s.id} terlalu kecil`);
+          if (n.left < papan.left || n.right > papan.right || n.bottom > papan.bottom) hasil.push(`${s.id} terpotong`);
+          return n;
+        });
+        kotak.forEach((a, i) => kotak.slice(i + 1).forEach((b, j) => {
+          if (a.left < b.right && b.left < a.right && a.top < b.bottom && b.top < a.bottom) hasil.push(`nama ${i + 1} dan ${i + j + 2} bertumpuk`);
+        }));
+        return hasil;
+      });
+      await expect.poll(masalah, { message: `${lebar}px, teks ${teks}` }).toEqual([]);
+    }
+  }
+});
+
+test.describe('Peta belajar dengan gerak', () => {
+  test.use({ reducedMotion: 'no-preference', viewport: { width: 390, height: 844 } });
+
+  test('arus merambat ke modul yang baru terbuka, dan mati saat Kurangi animasi', async ({ page }) => {
+    await modeDemo(page);
+    await page.goto('/#/landing');
+    await page.evaluate(() => { window.LK.ubahPref('gerak', 'normal'); window.LK.masukSebagaiDimas(); window.LK.setLangkah(4, 3); window.location.hash = '#/beranda?naik=5'; });
+    await expect(page.locator('#peta-5')).toHaveClass(/menunggu/);
+    await expect(page.locator('.percik.besar')).toHaveCount(1);
+    await expect(page.locator('#peta-5')).toHaveClass(/tersambar/);
+    await expect(page.locator('#peta-5')).not.toHaveClass(/menunggu/);
+    await expect(page.locator('.percik.ekor-0').first()).toBeAttached();
+    /* Di HP halaman menggulir supaya kedua modul terlihat. */
+    await expect(page.locator('#peta-4')).toBeInViewport();
+    await expect(page.locator('#peta-5')).toBeInViewport();
+
+    await page.evaluate(() => { window.LK.ubahPref('gerak', 'kurang'); window.LK.setLangkah(5, 3); window.LK.buka('#/beranda?naik=6'); });
+    await expect(page.locator('#peta-6')).toHaveAttribute('aria-selected', 'true');
+    await expect(page.locator('.percik')).toHaveCount(0);
+    expect(await page.evaluate(() => document.querySelector('.peta').getAnimations({ subtree: true }).filter((a) => a.effect.getTiming().iterations === Infinity).length)).toBe(0);
   });
 });

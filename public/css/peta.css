@@ -1,0 +1,140 @@
+/* Peta belajar di Beranda (js/layar/peta.js).
+ * Papannya selalu biru malam, seperti logo, di mode terang dan gelap: warnanya dari token board-*.
+ * Bawaan = tata letak sempit (HP). Papan 560px ke atas memakai tata letak lebar, dan panel ringkasan
+ * pindah ke samping mulai 900px. Yang diukur wadahnya, bukan layar, karena sidebar ikut memakan tempat. */
+.peta-luar { container: peta-luar / inline-size; }
+.peta { display: grid; gap: var(--space-4); }
+.peta-papan { container: peta-papan / inline-size; min-width: 0; overflow: hidden; border-radius: 26px; background: var(--color-board-base); }
+.peta-bidang { position: relative; }
+.peta-svg { width: 100%; height: auto; }
+.peta-svg.lebar { display: none; }
+.peta-svg text { fill: var(--color-board-text-muted); font: var(--weight-bold) 14px var(--font-body); }
+.peta-svg .sinyal { fill: none; stroke: var(--color-board-contour); stroke-width: 2.5; stroke-dasharray: 2 9; stroke-linecap: round; }
+.peta-svg .klien { fill: var(--color-board-wire); }
+.peta-svg .jendela { fill: var(--color-board-screen); stroke: var(--color-board-contour); stroke-width: 2; }
+.peta-svg .bilah { fill: var(--color-board-contour); }
+.peta-svg .titik-0 { fill: #FF7A8C; } .peta-svg .titik-1 { fill: #FFC233; } .peta-svg .titik-2 { fill: #4CC98A; }
+.peta-svg .kode { fill: var(--color-board-code); font: var(--weight-regular) 13px var(--font-mono); }
+.peta-svg .kabel, .peta-svg .arus { fill: none; stroke-linecap: round; stroke-linejoin: round; }
+.peta-svg .kabel { stroke: var(--color-board-wire); stroke-width: 7; }
+.peta-svg .arus { stroke: var(--color-board-live); stroke-width: 7; stroke-dasharray: 1; visibility: hidden; }
+.peta-svg .arus.hidup { visibility: visible; }
+
+/* ---------- Perangkat ---------- */
+.simpul {
+  --latar: var(--color-board-base); --badan: var(--color-board-part); --tepi: var(--color-board-pin); --rinci: var(--color-board-mark); --isi: var(--color-board-pin); --lampu: var(--color-board-pin);
+  position: absolute; left: var(--xs); top: var(--ys); width: 72px; height: 72px; margin: -36px 0 0 -36px;
+  padding: 0; border: 0; background: none; border-radius: 22px;
+}
+.simpul.selesai, .simpul.sekarang { --badan: var(--color-board-live); --tepi: var(--color-board-live-pin); --rinci: var(--color-board-base); --isi: var(--color-board-live); --lampu: #4CC98A; }
+.simpul.di-editor { --latar: var(--color-board-screen); }
+.simpul.menunggu { --badan: var(--color-board-part); --tepi: var(--color-board-pin); --rinci: var(--color-board-mark); --isi: var(--color-board-pin); --lampu: var(--color-board-pin); }
+.simpul:focus-visible { outline: 3px solid var(--color-board-focus); outline-offset: 0; border-radius: 22px; }
+.simpul .badan { position: absolute; inset: 0; }
+.simpul .badan::before {
+  content: ""; position: absolute; inset: -7px; border-radius: 50%; opacity: 0;
+  background: radial-gradient(circle, rgba(255, 194, 51, 0.5), rgba(255, 194, 51, 0) 70%);
+}
+.simpul.sekarang:not(.menunggu) .badan::before { opacity: 1; }
+.simpul svg { overflow: visible; }
+.simpul .badan svg { position: relative; width: 72px; height: 72px; fill: none; stroke-linecap: round; stroke-linejoin: round; }
+.simpul .badan svg * { transform-box: fill-box; transform-origin: center; }
+.simpul .b { fill: var(--badan); stroke: var(--tepi); stroke-width: 2.5; }
+.simpul .kaki { stroke: var(--tepi); stroke-width: 4; }
+.simpul .g { stroke: var(--rinci); stroke-width: 3; }
+.simpul .t { fill: var(--rinci); }
+.simpul .layar { fill: var(--color-board-screen); }
+.simpul .k { stroke: var(--isi); stroke-width: 3; } .simpul .k.tipis { stroke-width: 2; }
+.simpul .kf { fill: var(--isi); }
+.simpul .lampu { fill: var(--lampu); }
+.simpul .salin { stroke: var(--tepi); stroke-width: 2.5; }
+.simpul .poros { fill: none; }
+.simpul .celah { fill: var(--latar); }
+/* Router: pancarannya di luar badan, jadi mengikuti warna kabel. */
+.simpul .pancar { stroke: var(--tepi); }
+
+.simpul .nama {
+  position: absolute; top: calc(100% - 4px); left: 50%; transform: translateX(-50%);
+  display: flex; align-items: center; gap: 4px; padding: 2px 8px; border-radius: var(--radius-full);
+  background: var(--latar); color: var(--color-board-text);
+  font-size: var(--fs-caption); font-weight: var(--weight-bold); line-height: 1.25; white-space: nowrap;
+}
+.simpul .nama .ikon { width: 13px; height: 13px; stroke-width: 3.5; color: var(--color-board-live); }
+.simpul.terkunci .nama, .simpul.menunggu .nama { color: var(--color-board-text-muted); font-weight: var(--weight-regular); background: var(--latar); }
+.simpul.sekarang:not(.menunggu) .nama { background: var(--color-board-live); color: var(--color-board-base); }
+.simpul[aria-selected="true"] .nama { outline: 2px solid var(--color-board-text); }
+
+.percik { position: absolute; left: -4px; top: -4px; width: 8px; height: 8px; border-radius: 2px; background: #FFF6DC; pointer-events: none; will-change: transform; }
+.percik.ekor-1 { opacity: 0.65; } .percik.ekor-2 { opacity: 0.35; }
+.percik.besar { left: -8px; top: -8px; width: 16px; height: 16px; border-radius: 4px; box-shadow: 0 0 0 6px rgba(255, 194, 51, 0.35); }
+
+/* ---------- Ringkasan modul ---------- */
+.peta-rinci {
+  position: sticky; bottom: var(--space-3); z-index: 3; min-width: 0;
+  display: flex; flex-direction: column; gap: var(--space-2); padding: var(--space-3);
+  background: var(--color-surface); border: var(--border-wire) solid var(--color-border-strong); border-radius: 18px;
+}
+/* Di HP panel menempel di atas peta, jadi dibuat pendek. Status sudah terlihat di perangkatnya. */
+.peta-rinci .caption { display: none; }
+.peta-rinci h3 { font-size: 1.0625rem; }
+.peta-langkah { list-style: none; margin: 0; padding: 0; display: grid; grid-template-columns: repeat(3, 1fr); gap: 6px; font-size: var(--fs-caption); color: var(--color-text-muted); }
+.peta-langkah i { display: block; height: 6px; border-radius: 3px; background: var(--color-border); margin-bottom: 4px; }
+.peta-langkah .sudah { color: var(--color-text); }
+.peta-langkah .sudah i { background: var(--color-wire-live); }
+.peta-kunci { display: flex; align-items: flex-start; gap: var(--space-2); }
+.peta-kunci .ikon { margin-top: 4px; }
+.peta-aksi { display: flex; flex-direction: column; gap: var(--space-2); }
+.peta-aksi .tombol { width: 100%; }
+
+/* HP 320px: perangkat mengecil supaya nama di tepi tidak terpotong. */
+@container peta-papan (max-width: 299.98px) { .simpul { scale: 0.82; } }
+@container peta-papan (min-width: 560px) {
+  .peta-svg.lebar { display: block; }
+  .peta-svg.sempit { display: none; }
+  .simpul { left: var(--x); top: var(--y); }
+  .simpul .nama { font-size: 0.875rem; }
+}
+@container peta-luar (min-width: 900px) {
+  .peta { grid-template-columns: minmax(0, 1fr) 320px; }
+  .peta-rinci { position: static; justify-content: center; gap: var(--space-3); padding: var(--space-5); border: 0; background: var(--color-background); }
+  .peta-rinci .caption { display: block; }
+  .peta-rinci h3 { font-size: var(--fs-h2); }
+}
+/* Layar pendek (HP miring): panel yang menempel akan menutup hampir seluruh peta. */
+@media (max-height: 600px) { .peta-rinci { position: static; } }
+
+/* ---------- Gerak ----------
+ * Hanya perangkat yang sedang dipelajari yang bekerja terus. Berhenti saat peta tidak terlihat (.diam)
+ * dan mati total dengan "Kurangi animasi". */
+.simpul.sekarang:not(.menunggu) .badan::before { animation: peta-napas 2.6s ease-in-out infinite; }
+.simpul .potong { transition: transform 350ms var(--ease-bounce); }
+.sekarang:not(.menunggu) .lampu { animation: peta-lampu 1.6s steps(1) infinite; }
+.simpul .lampu:nth-of-type(2n) { animation-delay: -0.5s; } .simpul .lampu:nth-of-type(3n) { animation-delay: -1.1s; } .simpul .lampu:nth-of-type(5n) { animation-delay: -0.8s; }
+.sekarang:not(.menunggu) .pancar { animation: peta-pancar 1.8s ease-in-out infinite; } .simpul .pancar + .pancar { animation-delay: 0.25s; }
+.sekarang:not(.menunggu) .salin { animation: peta-salin 1.4s ease-in-out infinite alternate; }
+.sekarang:not(.menunggu) .potong { animation: peta-potong 2.6s ease-in-out infinite; }
+.potong:nth-child(1) { --pecah: -2px, -2px; } .potong:nth-child(2) { --pecah: 2px, -2px; } .potong:nth-child(3) { --pecah: -2px, 2px; } .potong:nth-child(4) { --pecah: 2px, 2px; }
+.sekarang:not(.menunggu) .simpang { animation: peta-simpang 2s ease-in-out infinite; }
+.sekarang:not(.menunggu) .kursor { animation: peta-kedip 1s steps(1) infinite; }
+.sekarang:not(.menunggu) .ujung { animation: peta-ujung 2.4s ease-in-out infinite; } .simpul .ujung + .ujung { animation-delay: -1.2s; }
+.sekarang:not(.menunggu) .putar { animation: peta-putar 4s linear infinite; }
+.simpul.baru-lulus .badan { animation: peta-lulus 500ms var(--ease-bounce) 300ms both; }
+.simpul.tersambar .badan { animation: peta-sambar 700ms var(--ease-bounce) both; }
+.peta-bidang.diam * { animation-play-state: paused !important; }
+@media (hover: hover) {
+  .simpul:hover .potong { transform: translate(var(--pecah)); }
+  .simpul.selesai:hover .putar { animation: peta-putar 3s linear infinite; }
+}
+@keyframes peta-napas { 0%, 100% { transform: scale(0.95); opacity: 0.65; } 50% { transform: scale(1.3); opacity: 1; } }
+@keyframes peta-lampu { 50% { opacity: 0.2; } }
+@keyframes peta-pancar { 0%, 100% { opacity: 0.25; } 50% { opacity: 1; } }
+@keyframes peta-salin { from { transform: translateX(-1.5px); } to { transform: translateX(1.5px); } }
+@keyframes peta-simpang { 50% { transform: scale(1.18); } }
+@keyframes peta-ujung { 0%, 60%, 100% { transform: none; } 30% { transform: scale(1.5); } }
+@keyframes peta-potong { 50% { transform: translate(var(--pecah)); } }
+@keyframes peta-kedip { 50% { opacity: 0; } }
+@keyframes peta-putar { to { transform: rotate(360deg); } }
+@keyframes peta-lulus { 0% { transform: scale(0.8); } 60% { transform: scale(1.18); } 100% { transform: none; } }
+@keyframes peta-sambar { 0% { transform: scale(0.8); } 45% { transform: scale(1.25); } 100% { transform: none; } }
+@media (prefers-reduced-motion: reduce) { .peta-bidang * { animation: none !important; } }
+:root[data-gerak="kurang"] .peta-bidang * { animation: none !important; }
