@@ -37,6 +37,21 @@
       } catch (e) {}
     })();
   </script>
+  <script>
+    /* Kunjungan pertama setelah situs diperbarui masih memakai JS lama dari cache. Begitu service worker baru
+     * mengambil alih, muat ulang. Ditulis di sini karena hanya HTML yang selalu diambil dari jaringan.
+     * Kalau siswa sudah mulai memakai halaman, tunggu sampai pindah ke layar tanpa isian yang bisa hilang. */
+    (function () {
+      var sw = navigator.serviceWorker;
+      if (!sw || !sw.controller) return;
+      var dipakai = false, menunggu = false;
+      ["pointerdown", "keydown"].forEach(function (e) { addEventListener(e, function () { dipakai = true; }, true); });
+      sw.addEventListener("controllerchange", function () { if (dipakai) menunggu = true; else location.reload(); });
+      addEventListener("hashchange", function () {
+        if (menunggu && /^#\/(landing|masuk|daftar|beranda)$/.test(location.hash)) location.reload();
+      });
+    })();
+  </script>
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,700;12..96,800&family=Atkinson+Hyperlegible:wght@400;700&family=JetBrains+Mono:wght@400;700&display=swap">

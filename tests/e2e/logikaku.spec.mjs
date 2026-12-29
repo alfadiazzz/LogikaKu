@@ -1475,3 +1475,37 @@ test.describe('Peta belajar dengan gerak', () => {
     expect(await page.evaluate(() => document.querySelector('.peta').getAnimations({ subtree: true }).filter((a) => a.effect.getTiming().iterations === Infinity).length)).toBe(0);
   });
 });
+
+test.describe('Versi baru setelah situs diperbarui', () => {
+  const gantiVersi = (page) => page.evaluate(() => { navigator.serviceWorker.dispatchEvent(new Event('controllerchange')); });
+
+  async function bukaDenganSw(page) {
+    await setelTema(page, 'terang');
+    await page.goto('/#/masuk');
+    await page.evaluate(() => navigator.serviceWorker.ready);
+    await page.reload();
+    await page.waitForSelector('#akar h1');
+    expect(await page.evaluate(() => !!navigator.serviceWorker.controller)).toBe(true);
+    await page.evaluate(() => { window.belumDimuatUlang = true; });
+  }
+  const dimuatUlang = (page) => expect.poll(() => page.evaluate(() => !window.belumDimuatUlang).catch(() => false)).toBe(true);
+
+  test('Halaman yang belum disentuh langsung dimuat ulang', async ({ page }) => {
+    await bukaDenganSw(page);
+    await gantiVersi(page);
+    await dimuatUlang(page);
+  });
+
+  test('Isian yang sedang diketik tidak hilang, muat ulang menunggu pindah layar', async ({ page }) => {
+    await bukaDenganSw(page);
+    await page.click('#email');
+    await page.keyboard.type('dimas@contoh.id');
+    await gantiVersi(page);
+    await page.waitForTimeout(500);
+    await expect(page.locator('#email')).toHaveValue('dimas@contoh.id');
+    expect(await page.evaluate(() => window.belumDimuatUlang)).toBe(true);
+    await page.click('a[href="#/daftar"]');
+    await dimuatUlang(page);
+    await expect(page.locator('#akar h1')).toHaveText('Daftar');
+  });
+});
