@@ -19,7 +19,7 @@
     var total = LK.data.modul.length;
     var lencana = LK.data.modul.map(function (m) {
       var dapat = LK.lulus(m.no);
-      return '<li class="lencana' + (dapat ? "" : " terkunci") + '"><span class="lencana-bulat" aria-hidden="true">' + I(dapat ? "award" : "lock") + '</span><span class="lencana-nama">' + esc(m.lencana) + '</span><span class="sr-only">' + (dapat ? "sudah didapat" : "belum didapat") + "</span></li>";
+      return '<li class="lencana' + (dapat ? "" : " terkunci") + '"><span class="lencana-gambar">' + LK.gambarLencana(m.no, dapat) + '</span><span class="lencana-nama">' + esc(m.lencana) + '</span><span class="sr-only">' + (dapat ? "sudah didapat" : "belum didapat") + "</span></li>";
     }).join("");
     var ulang = LK.sesi.perluDiulang || [];
     var perlu = ulang.length

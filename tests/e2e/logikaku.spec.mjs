@@ -1078,3 +1078,109 @@ test('Simulator pseudocode: hanya Modul 8 sampai 10, dan huruf di kotak ketik se
     expect(beda.huruf).toBe(true);
   }
 });
+
+/* Demo dengan animasi menyala: kebalikan dari setelTema yang selalu memilih "Kurangi animasi". */
+async function demoBergerak(page, tema = 'terang') {
+  await modeDemo(page);
+  await page.emulateMedia({ reducedMotion: 'no-preference' });
+  await page.addInitScript((t) => localStorage.setItem('logikaku-pengaturan', JSON.stringify({ tema: t, teks: 'normal', gerak: 'normal' })), tema);
+}
+
+test.describe('Perayaan lulus dan lencana', () => {
+  test.use({ serviceWorkers: 'block' });
+
+  test('Lulus: nilai menghitung naik, bisa dilewati, dan tombol langsung bisa dipakai', async ({ page }) => {
+    await demoBergerak(page);
+    await page.setViewportSize({ width: 390, height: 844 });
+    /* Judul hanya difokus saat pindah layar, bukan saat halaman pertama dibuka. */
+    await page.goto('/#/beranda', { waitUntil: 'networkidle' });
+    await page.goto('/#/modul/4/hasil?demo=lulus');
+    const kartu = page.locator('.hasil'), tampil = page.locator('[data-nilai-tampil]');
+    await expect(kartu).toHaveClass(/rayakan/);
+    /* Pembaca layar mendapat nilai akhir sejak awal, bukan angka yang sedang menghitung. */
+    await expect(page.locator('.nilai-besar .sr-only')).toHaveText('Nilai 80');
+    await expect(page.locator('.deret-hasil')).toHaveAttribute('aria-label', /8 dari 10 LED menyala/);
+    await expect(page.locator('[data-aksi="lencana"]')).toBeEnabled();
+    const lewati = page.getByRole('button', { name: 'Lewati animasi' });
+    await expect(lewati).toBeInViewport({ ratio: 1 });
+    await page.keyboard.press('Tab');
+    await expect(lewati).toBeFocused();
+    await page.keyboard.press('Enter');
+    await expect(lewati).toHaveCount(0);
+    await expect(kartu).not.toHaveClass(/rayakan/);
+    await expect(tampil).toHaveText('80');
+    await expect(page.locator('#akar h1')).toBeFocused();
+
+    /* Kembali ke hasil yang sama tidak mengulang perayaan. */
+    await page.goto('/#/rekap');
+    await page.goto('/#/modul/4/hasil');
+    await expect(kartu).toBeVisible();
+    await expect(kartu).not.toHaveClass(/rayakan/);
+  });
+
+  test('Tanpa dilewati, perayaan berhenti sendiri di nilai akhir', async ({ page }) => {
+    await demoBergerak(page);
+    await page.goto('/#/modul/4/hasil?demo=lulus');
+    await expect(page.locator('.hasil')).toHaveClass(/rayakan/);
+    await expect(page.locator('.hasil')).not.toHaveClass(/rayakan/);
+    await expect(page.locator('[data-nilai-tampil]')).toHaveText('80');
+    await expect(page.locator('.lewati-gerak')).toHaveCount(0);
+  });
+
+  test('Lencana 3D: tombol lanjut difokus sejak awal, dan lencana miring mengikuti kursor', async ({ page }) => {
+    await demoBergerak(page, 'gelap');
+    await page.goto('/#/modul/4/hasil?demo=lulus');
+    await page.locator('[data-aksi="lencana"]').click();
+    const modal = page.getByRole('dialog', { name: 'Lencana baru: Ahli Tabel!' });
+    await expect(modal).toHaveClass(/buka-lencana/);
+    await expect(modal.locator('[data-aksi="lanjut-modul"]')).toBeFocused();
+    await modal.getByRole('button', { name: 'Lewati animasi' }).click();
+    await expect(modal).not.toHaveClass(/buka-lencana/);
+    await expect(modal.locator('[data-aksi="lanjut-modul"]')).toBeFocused();
+    const kotak = await modal.locator('.l3').boundingBox();
+    await page.mouse.move(kotak.x + kotak.width, kotak.y + kotak.height / 2);
+    const mx = () => modal.locator('.l3').evaluate((l) => Number(l.style.getPropertyValue('--mx')));
+    expect(await mx()).toBeGreaterThan(0.3);
+    await page.mouse.move(kotak.x, kotak.y + kotak.height / 2);
+    expect(await mx()).toBeLessThan(-0.3);
+    await modal.locator('[data-aksi="lanjut-modul"]').click();
+    await expect(page).toHaveURL(/#\/beranda/);
+  });
+
+  test('Belum lulus ditampilkan tenang', async ({ page }) => {
+    await demoBergerak(page);
+    await page.goto('/#/modul/4/hasil?demo=belum');
+    await expect(page.locator('#akar h1')).toContainText('Belum lulus');
+    await expect(page.locator('.rayakan, .lewati-gerak, [data-aksi="lencana"]')).toHaveCount(0);
+    const animasi = await page.locator('.deret-hasil .led').evaluateAll((l) => l.map((x) => getComputedStyle(x).animationName));
+    expect(new Set(animasi)).toEqual(new Set(['none']));
+  });
+
+  test('Kurangi animasi: hasil dan lencana langsung jadi', async ({ page }) => {
+    await modeDemo(page);
+    await page.goto('/#/modul/4/hasil?demo=lulus');
+    await expect(page.locator('[data-nilai-tampil]')).toHaveText('80');
+    await expect(page.locator('.rayakan, .lewati-gerak')).toHaveCount(0);
+    await page.locator('[data-aksi="lencana"]').click();
+    await expect(page.locator('.modal-lencana .l3')).toBeVisible();
+    await expect(page.locator('.buka-lencana, .serpih-lencana, .lewati-gerak')).toHaveCount(0);
+    const kotak = await page.locator('.l3').boundingBox();
+    await page.mouse.move(kotak.x + 5, kotak.y + 5);
+    expect(await page.locator('.l3').evaluate((l) => l.style.getPropertyValue('--mx'))).toBe('');
+  });
+
+  test('Rekap: tiap lencana punya gambar sendiri dan yang belum didapat tampil sebagai siluet', async ({ page }) => {
+    await modeDemo(page);
+    await page.setViewportSize({ width: 390, height: 844 });
+    await page.goto('/#/modul/4/hasil?demo=lulus');
+    await page.goto('/#/rekap');
+    const semua = page.locator('.deret-lencana .lencana');
+    await expect(semua).toHaveCount(10);
+    const lulus = await page.evaluate(() => window.LOGIKAKU_DATA.modul.filter((m) => window.LK.lulus(m.no)).length);
+    await expect(page.locator('.lencana .siluet')).toHaveCount(10 - lulus);
+    await expect(page.locator('.lencana:has(.siluet)').first()).toContainText('belum didapat');
+    const gambar = await page.evaluate(() => [true, false].map((d) => new Set(window.LOGIKAKU_DATA.modul.map((m) => window.LK.gambarLencana(m.no, d))).size));
+    expect(gambar).toEqual([10, 10]);
+    await cekBebasGulirSamping(page, '#/rekap');
+  });
+});

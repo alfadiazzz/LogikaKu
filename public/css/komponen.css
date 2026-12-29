@@ -226,12 +226,9 @@ button.sel:active:not(:disabled) { transform: scale(0.98); }
 
 /* ---------- Lencana ---------- */
 .lencana { display: flex; flex-direction: column; align-items: center; gap: var(--space-2); text-align: center; width: 104px; }
-.lencana-bulat {
-  width: 88px; height: 88px; border-radius: 50%; display: grid; place-items: center;
-  background: var(--color-led-on); color: var(--color-accent-on); box-shadow: var(--shadow-glow);
-}
-.lencana-bulat .ikon { width: 40px; height: 40px; }
-.lencana.terkunci .lencana-bulat { background: var(--color-neutral-200); color: var(--color-text-muted); box-shadow: none; }
+.lencana-gambar { width: 88px; height: 88px; }
+.gambar-lencana { display: block; width: 100%; height: 100%; overflow: visible; }
+.gambar-lencana.siluet path { fill: var(--color-muted); stroke: var(--color-border-strong); stroke-width: 2; stroke-linejoin: round; }
 .lencana-nama { font-weight: var(--weight-bold); font-size: var(--fs-label); line-height: 1.3; }
 .lencana.terkunci .lencana-nama { color: var(--color-text-muted); }
 

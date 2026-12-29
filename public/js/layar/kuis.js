@@ -251,6 +251,47 @@
   }
   var KET_ULANG = "Latihan ulang tidak mengubah nilai kuismu.";
 
+  /* Tombol untuk langsung ke keadaan akhir. Hanya ada selama animasi berjalan, dan tidak pernah menahan tombol lain. Escape sama artinya.
+   * Kalau tombolnya sedang difokus saat hilang, fokus pindah ke `tujuanFokus`. */
+  function pasangLewati(wadah, setelah, lama, tujuanFokus, beres) {
+    var b = document.createElement("button"), selesai = false;
+    b.type = "button"; b.className = "lewati-gerak"; b.textContent = "Lewati animasi";
+    setelah.insertAdjacentElement("afterend", b);
+    function akhiri() {
+      if (selesai) return; selesai = true;
+      var difokus = document.activeElement === b;
+      clearTimeout(jam); document.removeEventListener("keydown", esc); b.remove(); beres();
+      if (difokus && tujuanFokus) tujuanFokus.focus({ preventScroll: true });
+    }
+    var jam = setTimeout(akhiri, lama);
+    /* Escape di dalam modal sudah berarti tutup, dan modal menahannya lebih dulu. */
+    function esc(e) { if (e.key === "Escape") akhiri(); }
+    document.addEventListener("keydown", esc);
+    b.addEventListener("click", akhiri);
+  }
+
+  /* Rayakan hasil lulus: LED menyala satu per satu sampai garis batas lulus, jeda sebentar, lalu sisanya.
+   * Nilai menghitung naik mengikuti LED. Halaman dan tombolnya sudah lengkap sejak awal. */
+  function rayakanHasil(el, h) {
+    var kartu = el.querySelector(".hasil"), tampil = kartu.querySelector("[data-nilai-tampil]");
+    var AWAL = 500, JARAK = 110, JEDA = 320, batas = Math.ceil(h.total * 0.7), jam = [], akhir = 0;
+    kartu.querySelectorAll(".deret-hasil .led.nyala").forEach(function (x, i) {
+      akhir = AWAL + i * JARAK + (i >= batas ? JEDA : 0);
+      x.style.setProperty("--t", akhir + "ms");
+      jam.push(setTimeout(function () { tampil.textContent = Math.round(((i + 1) / h.total) * 100); }, akhir + 120));
+    });
+    kartu.querySelector(".garis-lulus").style.setProperty("--t", AWAL + batas * JARAK + "ms");
+    kartu.style.setProperty("--akhir", akhir + 200 + "ms");
+    tampil.textContent = "0";
+    kartu.classList.add("rayakan");
+    pasangLewati(kartu, kartu.querySelector("h1"), akhir + 1000, kartu.querySelector("h1"), function () {
+      jam.forEach(clearTimeout);
+      tampil.textContent = Math.round((h.benar / h.total) * 100);
+      kartu.classList.remove("rayakan");
+      var H = kartu.closest(".hal-modul"); if (H) H.classList.remove("gerak-modul");
+    });
+  }
+
   LK.rute("/modul/(\\d+)/hasil", function (ctx) {
     var n = parseInt(ctx.p[0], 10), m = LK.modul(n), soal = soalContoh(n);
     if (!m) return null;
@@ -278,8 +319,8 @@
     var html = buka[0] + '<div class="tengah-720 tumpuk"><div class="kartu kartu-xl tumpuk hasil">';
     if (h.lulus) {
       html += '<h1 class="judul-display">' + (next ? "Lulus! Modul " + (n + 1) + " terbuka." : "Lulus! Semua modul selesai.") + "</h1>" +
-        "<h2>" + h.benar + " dari " + h.total + " soal benar</h2>" + deretLed(h.benar, h.total) +
-        '<p class="caption">Nilai ' + nilai + ". Satu LED = satu soal benar, garis = batas lulus (" + batas + " soal, nilai 70).</p>" +
+        '<div class="hasil-nilai"><p class="nilai-besar"><span class="sr-only">Nilai ' + nilai + '</span><span aria-hidden="true" data-nilai-tampil>' + nilai + "</span></p><h2>" + h.benar + " dari " + h.total + " soal benar</h2></div>" + deretLed(h.benar, h.total) +
+        '<p class="caption">Satu LED = satu soal benar, garis = batas lulus (' + batas + " soal, nilai 70).</p>" +
         (next ? '<div class="sambungan hidup"><span class="led selesai" aria-hidden="true">' + I("check", "ikon-sm") + '</span><span class="kabel-pendek hidup" aria-hidden="true"></span><span class="led nyala" aria-hidden="true">' + (n + 1) + "</span><p>Kabel ke Modul " + (n + 1) + ": " + esc(next.judul) + " sudah tersambung.</p></div>" : "") +
         (offline ? '<p class="chip chip-accent">Tersimpan di HP ini</p>' : "") +
         (h.salah.length ? daftarSalah(n, h.salah) + beres : "<p>Sempurna, semua soal benar!</p>") +
@@ -305,6 +346,9 @@
       topbar: { judul: "Hasil Kuis Modul " + n, kembali: "#/beranda" }, html: html,
       pasang: function (el) {
         LK.gerakModul(el);
+        /* Sekali per percobaan: kembali dari Rekap atau latihan ulang tidak mengulang perayaannya. */
+        if (h.lulus && !h.dirayakan && !ctx.q.lencana && !LK.kurangiGerak()) rayakanHasil(el, h);
+        h.dirayakan = true;
         var b = el.querySelector('[data-aksi="bahas"]');
         if (b) b.addEventListener("click", function () { var p = el.querySelector("#pembahasan"); p.hidden = !p.hidden; b.setAttribute("aria-expanded", !p.hidden); });
         var l = el.querySelector('[data-aksi="lencana"]');
@@ -369,20 +413,44 @@
   });
 
   /* ---------- 06 Modal lencana ---------- */
+  /* Lencana miring dan kilaunya bergeser ke arah kursor di seluruh modal, atau ke arah jari yang diseret di atas lencana. */
+  function ikutiPenunjuk(md) {
+    var l = md.querySelector(".l3");
+    function atur(x, y) { l.style.setProperty("--mx", x.toFixed(3)); l.style.setProperty("--my", y.toFixed(3)); }
+    function lepas() { l.classList.remove("l3-ikut"); atur(0, 0); }
+    function jepit(v) { return Math.max(-1, Math.min(1, v)); }
+    function gerakkan(e) {
+      if (e.pointerType !== "mouse" && !l.contains(e.target)) return;
+      var k = l.getBoundingClientRect(), jangkau = e.pointerType === "mouse" ? 1.2 : 0.6;
+      l.classList.add("l3-ikut");
+      atur(jepit((e.clientX - k.left - k.width / 2) / (k.width * jangkau)), jepit((e.clientY - k.top - k.height / 2) / (k.height * jangkau)));
+    }
+    md.addEventListener("pointermove", gerakkan);
+    md.addEventListener("pointerdown", gerakkan);
+    ["pointerleave", "pointercancel"].forEach(function (j) { md.addEventListener(j, lepas); });
+    md.addEventListener("pointerup", function (e) { if (e.pointerType !== "mouse") lepas(); });
+  }
+
   LK.modalLencana = function (n, h) {
     var m = LK.modul(n), next = n < 10, nilai = Math.round((h.benar / h.total) * 100);
-    var konfeti = "";
-    if (!LK.kurangiGerak()) for (var i = 0; i < 14; i++) konfeti += '<span style="left:' + (6 + i * 6.5) + "%;animation-delay:" + (i % 5) * 60 + 'ms"></span>';
+    var gerak = !LK.kurangiGerak(), serpih = "";
+    if (gerak) for (var i = 0; i < 14; i++) {
+      var sudut = (i / 14) * Math.PI * 2, jauh = i % 2 ? 128 : 104;
+      serpih += '<span class="serpih-lencana" style="--x:' + Math.round(Math.cos(sudut) * jauh) + "px;--y:" + Math.round(Math.sin(sudut) * jauh) + 'px"></span>';
+    }
     LK.modal({
-      labelId: "lencana-judul", kelas: "tengah modal-lencana", fokus: '[data-aksi="lanjut-modul"]',
-      html: '<div class="konfeti" aria-hidden="true">' + konfeti + "</div>" +
-        '<span class="lencana-besar" aria-hidden="true">' + I("award") + "</span>" +
+      labelId: "lencana-judul", kelas: "tengah modal-lencana" + (gerak ? " buka-lencana" : ""), fokus: '[data-aksi="lanjut-modul"]',
+      html: '<div class="panggung-lencana" aria-hidden="true">' + serpih + LK.lencana3D(n) + "</div>" +
         '<h2 id="lencana-judul">Lencana baru: ' + esc(m.lencana) + "!</h2>" +
         '<p class="redup">Kamu sudah menyelesaikan Modul ' + n + ": " + esc(m.judul) + ".</p>" +
         K.chip("success", "Skor kuis " + h.benar + "/" + h.total + ". " + (nilai === 100 ? "Sempurna!" : "Bagus!")) +
         '<div class="deret-tombol tombol-lencana">' + K.tombol({ label: next ? "Lanjut ke Modul " + (n + 1) : "Lihat Sertifikat Selesai", varian: "accent", aksi: "lanjut-modul" }) +
         K.tombol({ label: "Lihat Rekap", varian: "ghost", aksi: "rekap" }) + "</div>",
       pasang: function (md, tutup) {
+        if (gerak) {
+          pasangLewati(md, md.querySelector(".tutup-x"), 1800, md.querySelector('[data-aksi="lanjut-modul"]'), function () { md.classList.remove("buka-lencana"); });
+          ikutiPenunjuk(md);
+        }
         md.querySelector('[data-aksi="lanjut-modul"]').addEventListener("click", function () { tutup(function () { LK.buka(next ? "#/beranda?naik=" + (n + 1) : "#/sertifikat"); }); });
         md.querySelector('[data-aksi="rekap"]').addEventListener("click", function () { tutup(function () { LK.buka("#/rekap"); }); });
       }

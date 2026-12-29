@@ -65,6 +65,7 @@
 
   <script src="data/contoh.js"></script>
   <script src="js/ikon.js"></script>
+  <script src="js/lencana.js"></script>
   <script src="js/status.js"></script>
   <script src="js/komponen.js"></script>
   <script src="js/app.js"></script>
