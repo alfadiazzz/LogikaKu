@@ -23,15 +23,15 @@
       judul: judul + " | Modul " + n, aktif: "modul-" + n, kelasIsi: opsi.kelasIsi || "",
       topbar: { judul: "Modul " + n + ": " + m.judul, meta: ["Materi", "Latihan", "Kuis"][langkah - 1], kembali: opsi.kembali || "#/beranda", tutup: opsi.tutup },
       html: LK.bungkusModul(n, opsi.tanpaLangkah ? 0 : langkah, html),
-      pasang: function (el) { if (opsi.pasang) opsi.pasang(el); LK.gerakModul(el); }
+      pasang: function (el, tenang) { if (opsi.pasang) opsi.pasang(el); LK.gerakModul(el, tenang); }
     };
   };
 
   /* Animasi masuk halaman modul. Kelas .gerak-modul hanya dipasang sekali lalu dilepas, supaya
-   * isi yang digambar ulang saat siswa menjawab (kuis, latihan) tidak beranimasi lagi. */
-  LK.gerakModul = function (el) {
+   * isi yang digambar ulang saat siswa menjawab (kuis, latihan) tidak beranimasi lagi. tenang = halaman datang lewat transisi layar, jadi isinya langsung di tempat. */
+  LK.gerakModul = function (el, tenang) {
     var H = el && el.querySelector(".hal-modul");
-    if (!H || LK.kurangiGerak()) return;
+    if (!H || tenang || LK.kurangiGerak()) return;
     H.querySelectorAll(".teks-materi > *, .materi-baca > .callout, .materi-baca > .blok-kode").forEach(function (x, i) { x.style.setProperty("--i", i); });
     H.classList.add("gerak-modul");
     setTimeout(function () { H.classList.remove("gerak-modul"); }, 2600);

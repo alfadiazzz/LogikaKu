@@ -1079,6 +1079,92 @@ test('Simulator pseudocode: hanya Modul 8 sampai 10, dan huruf di kotak ketik se
   }
 });
 
+/* ---------- Pindah layar ---------- */
+test.describe('Transisi antarlayar', () => {
+  test.use({ reducedMotion: 'no-preference', serviceWorkers: 'block' });
+
+  const pseudo = () => document.getAnimations().filter((a) => (a.effect.pseudoElement || '').startsWith('::view-transition')).length;
+  const tenang = (page) => expect.poll(() => page.evaluate(() => document.documentElement.getAttribute('data-pindah'))).toBeNull();
+
+  async function masukDemo(page, gerak) {
+    await modeDemo(page);
+    await page.addInitScript((g) => localStorage.setItem('logikaku-pengaturan', JSON.stringify({ tema: 'terang', teks: 'normal', gerak: g })), gerak);
+    /* Catat arah setiap perpindahan. */
+    await page.addInitScript(() => {
+      window.arah = [];
+      const asli = document.startViewTransition;
+      document.startViewTransition = function (f) { const v = asli.call(document, f); v.ready.then(() => window.arah.push(document.documentElement.getAttribute('data-pindah')), () => {}); return v; };
+    });
+    await page.goto('/#/masuk', { waitUntil: 'networkidle' });
+    await page.evaluate(() => { window.LK.masukSebagaiDimas(); window.LK.buka('#/beranda'); });
+    await expect(page.locator('.beranda h1')).toBeVisible();
+  }
+
+  for (const lebar of LEBAR) {
+    test(`Beranda sampai hasil kuis, maju dan mundur (${lebar}px)`, async ({ page }) => {
+      const galat = [];
+      page.on('pageerror', (e) => galat.push(String(e)));
+      await page.setViewportSize({ width: lebar, height: 900 });
+      await masukDemo(page, 'normal');
+
+      const arah = [];
+      const pindah = async (harapan, aksi) => {
+        await aksi();
+        arah.push(harapan);
+        await expect.poll(() => page.evaluate(() => window.arah)).toEqual(arah);
+        await tenang(page);
+        await expect(page.locator('h1')).toBeFocused();
+        expect(await page.evaluate(() => window.scrollY)).toBe(0);
+      };
+      const ke = (hash) => () => page.evaluate((h) => { location.hash = h; }, hash);
+      const lanjut = () => page.locator('.b-lanjut a.tombol').click();
+
+      await pindah('buka', lanjut);
+      await pindah('maju', ke('#/modul/4/kuis'));
+      await pindah('maju', ke('#/modul/4/hasil?demo=lulus'));
+      await pindah('mundur', () => page.goBack());
+      await pindah('mundur', () => page.goBack());
+      /* Modul 4 sudah lulus, jadi kartunya ada di bawah layar: tidak ada yang bisa disambung, cukup bergeser. */
+      await pindah('mundur', () => page.goBack());
+      await expect(page).toHaveURL(/#\/beranda$/);
+      /* Kartu Modul 5 terlihat di Beranda: kepala modul mengecil kembali menjadi kartu itu. */
+      await pindah('buka', lanjut);
+      await pindah('tutup', () => page.goBack());
+      expect(galat).toEqual([]);
+    });
+  }
+
+  test('Ketukan saat animasi sampai ke tombolnya, dan pindah beruntun berakhir di layar terakhir', async ({ page }) => {
+    await page.setViewportSize({ width: 1440, height: 900 });
+    await masukDemo(page, 'normal');
+    const rekap = await page.locator('.sidebar a[href="#/rekap"]').boundingBox();
+    await page.evaluate(() => { location.hash = '#/modul/2/materi'; });
+    await page.waitForFunction(pseudo);
+    await page.mouse.click(rekap.x + 40, rekap.y + 20);
+    await expect(page).toHaveURL(/#\/rekap/);
+    await tenang(page);
+
+    await page.evaluate(async () => {
+      for (const h of ['#/beranda', '#/modul/2/materi', '#/modul/2/latihan', '#/profil', '#/modul/3/kuis', '#/modul/4/materi']) {
+        location.hash = h;
+        await new Promise((r) => setTimeout(r, 25));
+      }
+    });
+    await expect(page.locator('h1')).toHaveText('Apa itu Tabel Kebenaran?');
+    await tenang(page);
+    expect(await page.evaluate(pseudo)).toBe(0);
+    expect(await page.locator('[style*="view-transition-name"]').count()).toBe(0);
+  });
+
+  test('Kurangi animasi: layar langsung berganti tanpa transisi', async ({ page }) => {
+    await masukDemo(page, 'kurang');
+    await page.evaluate(() => { location.hash = '#/modul/1/materi'; });
+    await expect(page.locator('h1')).toHaveText('Apa itu Proposisi?');
+    await expect(page.locator('h1')).toBeFocused();
+    expect(await page.evaluate(() => window.arah)).toEqual([]);
+  });
+});
+
 /* Demo dengan animasi menyala: kebalikan dari setelTema yang selalu memilih "Kurangi animasi". */
 async function demoBergerak(page, tema = 'terang') {
   await modeDemo(page);

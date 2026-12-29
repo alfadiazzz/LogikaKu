@@ -344,8 +344,8 @@
     return {
       judul: h.lulus ? "Lulus" : "Belum lulus", aktif: "modul-" + n, kelasIsi: "isi-kuis",
       topbar: { judul: "Hasil Kuis Modul " + n, kembali: "#/beranda" }, html: html,
-      pasang: function (el) {
-        LK.gerakModul(el);
+      pasang: function (el, tenang) {
+        LK.gerakModul(el, tenang);
         /* Sekali per percobaan: kembali dari Rekap atau latihan ulang tidak mengulang perayaannya. */
         if (h.lulus && !h.dirayakan && !ctx.q.lencana && !LK.kurangiGerak()) rayakanHasil(el, h);
         h.dirayakan = true;

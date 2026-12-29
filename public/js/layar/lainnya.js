@@ -58,23 +58,24 @@
       '<ul class="daftar-skor">' + skor + "</ul></section></div></div>";
     return {
       judul: "Rekap Skor", aktif: "rekap", topbar: tb, html: html,
-      pasang: function (el) { gerakRekap(el); }
+      pasang: function (el, tenang) { gerakRekap(el, tenang); }
     };
   });
 
   /* Gerak Rekap: panel naik bergiliran, angka menghitung, lencana muncul satu per satu,
    * batang skor terisi. Mati total dengan "Kurangi animasi". */
-  function gerakRekap(el) {
+  function gerakRekap(el, tenang) {
     var R = el.querySelector(".rekap");
     if (!R || LK.kurangiGerak()) return;
     R.querySelectorAll(".p-panel").forEach(function (p, i) { p.style.setProperty("--i", i); });
     R.querySelectorAll(".r-ringkasan .kotak-angka").forEach(function (k, i) {
       k.style.setProperty("--i", i);
-      if (LK.hitungAngka) LK.hitungAngka(k.querySelector("strong"), 250 + i * 90);
+      if (LK.hitungAngka && !tenang) LK.hitungAngka(k.querySelector("strong"), 250 + i * 90);
     });
     R.querySelectorAll(".lencana").forEach(function (x, i) { x.style.setProperty("--i", i); });
     R.querySelectorAll(".baris-skor").forEach(function (x, i) { x.style.setProperty("--i", i); });
     R.classList.add("gerak-rekap");
+    if (tenang) R.classList.add("tenang");
   }
 
   /* ---------- 14 Profil dan Pengaturan ---------- */
